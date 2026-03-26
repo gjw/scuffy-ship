@@ -87,18 +87,22 @@ const seedPlanningContext = async () => {
   const persistence = createMemoryPersistence();
   await persistence.seedPlanningSnapshot({
     workspaceId,
-    people: [
-      createPerson(personId, 'person@example.com', 'Person One'),
-      createPerson(approverPersonId, 'approver@example.com', 'Approver Two'),
-    ],
-    programs: [createProgram()],
-    sprints: [createSprint()],
-    standups: [
-      createStandup('standup-in-range-late', sprintId, '2026-03-12T00:00:00.000Z'),
-      createStandup('standup-in-range-early', null, '2026-03-12T00:00:00.000Z'),
-      createStandup('standup-explicit-outside-window', sprintId, '2026-03-20T00:00:00.000Z'),
-      createStandup('standup-outside-window', null, '2026-03-25T00:00:00.000Z'),
-    ],
+    core: {
+      people: [
+        createPerson(personId, 'person@example.com', 'Person One'),
+        createPerson(approverPersonId, 'approver@example.com', 'Approver Two'),
+      ],
+      programs: [createProgram()],
+      sprints: [createSprint()],
+    },
+    weeklyArtifacts: {
+      standups: [
+        createStandup('standup-in-range-late', sprintId, '2026-03-12T00:00:00.000Z'),
+        createStandup('standup-in-range-early', null, '2026-03-12T00:00:00.000Z'),
+        createStandup('standup-explicit-outside-window', sprintId, '2026-03-20T00:00:00.000Z'),
+        createStandup('standup-outside-window', null, '2026-03-25T00:00:00.000Z'),
+      ],
+    },
   });
   return persistence;
 };
@@ -128,20 +132,22 @@ test('weekly plan approval moves to changed_since_approved after recreation and 
 
   await persistence.seedPlanningSnapshot({
     workspaceId,
-    weeklyPlans: [
-      {
-        ...approved,
-        plan: 'Ship the reporting UI and alerting',
-        approval: {
-          ...approved.approval,
-          state: 'changed_since_approved',
-          currentVersion: approved.approval.currentVersion + 1,
-          changesRequestedByPersonId: null,
-          changesRequestedAt: null,
-          changeRequestReason: null,
+    weeklyArtifacts: {
+      weeklyPlans: [
+        {
+          ...approved,
+          plan: 'Ship the reporting UI and alerting',
+          approval: {
+            ...approved.approval,
+            state: 'changed_since_approved',
+            currentVersion: approved.approval.currentVersion + 1,
+            changesRequestedByPersonId: null,
+            changesRequestedAt: null,
+            changeRequestReason: null,
+          },
         },
-      },
-    ],
+      ],
+    },
   });
 
   const stored = await persistence.getWeeklyPlan(workspaceId, created.id);
@@ -261,9 +267,10 @@ test('weekly artifact lists filter by sprint and person while enforcing uniquene
     /only one weekly plan is allowed per person per sprint/i,
   );
 
-  const listedPlans = await persistence.listWeeklyPlans(workspaceId, sprintId, personId);
-  const listedRetros = await persistence.listWeeklyRetros(workspaceId, sprintId, personId);
-  const listedReviews = await persistence.listWeeklyReviews(workspaceId, sprintId, personId);
+  const filter = { sprintId, personId };
+  const listedPlans = await persistence.listWeeklyPlans(workspaceId, filter);
+  const listedRetros = await persistence.listWeeklyRetros(workspaceId, filter);
+  const listedReviews = await persistence.listWeeklyReviews(workspaceId, filter);
 
   assert.equal(listedPlans.length, 1);
   assert.equal(listedPlans[0]?.id, plan.id);

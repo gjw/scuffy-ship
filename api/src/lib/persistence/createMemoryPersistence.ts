@@ -33,6 +33,7 @@ import type {
   PersistenceAdapter,
   SeedPlanningSnapshotInput,
   SessionRecord,
+  WeeklyArtifactFilter,
   WeeklyPlanCreateInput,
   WeeklyRetroCreateInput,
   WeeklyReviewCreateInput,
@@ -129,11 +130,57 @@ const applyPage = <TItem>(items: readonly TItem[], cursor: string | null, limit:
   return items.slice(safeOffset, safeOffset + safeLimit);
 };
 
+const matchesWeeklyArtifactFilter = <TArtifact extends { sprintId: EntityId; personId: EntityId }>(
+  artifact: TArtifact,
+  filter: WeeklyArtifactFilter,
+): boolean => (filter.sprintId === null || artifact.sprintId === filter.sprintId)
+  && (filter.personId === null || artifact.personId === filter.personId);
+
 const getNextCursor = (totalCount: number, cursor: string | null, pageSize: number): string | null => {
   const offset = cursor === null ? 0 : Number.parseInt(cursor, 10);
   const safeOffset = Number.isNaN(offset) || offset < 0 ? 0 : offset;
   const nextOffset = safeOffset + pageSize;
   return nextOffset < totalCount ? String(nextOffset) : null;
+};
+
+const applyApprovalAction = <TArtifact extends ApprovalCapable & { updatedAt: string; updatedByPersonId: EntityId | null }>(
+  artifact: TArtifact,
+  input: ApprovalActionInput,
+  timestamp: string,
+): TArtifact => {
+  if (input.action === 'approve') {
+    return {
+      ...artifact,
+      approval: {
+        state: 'approved',
+        currentVersion: artifact.approval.currentVersion,
+        lastApproved: {
+          approverPersonId: input.approverPersonId,
+          approvedAt: timestamp,
+          approvedVersion: artifact.approval.currentVersion,
+        },
+        changesRequestedByPersonId: null,
+        changesRequestedAt: null,
+        changeRequestReason: null,
+      },
+      updatedAt: timestamp,
+      updatedByPersonId: input.approverPersonId,
+    };
+  }
+
+  return {
+    ...artifact,
+    approval: {
+      state: 'changes_requested',
+      currentVersion: artifact.approval.currentVersion,
+      lastApproved: artifact.approval.lastApproved,
+      changesRequestedByPersonId: input.approverPersonId,
+      changesRequestedAt: timestamp,
+      changeRequestReason: input.comment,
+    },
+    updatedAt: timestamp,
+    updatedByPersonId: input.approverPersonId,
+  };
 };
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
@@ -682,25 +729,22 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
           return left.id.localeCompare(right.id);
         });
     },
-    async listWeeklyPlans(workspaceId, sprintId, personId) {
+    async listWeeklyPlans(workspaceId, filter) {
       return Array.from(weeklyPlansById.values())
         .filter((plan) => plan.workspaceId === workspaceId && plan.deletedAt === null)
-        .filter((plan) => sprintId === null || plan.sprintId === sprintId)
-        .filter((plan) => personId === null || plan.personId === personId)
+        .filter((plan) => matchesWeeklyArtifactFilter(plan, filter))
         .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
     },
-    async listWeeklyRetros(workspaceId, sprintId, personId) {
+    async listWeeklyRetros(workspaceId, filter) {
       return Array.from(weeklyRetrosById.values())
         .filter((retro) => retro.workspaceId === workspaceId && retro.deletedAt === null)
-        .filter((retro) => sprintId === null || retro.sprintId === sprintId)
-        .filter((retro) => personId === null || retro.personId === personId)
+        .filter((retro) => matchesWeeklyArtifactFilter(retro, filter))
         .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
     },
-    async listWeeklyReviews(workspaceId, sprintId, personId) {
+    async listWeeklyReviews(workspaceId, filter) {
       return Array.from(weeklyReviewsById.values())
         .filter((review) => review.workspaceId === workspaceId && review.deletedAt === null)
-        .filter((review) => sprintId === null || review.sprintId === sprintId)
-        .filter((review) => personId === null || review.personId === personId)
+        .filter((review) => matchesWeeklyArtifactFilter(review, filter))
         .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
     },
     async getWeeklyPlan(workspaceId, weeklyPlanId) {
@@ -709,6 +753,20 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         return null;
       }
       return weeklyPlan;
+    },
+    async getWeeklyRetro(workspaceId, weeklyRetroId) {
+      const weeklyRetro = weeklyRetrosById.get(weeklyRetroId);
+      if (weeklyRetro === undefined || weeklyRetro.workspaceId !== workspaceId || weeklyRetro.deletedAt !== null) {
+        return null;
+      }
+      return weeklyRetro;
+    },
+    async getWeeklyReview(workspaceId, weeklyReviewId) {
+      const weeklyReview = weeklyReviewsById.get(weeklyReviewId);
+      if (weeklyReview === undefined || weeklyReview.workspaceId !== workspaceId || weeklyReview.deletedAt !== null) {
+        return null;
+      }
+      return weeklyReview;
     },
     async createWeeklyPlan(workspaceId, input) {
       assertWeeklyArtifactRelationships(workspaceId, input.sprintId, input.personId);
@@ -794,43 +852,30 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
 
       assertPersonExists(workspaceId, input.approverPersonId);
-      const timestamp = now();
-      if (input.action === 'approve') {
-        const updated: WeeklyPlan = {
-          ...existing,
-          approval: {
-            state: 'approved',
-            currentVersion: existing.approval.currentVersion,
-            lastApproved: {
-              approverPersonId: input.approverPersonId,
-              approvedAt: timestamp,
-              approvedVersion: existing.approval.currentVersion,
-            },
-            changesRequestedByPersonId: null,
-            changesRequestedAt: null,
-            changeRequestReason: null,
-          },
-          updatedAt: timestamp,
-          updatedByPersonId: input.approverPersonId,
-        };
-        weeklyPlansById.set(updated.id, updated);
-        return updated;
+      const updated = applyApprovalAction(existing, input, now());
+      weeklyPlansById.set(updated.id, updated);
+      return updated;
+    },
+    async approveWeeklyRetro(workspaceId, weeklyRetroId, input: ApprovalActionInput) {
+      const existing = await this.getWeeklyRetro(workspaceId, weeklyRetroId);
+      if (existing === null) {
+        return null;
       }
 
-      const updated: WeeklyPlan = {
-        ...existing,
-        approval: {
-          state: 'changes_requested',
-          currentVersion: existing.approval.currentVersion,
-          lastApproved: existing.approval.lastApproved,
-          changesRequestedByPersonId: input.approverPersonId,
-          changesRequestedAt: timestamp,
-          changeRequestReason: input.comment,
-        },
-        updatedAt: timestamp,
-        updatedByPersonId: input.approverPersonId,
-      };
-      weeklyPlansById.set(updated.id, updated);
+      assertPersonExists(workspaceId, input.approverPersonId);
+      const updated = applyApprovalAction(existing, input, now());
+      weeklyRetrosById.set(updated.id, updated);
+      return updated;
+    },
+    async approveWeeklyReview(workspaceId, weeklyReviewId, input: ApprovalActionInput) {
+      const existing = await this.getWeeklyReview(workspaceId, weeklyReviewId);
+      if (existing === null) {
+        return null;
+      }
+
+      assertPersonExists(workspaceId, input.approverPersonId);
+      const updated = applyApprovalAction(existing, input, now());
+      weeklyReviewsById.set(updated.id, updated);
       return updated;
     },
     async getSprintDetail(workspaceId, sprintId) {
@@ -855,28 +900,28 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       } satisfies MyWeekResponse;
     },
     async seedPlanningSnapshot(input: SeedPlanningSnapshotInput) {
-      for (const person of input.people ?? []) {
+      for (const person of input.core?.people ?? []) {
         peopleById.set(person.id, person);
       }
-      for (const program of input.programs ?? []) {
+      for (const program of input.core?.programs ?? []) {
         programsById.set(program.id, program);
       }
-      for (const sprint of input.sprints ?? []) {
+      for (const sprint of input.core?.sprints ?? []) {
         sprintsById.set(sprint.id, sprint);
       }
-      for (const issue of input.issues ?? []) {
+      for (const issue of input.core?.issues ?? []) {
         issuesById.set(issue.id, issue);
       }
-      for (const weeklyPlan of input.weeklyPlans ?? []) {
+      for (const weeklyPlan of input.weeklyArtifacts?.weeklyPlans ?? []) {
         weeklyPlansById.set(weeklyPlan.id, weeklyPlan);
       }
-      for (const weeklyRetro of input.weeklyRetros ?? []) {
+      for (const weeklyRetro of input.weeklyArtifacts?.weeklyRetros ?? []) {
         weeklyRetrosById.set(weeklyRetro.id, weeklyRetro);
       }
-      for (const weeklyReview of input.weeklyReviews ?? []) {
+      for (const weeklyReview of input.weeklyArtifacts?.weeklyReviews ?? []) {
         weeklyReviewsById.set(weeklyReview.id, weeklyReview);
       }
-      for (const standup of input.standups ?? []) {
+      for (const standup of input.weeklyArtifacts?.standups ?? []) {
         standupsById.set(standup.id, standup);
       }
     },
