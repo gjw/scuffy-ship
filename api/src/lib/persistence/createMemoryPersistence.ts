@@ -389,14 +389,25 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
 
   const normalizeWeeklyPlanApproval = (
     weeklyPlan: WeeklyPlan,
+    previousWeeklyPlan: WeeklyPlan | null = null,
   ): WeeklyPlan['approval'] => {
     const { approval } = weeklyPlan;
-    const planChanged = approval.lastApproved !== null
+    const planChangedSinceApproval = approval.lastApproved !== null
       && approval.state === 'approved'
       && approval.currentVersion <= approval.lastApproved.approvedVersion
       && (
         weeklyPlan.updatedAt > approval.lastApproved.approvedAt
         || weeklyPlan.updatedByPersonId !== approval.lastApproved.approverPersonId
+      );
+    const reseededApprovedPlanChanged = approval.lastApproved !== null
+      && approval.state === 'approved'
+      && previousWeeklyPlan !== null
+      && (
+        previousWeeklyPlan.plan !== weeklyPlan.plan
+        || previousWeeklyPlan.successCriteria !== weeklyPlan.successCriteria
+        || previousWeeklyPlan.confidencePercent !== weeklyPlan.confidencePercent
+        || previousWeeklyPlan.visibility !== weeklyPlan.visibility
+        || previousWeeklyPlan.deletedAt !== weeklyPlan.deletedAt
       );
 
     if (approval.lastApproved === null) {
@@ -406,7 +417,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       };
     }
 
-    if (planChanged) {
+    if (planChangedSinceApproval || reseededApprovedPlanChanged) {
       return {
         ...approval,
         state: 'changed_since_approved',
@@ -1213,9 +1224,10 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         issuesById.set(issue.id, issue);
       }
       for (const weeklyPlan of modules.weeklyArtifacts.data.weeklyPlans ?? []) {
+        const previousWeeklyPlan = weeklyPlansById.get(weeklyPlan.id) ?? null;
         const normalizedWeeklyPlan: WeeklyPlan = {
           ...weeklyPlan,
-          approval: normalizeWeeklyPlanApproval(weeklyPlan),
+          approval: normalizeWeeklyPlanApproval(weeklyPlan, previousWeeklyPlan),
         };
         weeklyPlansById.set(normalizedWeeklyPlan.id, normalizedWeeklyPlan);
       }
