@@ -91,14 +91,27 @@ const createRouteRegistry = (
 };
 
 const matchRoute = (routes: readonly ApiRoute[], context: RequestContext): ApiRoute | undefined => {
+  const requestPath = normalizePath(context.url.pathname);
   const exactMatch = routes.find(
-    (route) => route.method === context.method && normalizePath(route.path) === normalizePath(context.url.pathname),
+    (route) => route.method === context.method && normalizePath(route.path) === requestPath,
   );
   if (exactMatch !== undefined) {
     return exactMatch;
   }
 
-  return routes.find((route) => route.method === context.method && route.path.includes(':'));
+  return routes.find((route) => {
+    if (route.method !== context.method || !route.path.includes(':')) {
+      return false;
+    }
+
+    const routeParts = normalizePath(route.path).split('/').filter(Boolean);
+    const requestParts = requestPath.split('/').filter(Boolean);
+    if (routeParts.length !== requestParts.length) {
+      return false;
+    }
+
+    return routeParts.every((part, index) => part.startsWith(':') || part === requestParts[index]);
+  });
 };
 
 export const createApiApp = (dependencies: ApiAppDependencies): ApiApp => {

@@ -169,6 +169,50 @@ const createDependencies = async (isHealthy: boolean): Promise<ApiAppDependencie
         createBaseProgram(programEngineeringId, 'Engineering'),
         createBaseProgram(programOperationsId, 'Operations'),
       ],
+      projects: [
+        {
+          id: 'project-eng',
+          workspaceId,
+          programId: programEngineeringId,
+          ownerPersonId: personId,
+          name: 'Engineering Roadmap',
+          description: 'Roadmap initiatives',
+          visibility: 'workspace',
+          deletedAt: null,
+          createdAt: '2026-03-08T00:00:00.000Z',
+          updatedAt: '2026-03-08T00:00:00.000Z',
+          createdByPersonId: null,
+          updatedByPersonId: null,
+          iceScore: { impact: 4, confidence: 4, ease: 3 },
+          planDocument: 'Plan',
+          retroDocument: 'Retro',
+          approvals: {
+            plan: null,
+            retro: null,
+          },
+        },
+        {
+          id: 'project-ops',
+          workspaceId,
+          programId: programOperationsId,
+          ownerPersonId: personId,
+          name: 'Operations Runbook',
+          description: 'Operational work',
+          visibility: 'workspace',
+          deletedAt: null,
+          createdAt: '2026-03-08T00:00:00.000Z',
+          updatedAt: '2026-03-08T00:00:00.000Z',
+          createdByPersonId: null,
+          updatedByPersonId: null,
+          iceScore: { impact: 3, confidence: 5, ease: 4 },
+          planDocument: 'Plan',
+          retroDocument: 'Retro',
+          approvals: {
+            plan: null,
+            retro: null,
+          },
+        },
+      ],
       sprints: [
         createBaseSprint({
           id: sprintPlanningId,
@@ -381,6 +425,166 @@ test('health route degrades when persistence is unhealthy', async () => {
 
   assert.equal(body.status, 'degraded');
   assert.equal(body.services.persistence.status, 'degraded');
+});
+
+test('issue routes expose filters, workflow validation, and project-program consistency', async () => {
+  const app = createApiApp(await createDependencies(true));
+
+  const listResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/issues?scope=my-work&currentPersonId=${personId}`),
+    requestId: 'req-issue-list-my-work',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(listResponse.status, 200);
+  const listBody = JSON.parse(listResponse.body ?? '{}') as { items: Issue[]; nextCursor: string | null };
+  assert.deepEqual(listBody.items.map((issue) => issue.id), ['issue-1', 'issue-3']);
+  assert.equal(listBody.nextCursor, null);
+
+  const backlogResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/issues?scope=backlog&programId=${programEngineeringId}`),
+    requestId: 'req-issue-list-backlog',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(backlogResponse.status, 200);
+  const backlogBody = JSON.parse(backlogResponse.body ?? '{}') as { items: Issue[] };
+  assert.deepEqual(backlogBody.items.map((issue) => issue.id), ['issue-backlog']);
+
+  const createResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/issues'),
+    requestId: 'req-issue-create',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      programId: programEngineeringId,
+      projectId: 'project-eng',
+      sprintId: sprintPlanningId,
+      assigneePersonId: personId,
+      parentIssueId: null,
+      title: 'Review workflow rules',
+      description: 'Confirm transitions and filters',
+      status: 'triage',
+      priority: 'urgent',
+      estimatePoints: 2,
+      dueDate: '2026-03-20T00:00:00.000Z',
+      rejectionReason: null,
+      visibility: 'workspace',
+    }),
+  });
+  assert.equal(createResponse.status, 201);
+  const createdIssue = JSON.parse(createResponse.body ?? '{}') as Issue;
+  assert.equal(createdIssue.projectId, 'project-eng');
+  assert.equal(createdIssue.sprintId, sprintPlanningId);
+  assert.equal(createdIssue.priority, 'urgent');
+
+  const invalidCreateResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/issues'),
+    requestId: 'req-issue-create-invalid-project',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      programId: programEngineeringId,
+      projectId: 'project-ops',
+      sprintId: null,
+      assigneePersonId: null,
+      parentIssueId: null,
+      title: 'Bad issue',
+      description: 'Project from another program',
+      status: 'backlog',
+      priority: 'medium',
+      estimatePoints: 1,
+      dueDate: null,
+      rejectionReason: null,
+      visibility: 'workspace',
+    }),
+  });
+  assert.equal(invalidCreateResponse.status, 400);
+  assert.match(invalidCreateResponse.body ?? '', /same program as the issue/i);
+
+  const invalidTransitionResponse = await app.handleRequest({
+    method: 'PUT',
+    url: new URL('http://localhost/issues/issue-backlog'),
+    requestId: 'req-issue-update-invalid-transition',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      programId: programEngineeringId,
+      projectId: null,
+      sprintId: null,
+      assigneePersonId: null,
+      parentIssueId: null,
+      title: 'Schedule future discovery',
+      description: 'Trying to skip state transitions',
+      status: 'done',
+      priority: 'high',
+      estimatePoints: 1,
+      dueDate: null,
+      rejectionReason: null,
+      visibility: 'workspace',
+    }),
+  });
+  assert.equal(invalidTransitionResponse.status, 400);
+  assert.match(invalidTransitionResponse.body ?? '', /cannot move issue from backlog to done/i);
+
+  const cancelWithoutReasonResponse = await app.handleRequest({
+    method: 'PUT',
+    url: new URL(`http://localhost/issues/${createdIssue.id}`),
+    requestId: 'req-issue-update-cancel-no-reason',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      programId: createdIssue.programId,
+      projectId: createdIssue.projectId,
+      sprintId: createdIssue.sprintId,
+      assigneePersonId: createdIssue.assigneePersonId,
+      parentIssueId: createdIssue.parentIssueId,
+      title: createdIssue.title,
+      description: createdIssue.description,
+      status: 'cancelled',
+      priority: createdIssue.priority,
+      estimatePoints: createdIssue.estimatePoints,
+      dueDate: createdIssue.dueDate,
+      rejectionReason: null,
+      visibility: createdIssue.visibility,
+    }),
+  });
+  assert.equal(cancelWithoutReasonResponse.status, 400);
+  assert.match(cancelWithoutReasonResponse.body ?? '', /rejectionreason is required/i);
+
+  const moveToBacklogResponse = await app.handleRequest({
+    method: 'PUT',
+    url: new URL(`http://localhost/issues/${createdIssue.id}`),
+    requestId: 'req-issue-update-to-backlog',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      programId: createdIssue.programId,
+      projectId: createdIssue.projectId,
+      sprintId: createdIssue.sprintId,
+      assigneePersonId: createdIssue.assigneePersonId,
+      parentIssueId: createdIssue.parentIssueId,
+      title: createdIssue.title,
+      description: createdIssue.description,
+      status: 'backlog',
+      priority: createdIssue.priority,
+      estimatePoints: createdIssue.estimatePoints,
+      dueDate: createdIssue.dueDate,
+      rejectionReason: null,
+      visibility: createdIssue.visibility,
+    }),
+  });
+  assert.equal(moveToBacklogResponse.status, 200);
+  const movedIssue = JSON.parse(moveToBacklogResponse.body ?? '{}') as Issue;
+  assert.equal(movedIssue.status, 'backlog');
+
+  const getDetailResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/issues/${createdIssue.id}`),
+    requestId: 'req-issue-detail',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(getDetailResponse.status, 200);
+  const detailBody = JSON.parse(getDetailResponse.body ?? '{}') as { issue: Issue };
+  assert.equal(detailBody.issue.id, createdIssue.id);
+  assert.equal(detailBody.issue.status, 'backlog');
 });
 
 test('sprint routes enforce lifecycle transitions and expose sprint detail resources', async () => {

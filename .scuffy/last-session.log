@@ -1,7 +1,7 @@
 MCP server "mail" connected (http)
-Scuffy headless — session 3a136389-bb6c-43ed-b52e-97d0802441df
+Scuffy headless — session f1912d57-1e7c-443a-aee9-bdf65d11a4ea
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
+[CASS: injected 3 of 16 lesson(s)]
 
-Escalated (need_replan): Oversized bead ship-rebuild-2u8 was reviewed, partial on-disk route/test work was identified, and the bead was split into ship-it4 (people route contract hardening) and ship-21i (people backend tests/dependency reconciliation). Original bead ship-rebuild-2u8 has been closed.
-[tokens: 228965in/1874out, cache: 51968r/0w, tools: 36, time: 41146ms]
+BUDGET_EXCEEDED bead=ship-rebuild-3bb tools=56 tokens=811298/800000. Auto-escalating to prevent provider limit crash.
+[tokens: 811298in/4640out, cache: 69888r/0w, tools: 56, time: 118518ms]
