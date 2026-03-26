@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 68a15138-0a75-4235-b06c-c307eb528eed
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Completed requested split for oversized bead ship-rebuild-3bb. Created ship-rebuild-2ux (issue persistence invariants/workflows), ship-rebuild-1pf (issue API routes/filter coverage), and ship-rebuild-37c (dependency repair after beads DB warning). Closed original bead ship-rebuild-3bb. Partial work on disk appears limited to session logs; no substantive code changes were present for this bead.
+[tokens: 298967in/2166out, cache: 55680r/0w, tools: 42, time: 46826ms]
