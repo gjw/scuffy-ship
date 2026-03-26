@@ -1,10 +1,9 @@
-export type EntityVisibility = 'private' | 'workspace';
-
-export interface WorkspaceScopedEntity {
-  id: string;
-  workspaceId: string;
-  visibility: EntityVisibility;
-  createdAt: string;
-  updatedAt: string;
-  deletedAt: string | null;
-}
+export * from './domain/core.js';
+export * from './domain/workspace.js';
+export * from './domain/people.js';
+export * from './domain/planning.js';
+export * from './domain/weekly.js';
+export * from './domain/collaboration.js';
+export * from './domain/notifications.js';
+export * from './domain/invariants.js';
+export * from './api/contracts.js';
