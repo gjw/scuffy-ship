@@ -1,6 +1,10 @@
-import type { WorkspaceScopedEntity } from '@ship/shared';
-
-export interface Healthcheck extends WorkspaceScopedEntity {
+export interface Healthcheck {
+  id: string;
+  workspaceId: string;
+  visibility: 'private' | 'workspace';
+  createdAt: string;
+  updatedAt: string;
+  deletedAt: string | null;
   status: 'ok';
 }
 

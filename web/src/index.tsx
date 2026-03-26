@@ -1,4 +1,3 @@
-import type { EntityVisibility } from '@ship/shared';
-
-export const webPlaceholder = (visibility: EntityVisibility = 'workspace'): string =>
-  `ship-web:${visibility}`;
+export const webPlaceholder = (
+  visibility: 'private' | 'workspace' = 'workspace',
+): string => `ship-web:${visibility}`;
