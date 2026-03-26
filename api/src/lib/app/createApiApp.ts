@@ -34,7 +34,11 @@ export const createApiApp = (dependencies: ApiAppDependencies): ApiApp => {
   return {
     config: dependencies.config,
     routes,
+    modules,
     dependencies,
+    listRoutes(): readonly ApiRoute[] {
+      return routes;
+    },
     async handleRequest(context: RequestContext): Promise<RouteResponse> {
       const route = matchRoute(routes, context);
 

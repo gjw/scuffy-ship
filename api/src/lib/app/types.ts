@@ -40,6 +40,8 @@ export interface ApiAppDependencies {
 export interface ApiApp {
   readonly config: ApiConfig;
   readonly routes: readonly ApiRoute[];
+  readonly modules: readonly ModuleRegistration[];
   readonly dependencies: ApiAppDependencies;
+  listRoutes(): readonly ApiRoute[];
   handleRequest(context: RequestContext): Promise<RouteResponse>;
 }

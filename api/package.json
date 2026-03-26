@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src --ext .ts",
-    "test": "node --test dist/**/*.test.js",
+    "test": "vitest run --config vitest.config.ts",
     "dev": "node --import=tsx ./src/main.ts"
   },
   "devDependencies": {
