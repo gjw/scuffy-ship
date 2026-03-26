@@ -296,14 +296,17 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
 
       const id = createId('user');
       const timestamp = now();
-      const account: UserAccount = {
+      const account = {
         id,
         email: normalizedEmail,
         displayName: input.displayName,
+        lastActiveAt: null,
         createdAt: timestamp,
         updatedAt: timestamp,
         deletedAt: null,
-      };
+        createdByPersonId: null,
+        updatedByPersonId: null,
+      } satisfies UserAccount;
       usersById.set(id, { account, passwordHash: input.passwordHash });
       userIdsByEmail.set(normalizedEmail, id);
       return account;
@@ -325,15 +328,19 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
 
       const timestamp = now();
-      const workspace: Workspace = {
+      const workspace = {
         id: createId('workspace'),
+        workspaceId: createId('workspace-scope'),
+        visibility: 'workspace',
         name: input.name,
         slug: input.slug,
-        ownerUserId: input.ownerUserId,
+        defaultTimezone: 'UTC',
         createdAt: timestamp,
         updatedAt: timestamp,
         deletedAt: null,
-      };
+        createdByPersonId: null,
+        updatedByPersonId: null,
+      } satisfies Workspace;
       workspacesById.set(workspace.id, workspace);
       workspaceIdsBySlug.set(workspace.slug, workspace.id);
       return workspace;
@@ -346,15 +353,21 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
 
       const timestamp = now();
-      const membership: WorkspaceMembership = {
+      const membership = {
         id: createId('membership'),
         userId,
         workspaceId,
+        visibility: 'workspace',
         role,
+        status: 'active',
+        invitedByPersonId: null,
+        joinedAt: timestamp,
         createdAt: timestamp,
         updatedAt: timestamp,
         deletedAt: null,
-      };
+        createdByPersonId: null,
+        updatedByPersonId: null,
+      } satisfies WorkspaceMembership;
       membershipsByKey.set(key, membership);
       return membership;
     },
@@ -365,8 +378,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       return Array.from(membershipsByKey.values()).filter((membership) => membership.userId === userId && membership.deletedAt === null);
     },
     async createSession(session) {
-      sessionsById.set(session.id, session);
-      sessionIdsByToken.set(session.sessionToken, session.id);
+      sessionsById.set(session.sessionId, session);
+      sessionIdsByToken.set(session.sessionToken, session.sessionId);
       return session;
     },
     async findSessionByToken(sessionToken) {
@@ -377,8 +390,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       return sessionsById.get(sessionId) ?? null;
     },
     async updateSession(session) {
-      sessionsById.set(session.id, session);
-      sessionIdsByToken.set(session.sessionToken, session.id);
+      sessionsById.set(session.sessionId, session);
+      sessionIdsByToken.set(session.sessionToken, session.sessionId);
       return session;
     },
     async revokeSession(sessionId, revokedAt) {
@@ -412,7 +425,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         return true;
       });
 
-      const items = applyPage(filtered, query.cursor, query.limit);
+      const items = [...applyPage(filtered, query.cursor, query.limit)];
       return {
         items,
         nextCursor: getNextCursor(filtered.length, query.cursor, items.length),
@@ -662,7 +675,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       assertUniqueWeeklyArtifact(Array.from(weeklyRetrosById.values()), workspaceId, input.sprintId, input.personId, 'weekly retro');
 
       const timestamp = now();
-      const weeklyRetro: WeeklyRetro = {
+      const weeklyRetro = {
         id: createId('weekly_retro'),
         workspaceId,
         personId: input.personId,
@@ -682,7 +695,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         updatedAt: timestamp,
         createdByPersonId: input.actorPersonId,
         updatedByPersonId: input.actorPersonId,
-      };
+      } satisfies WeeklyRetro;
       weeklyRetrosById.set(weeklyRetro.id, weeklyRetro);
       return weeklyRetro;
     },
@@ -692,7 +705,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       assertUniqueWeeklyArtifact(Array.from(weeklyReviewsById.values()), workspaceId, input.sprintId, input.personId, 'weekly review');
 
       const timestamp = now();
-      const weeklyReview: WeeklyReview = {
+      const weeklyReview = {
         id: createId('weekly_review'),
         workspaceId,
         personId: input.personId,
@@ -714,7 +727,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         updatedAt: timestamp,
         createdByPersonId: input.actorPersonId,
         updatedByPersonId: input.actorPersonId,
-      };
+      } satisfies WeeklyReview;
       weeklyReviewsById.set(weeklyReview.id, weeklyReview);
       return weeklyReview;
     },
