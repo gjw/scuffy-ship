@@ -3,7 +3,9 @@ import type {
   AuthSession,
   EntityId,
   Issue,
+  IssueDetailResponse,
   IssueListQuery,
+  IssueWriteInput,
   MyWeekResponse,
   Person,
   PersonListQuery,
@@ -125,6 +127,10 @@ export interface PersistenceAdapter {
   updateSprint(workspaceId: EntityId, sprintId: EntityId, input: SprintUpdateInput): Promise<Sprint | null>;
   updateSprintStatus(workspaceId: EntityId, sprintId: EntityId, status: SprintStatus): Promise<Sprint | null>;
   listIssues(workspaceId: EntityId, query: IssueListQuery): Promise<readonly Issue[]>;
+  getIssue(workspaceId: EntityId, issueId: EntityId): Promise<Issue | null>;
+  getIssueDetail(workspaceId: EntityId, issueId: EntityId): Promise<IssueDetailResponse | null>;
+  createIssue(workspaceId: EntityId, input: IssueWriteInput): Promise<Issue>;
+  updateIssue(workspaceId: EntityId, issueId: EntityId, input: IssueWriteInput): Promise<Issue | null>;
   listIssuesForSprint(workspaceId: EntityId, sprintId: EntityId): Promise<readonly Issue[]>;
   listStandupsForSprint(workspaceId: EntityId, sprintId: EntityId): Promise<readonly Standup[]>;
   listWeeklyPlans(workspaceId: EntityId, filter: WeeklyArtifactFilter): Promise<readonly WeeklyPlan[]>;
