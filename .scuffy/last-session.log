@@ -5,3 +5,4 @@ Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 
 Escalated (need_replan): Completed requested split for oversized bead ship-rebuild-3bb. Created ship-rebuild-2ux (issue persistence invariants/workflows), ship-rebuild-1pf (issue API routes/filter coverage), and ship-rebuild-37c (dependency repair after beads DB warning). Closed original bead ship-rebuild-3bb. Partial work on disk appears limited to session logs; no substantive code changes were present for this bead.
 [tokens: 298967in/2166out, cache: 55680r/0w, tools: 42, time: 46826ms]
+[committed WIP: WIP: session ended with exit 1]
