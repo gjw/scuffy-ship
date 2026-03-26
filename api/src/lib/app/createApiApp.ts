@@ -90,9 +90,16 @@ const createRouteRegistry = (
   });
 };
 
-const matchRoute = (routes: readonly ApiRoute[], context: RequestContext): ApiRoute | undefined => routes.find(
-  (route) => route.method === context.method && normalizePath(route.path) === normalizePath(context.url.pathname),
-);
+const matchRoute = (routes: readonly ApiRoute[], context: RequestContext): ApiRoute | undefined => {
+  const exactMatch = routes.find(
+    (route) => route.method === context.method && normalizePath(route.path) === normalizePath(context.url.pathname),
+  );
+  if (exactMatch !== undefined) {
+    return exactMatch;
+  }
+
+  return routes.find((route) => route.method === context.method && route.path.includes(':'));
+};
 
 export const createApiApp = (dependencies: ApiAppDependencies): ApiApp => {
   const modules = createFeatureModules(dependencies);

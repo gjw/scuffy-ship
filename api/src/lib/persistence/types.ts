@@ -1,7 +1,19 @@
 import type {
   AuthSession,
   EntityId,
+  Issue,
+  IssueListQuery,
+  MyWeekResponse,
+  Program,
+  Sprint,
+  SprintDetailResponse,
+  SprintListQuery,
+  SprintStatus,
+  SprintUpdateInput,
+  SprintWriteInput,
+  Standup,
   UserAccount,
+  WeeklyPlan,
   Workspace,
   WorkspaceMembership,
   WorkspaceMembershipRole,
@@ -43,4 +55,25 @@ export interface PersistenceAdapter {
   revokeSession(sessionId: EntityId, revokedAt: string): Promise<void>;
   countPeopleInWorkspace(workspaceId: EntityId): Promise<number>;
   countProgramsInWorkspace(workspaceId: EntityId): Promise<number>;
+  listPrograms(workspaceId: EntityId): Promise<readonly Program[]>;
+  listSprints(workspaceId: EntityId, query: SprintListQuery): Promise<readonly Sprint[]>;
+  getSprint(workspaceId: EntityId, sprintId: EntityId): Promise<Sprint | null>;
+  createSprint(workspaceId: EntityId, input: SprintWriteInput): Promise<Sprint>;
+  updateSprint(workspaceId: EntityId, sprintId: EntityId, input: SprintUpdateInput): Promise<Sprint | null>;
+  updateSprintStatus(workspaceId: EntityId, sprintId: EntityId, status: SprintStatus): Promise<Sprint | null>;
+  listIssues(workspaceId: EntityId, query: IssueListQuery): Promise<readonly Issue[]>;
+  listIssuesForSprint(workspaceId: EntityId, sprintId: EntityId): Promise<readonly Issue[]>;
+  listStandupsForSprint(workspaceId: EntityId, sprintId: EntityId): Promise<readonly Standup[]>;
+  getSprintDetail(workspaceId: EntityId, sprintId: EntityId): Promise<SprintDetailResponse | null>;
+  getMyWeek(workspaceId: EntityId, personId: EntityId): Promise<MyWeekResponse>;
+  seedPlanningSnapshot(input: SeedPlanningSnapshotInput): Promise<void>;
+}
+
+export interface SeedPlanningSnapshotInput {
+  workspaceId: EntityId;
+  programs?: readonly Program[];
+  sprints?: readonly Sprint[];
+  issues?: readonly Issue[];
+  weeklyPlans?: readonly WeeklyPlan[];
+  standups?: readonly Standup[];
 }

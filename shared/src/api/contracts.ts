@@ -103,7 +103,8 @@ export interface IssueWriteInput {
   status: IssueStatus;
   priority: IssuePriority;
   estimatePoints: number | null;
-  dueDate: string | null;
+  dueDate: IsoTimestamp | null;
+  rejectionReason: string | null;
   visibility: EntityVisibility;
 }
 
@@ -113,9 +114,30 @@ export interface ProjectWriteInput {
   name: string;
   description: string;
   visibility: EntityVisibility;
-  impact: 1 | 2 | 3 | 4 | 5;
-  confidence: 1 | 2 | 3 | 4 | 5;
-  ease: 1 | 2 | 3 | 4 | 5;
+  impact: IceScoreValue;
+  confidence: IceScoreValue;
+  ease: IceScoreValue;
+}
+
+export interface SprintWriteInput {
+  programId: EntityId;
+  name: string;
+  sprintNumber: number;
+  startsAt: IsoTimestamp;
+  endsAt: IsoTimestamp;
+  visibility: EntityVisibility;
+}
+
+export interface SprintUpdateInput {
+  name: string;
+  sprintNumber: number;
+  startsAt: IsoTimestamp;
+  endsAt: IsoTimestamp;
+  visibility: EntityVisibility;
+}
+
+export interface SprintStatusActionRequest {
+  status: SprintStatus;
 }
 
 export interface WeeklyPlanWriteInput {
@@ -156,7 +178,26 @@ export interface DashboardResponse {
   assignedIssues: Issue[];
   activeSprints: Sprint[];
   weeklyPlans: WeeklyPlan[];
-  notifications: Notification[];
+  notifications: NotificationEnvelope[];
+}
+
+export interface SprintDetailResponse {
+  sprint: Sprint;
+  issues: Issue[];
+}
+
+export interface MyWeekSprintSummary {
+  sprint: Sprint;
+  program: Program;
+  weeklyPlan: WeeklyPlan | null;
+  assignedIssues: Issue[];
+  standups: Standup[];
+}
+
+export interface MyWeekResponse {
+  personId: EntityId;
+  active: MyWeekSprintSummary[];
+  planning: MyWeekSprintSummary[];
 }
 
 export interface TeamDirectoryResponse extends PageResponse<Person> {}
@@ -169,3 +210,5 @@ export interface WeeklyRetroListResponse extends PageResponse<WeeklyRetro> {}
 export interface WeeklyReviewListResponse extends PageResponse<WeeklyReview> {}
 export interface StandupListResponse extends PageResponse<Standup> {}
 export interface NotificationListResponse extends PageResponse<NotificationEnvelope> {}
+
+export type IceScoreValue = 1 | 2 | 3 | 4 | 5;
