@@ -97,75 +97,76 @@ const createDependencies = async (seed = false): Promise<ApiAppDependencies> => 
   const persistence = createMemoryPersistence();
 
   if (seed) {
-    await persistence.createProgram(
+    const seedInput: SeedPlanningSnapshotInput = {
       workspaceId,
-      createBaseProgram(programEngineeringId, 'Engineering'),
-    );
-    await persistence.createProgram(
-      workspaceId,
-      createBaseProgram(programOperationsId, 'Operations'),
-    );
+      modules: {
+        core: {
+          kind: 'planning-core',
+          data: {
+            people: [
+              {
+                id: personId,
+                workspaceId,
+                userId: 'user-1',
+                email: 'alex@example.com',
+                fullName: 'Alex Person',
+                title: 'Engineer',
+                roleLabel: 'Product',
+                isDirectoryVisible: true,
+                capacityHoursPerWeek: 40,
+                reportsToPersonId: null,
+                visibility: 'workspace',
+                createdByPersonId: null,
+                updatedByPersonId: null,
+                createdAt: '2026-03-10T00:00:00.000Z',
+                updatedAt: '2026-03-10T00:00:00.000Z',
+                deletedAt: null,
+              },
+            ],
+            programs: [
+              createBaseProgram(programEngineeringId, 'Engineering'),
+              createBaseProgram(programOperationsId, 'Operations'),
+            ],
+            sprints: [
+              createBaseSprint({
+                id: sprintPlanningId,
+                programId: programEngineeringId,
+                name: 'Planning Sprint',
+                sprintNumber: 11,
+                status: 'planning',
+                startsAt: '2026-03-01T00:00:00.000Z',
+                endsAt: '2026-03-14T23:59:59.000Z',
+              }),
+              createBaseSprint({
+                id: sprintActiveId,
+                programId: programEngineeringId,
+                name: 'Active Sprint',
+                sprintNumber: 12,
+                status: 'active',
+                startsAt: '2026-03-15T00:00:00.000Z',
+                endsAt: '2026-03-28T23:59:59.000Z',
+              }),
+              createBaseSprint({
+                id: sprintOpsId,
+                programId: programOperationsId,
+                name: 'Ops Sprint',
+                sprintNumber: 8,
+                status: 'active',
+                startsAt: '2026-03-15T00:00:00.000Z',
+                endsAt: '2026-03-28T23:59:59.000Z',
+              }),
+            ],
+            issues: [
+              createIssue('issue-active', sprintActiveId, personId, 'Ship feature'),
+              createIssue('issue-ops', sprintOpsId, personId, 'Run ops task'),
+              createIssue('issue-planning', sprintPlanningId, personId, 'Plan next sprint'),
+            ],
+          },
+        },
+      },
+    };
 
-    await persistence.createSprint(
-      workspaceId,
-      createBaseSprint({
-        id: sprintPlanningId,
-        programId: programEngineeringId,
-        name: 'Planning Sprint',
-        sprintNumber: 11,
-        status: 'planned',
-        startsAt: '2026-03-01T00:00:00.000Z',
-        endsAt: '2026-03-14T23:59:59.000Z',
-      }),
-    );
-    await persistence.createSprint(
-      workspaceId,
-      createBaseSprint({
-        id: sprintActiveId,
-        programId: programEngineeringId,
-        name: 'Active Sprint',
-        sprintNumber: 12,
-        status: 'active',
-        startsAt: '2026-03-15T00:00:00.000Z',
-        endsAt: '2026-03-28T23:59:59.000Z',
-      }),
-    );
-    await persistence.createSprint(
-      workspaceId,
-      createBaseSprint({
-        id: sprintOpsId,
-        programId: programOperationsId,
-        name: 'Ops Sprint',
-        sprintNumber: 8,
-        status: 'active',
-        startsAt: '2026-03-15T00:00:00.000Z',
-        endsAt: '2026-03-28T23:59:59.000Z',
-      }),
-    );
-
-    await persistence.createPerson(workspaceId, {
-      id: personId,
-      workspaceId,
-      userId: 'user-1',
-      displayName: 'Alex Person',
-      email: 'alex@example.com',
-      roleTitle: 'Engineer',
-      department: 'Product',
-      startDate: null,
-      managerPersonId: null,
-      timezone: 'UTC',
-      weeklyCapacityPoints: 20,
-      visibility: 'workspace',
-      deletedAt: null,
-      createdAt: '2026-03-10T00:00:00.000Z',
-      updatedAt: '2026-03-10T00:00:00.000Z',
-      createdByPersonId: null,
-      updatedByPersonId: null,
-    });
-
-    await persistence.createIssue(workspaceId, createIssue('issue-active', sprintActiveId, personId, 'Ship feature'));
-    await persistence.createIssue(workspaceId, createIssue('issue-ops', sprintOpsId, personId, 'Run ops task'));
-    await persistence.createIssue(workspaceId, createIssue('issue-planning', sprintPlanningId, personId, 'Plan next sprint'));
+    await persistence.seedPlanningSnapshot(seedInput);
 
     await persistence.createWeeklyPlan(workspaceId, {
       id: 'plan-active',
@@ -428,9 +429,9 @@ test('issues create, validate, transition, and move to backlog', async () => {
       description: 'Created issue details',
       status: 'todo',
       priority: 'high',
-      points: 5,
-      tags: ['feature'],
+      estimatePoints: 5,
       dueDate: null,
+      rejectionReason: null,
       visibility: 'workspace',
       deletedAt: null,
       createdAt: '2026-03-16T00:00:00.000Z',
@@ -459,9 +460,9 @@ test('issues create, validate, transition, and move to backlog', async () => {
       description: 'Created issue details',
       status: 'todo',
       priority: 'high',
-      points: 5,
-      tags: ['feature'],
+      estimatePoints: 5,
       dueDate: null,
+      rejectionReason: null,
       visibility: 'workspace',
       deletedAt: null,
       createdAt: '2026-03-16T00:00:00.000Z',
