@@ -261,14 +261,14 @@ export const createMemoryAuth = ({ persistence }: MemoryAuthOptions): AuthBounda
     await persistence.revokeSession(session.sessionId, now().toISOString());
   },
   async requireWorkspaceAccess(sessionToken: string, access: WorkspaceAccessCheck): Promise<WorkspaceAccessResult> {
-    const actor = await this.getSessionActor(sessionToken);
-    if (actor === null || actor.workspaceId !== access.workspaceId) {
+    const session = await loadActiveSession(persistence, sessionToken);
+    if (session.workspaceId !== access.workspaceId) {
       throw new Error('Workspace access denied');
     }
 
-    const membership = await persistence.findMembership(actor.userId, actor.workspaceId);
+    const membership = await persistence.findMembership(session.userId, session.workspaceId);
     if (membership === null || membership.status !== 'active') {
-      throw new Error('Workspace membership not active');
+      throw new Error('Workspace access denied');
     }
 
     return {
