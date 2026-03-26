@@ -460,6 +460,33 @@ test('createApiApp exposes modules and normalizes route matching consistently', 
 test('health route reports dependency presence and ok status when persistence is healthy', async () => {
   const app = createApiApp(await createDependencies(true));
 
+  assert.equal(app.routeRegistry[0]?.module, 'health');
+  assert.equal(app.routeRegistry[0]?.method, 'GET');
+  assert.equal(app.routeRegistry[0]?.normalizedPath, '/health');
+  assert.equal(app.routes[0]?.path, '/health');
+  assert.deepEqual(app.dependencyStatus, {
+    config: {
+      kind: 'static-config',
+      description: 'API config loaded for 127.0.0.1:3000 (test).',
+      present: true,
+    },
+    persistence: {
+      kind: 'memory',
+      description: 'In-memory persistence adapter for deterministic API and domain tests.',
+      present: true,
+    },
+    auth: {
+      kind: 'placeholder',
+      description: 'Placeholder auth boundary for bootstrap tests.',
+      present: true,
+    },
+    realtime: {
+      kind: 'placeholder',
+      description: 'Placeholder realtime boundary for bootstrap tests.',
+      present: true,
+    },
+  });
+
   const response = await app.handleRequest({
     method: 'GET',
     url: new URL('http://localhost/health'),
@@ -475,19 +502,22 @@ test('health route reports dependency presence and ok status when persistence is
   assert.equal(body.status, 'ok');
   assert.equal(body.environment, 'test');
   assert.deepEqual(Object.keys(body.services).sort(), ['auth', 'config', 'persistence', 'realtime']);
-  assert.equal(body.services.config.kind, 'static-config');
-  assert.equal(body.services.config.present, true);
+  assert.equal(body.services.config.kind, app.dependencyStatus.config.kind);
+  assert.equal(body.services.config.present, app.dependencyStatus.config.present);
   assert.equal(body.services.config.status, 'ok');
-  assert.match(body.services.config.description, /API config loaded for/);
-  assert.equal(body.services.persistence.kind, 'memory');
-  assert.equal(body.services.persistence.present, true);
+  assert.equal(body.services.config.description, app.dependencyStatus.config.description);
+  assert.equal(body.services.persistence.kind, app.dependencyStatus.persistence.kind);
+  assert.equal(body.services.persistence.present, app.dependencyStatus.persistence.present);
   assert.equal(body.services.persistence.status, 'ok');
-  assert.equal(body.services.auth.present, true);
+  assert.equal(body.services.persistence.description, app.dependencyStatus.persistence.description);
+  assert.equal(body.services.auth.kind, app.dependencyStatus.auth.kind);
+  assert.equal(body.services.auth.present, app.dependencyStatus.auth.present);
   assert.equal(body.services.auth.status, 'ok');
-  assert.notEqual(body.services.auth.description.length, 0);
-  assert.equal(body.services.realtime.present, true);
+  assert.equal(body.services.auth.description, app.dependencyStatus.auth.description);
+  assert.equal(body.services.realtime.kind, app.dependencyStatus.realtime.kind);
+  assert.equal(body.services.realtime.present, app.dependencyStatus.realtime.present);
   assert.equal(body.services.realtime.status, 'ok');
-  assert.notEqual(body.services.realtime.description.length, 0);
+  assert.equal(body.services.realtime.description, app.dependencyStatus.realtime.description);
 });
 
 test('health route degrades when persistence is unhealthy', async () => {
@@ -501,16 +531,23 @@ test('health route degrades when persistence is unhealthy', async () => {
   });
 
   assert.equal(response.status, 503);
+  assert.equal(response.headers?.['content-type'], 'application/json; charset=utf-8');
 
   const body = JSON.parse(response.body ?? '{}') as HealthResponse;
 
   assert.equal(body.status, 'degraded');
+  assert.equal(body.environment, 'test');
   assert.equal(body.services.config.status, 'ok');
+  assert.equal(body.services.config.present, app.dependencyStatus.config.present);
+  assert.equal(body.services.config.description, app.dependencyStatus.config.description);
   assert.equal(body.services.persistence.status, 'degraded');
-  assert.equal(body.services.persistence.present, true);
-  assert.equal(body.services.persistence.kind, 'memory');
+  assert.equal(body.services.persistence.present, app.dependencyStatus.persistence.present);
+  assert.equal(body.services.persistence.kind, app.dependencyStatus.persistence.kind);
+  assert.equal(body.services.persistence.description, app.dependencyStatus.persistence.description);
   assert.equal(body.services.auth.status, 'ok');
+  assert.equal(body.services.auth.description, app.dependencyStatus.auth.description);
   assert.equal(body.services.realtime.status, 'ok');
+  assert.equal(body.services.realtime.description, app.dependencyStatus.realtime.description);
 });
 
 test('issue routes expose filters, workflow validation, and project-program consistency', async () => {

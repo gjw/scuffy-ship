@@ -58,16 +58,21 @@ test('createDefaultDependencies wires stable infrastructure adapters', async () 
 });
 
 test('HTTP adapters translate requests through ApiApp.handle', async () => {
-  const persistence = createMemoryPersistence();
-  const auth = createMemoryAuth({ persistence });
-  const dependencies: ApiAppDependencies = {
-    config: normalizeConfig({ NODE_ENV: 'test' }),
-    persistence,
-    auth,
-    realtime: createNoopRealtime(),
+  const createDependencies = (): ApiAppDependencies => {
+    const persistence = createMemoryPersistence();
+    const auth = createMemoryAuth({ persistence });
+
+    return {
+      config: normalizeConfig({ NODE_ENV: 'test' }),
+      persistence,
+      auth,
+      realtime: createNoopRealtime(),
+    };
   };
-  const app = createApiApp(dependencies);
-  const httpHandler = createHttpHandler(app);
+
+  const healthyDependencies = createDependencies();
+  const healthyApp = createApiApp(healthyDependencies);
+  const healthyHttpHandler = createHttpHandler(healthyApp);
   const request: HttpRequest = {
     method: 'GET',
     url: new URL('http://localhost/health'),
@@ -78,11 +83,44 @@ test('HTTP adapters translate requests through ApiApp.handle', async () => {
     },
   };
 
-  const response = await httpHandler.handle(request);
+  const healthyResponse = await healthyHttpHandler.handle(request);
 
-  assert.equal(response.status, 200);
-  assert.equal(response.headers?.['content-type'], 'application/json; charset=utf-8');
-  assert.match(response.body ?? '', /"status":"ok"/);
+  assert.equal(healthyResponse.status, 200);
+  assert.equal(healthyResponse.headers?.['content-type'], 'application/json; charset=utf-8');
+  const healthyBody = JSON.parse(healthyResponse.body ?? '{}') as {
+    status?: string;
+    services?: Record<string, { kind?: string; present?: boolean; status?: string }>;
+  };
+  assert.equal(healthyBody.status, 'ok');
+  assert.equal(healthyBody.services?.persistence?.status, 'ok');
+  assert.equal(healthyBody.services?.persistence?.kind, healthyApp.dependencyStatus.persistence.kind);
+  assert.equal(healthyBody.services?.persistence?.present, healthyApp.dependencyStatus.persistence.present);
+  assert.equal(healthyBody.services?.auth?.present, healthyApp.dependencyStatus.auth.present);
+  assert.equal(healthyBody.services?.realtime?.present, healthyApp.dependencyStatus.realtime.present);
+
+  const degradedDependencies = createDependencies();
+  degradedDependencies.persistence.isHealthy = async () => false;
+  const degradedApp = createApiApp(degradedDependencies);
+  const degradedHttpHandler = createHttpHandler(degradedApp);
+  const degradedResponse = await degradedHttpHandler.handle({
+    ...request,
+    requestId: 'req-health-degraded',
+  });
+  const degradedBody = JSON.parse(degradedResponse.body ?? '{}') as {
+    status?: string;
+    services?: Record<string, { kind?: string; present?: boolean; status?: string }>;
+  };
+
+  assert.equal(degradedResponse.status, 503);
+  assert.equal(degradedResponse.headers?.['content-type'], 'application/json; charset=utf-8');
+  assert.equal(degradedBody.status, 'degraded');
+  assert.equal(degradedBody.services?.config?.status, 'ok');
+  assert.equal(degradedBody.services?.persistence?.status, 'degraded');
+  assert.equal(degradedBody.services?.persistence?.kind, degradedApp.dependencyStatus.persistence.kind);
+  assert.equal(degradedBody.services?.persistence?.present, degradedApp.dependencyStatus.persistence.present);
+  assert.equal(degradedBody.services?.auth?.status, 'ok');
+  assert.equal(degradedBody.services?.realtime?.status, 'ok');
+
   assert.deepEqual(normalizeHttpHeaders(request.headers), {
     accept: 'application/json, text/plain',
     authorization: 'Bearer token',
