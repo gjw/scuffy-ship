@@ -13,7 +13,13 @@ import type {
 } from '@ship/shared';
 
 import type { PersistenceAdapter, SessionRecord } from '../persistence/types.js';
-import type { AuthBoundary, SessionActor } from './types.js';
+import {
+  MEMORY_AUTH_DESCRIPTION,
+  MEMORY_AUTH_KIND,
+  type AuthBoundary,
+  type MemoryAuthOptions,
+  type SessionActor,
+} from './types.js';
 
 const SESSION_INACTIVITY_MS = 30 * 60 * 1000;
 const SESSION_ABSOLUTE_MS = 24 * 60 * 60 * 1000;
@@ -121,9 +127,9 @@ const evaluateSessionStatus = (
   };
 };
 
-export const createMemoryAuth = (persistence: PersistenceAdapter): AuthBoundary => ({
-  kind: 'memory',
-  description: 'In-memory authentication, session lifecycle, and workspace access boundary.',
+export const createMemoryAuth = ({ persistence }: MemoryAuthOptions): AuthBoundary => ({
+  kind: MEMORY_AUTH_KIND,
+  description: MEMORY_AUTH_DESCRIPTION,
   async getSessionActor(sessionToken: string): Promise<SessionActor | null> {
     const session = await persistence.findSessionByToken(sessionToken);
     if (session === null) {

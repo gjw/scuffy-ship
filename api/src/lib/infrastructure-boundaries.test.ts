@@ -6,6 +6,10 @@ import {
   createDefaultDependencies,
   createHttpHandler,
   createNoopRealtime,
+  MEMORY_AUTH_DESCRIPTION,
+  MEMORY_AUTH_KIND,
+  NOOP_REALTIME_DESCRIPTION,
+  NOOP_REALTIME_KIND,
   normalizeConfig,
   toHttpResponse,
   toRequestContext,
@@ -40,14 +44,17 @@ test('createDefaultDependencies wires stable infrastructure adapters', async () 
   const dependencies = createDefaultDependencies(normalizeConfig({ NODE_ENV: 'test' }));
 
   assert.equal(dependencies.persistence.kind, 'memory');
-  assert.equal(dependencies.auth.kind, 'memory');
-  assert.equal(dependencies.realtime.kind, 'noop');
+  assert.equal(dependencies.auth.kind, MEMORY_AUTH_KIND);
+  assert.equal(dependencies.auth.description, MEMORY_AUTH_DESCRIPTION);
+  assert.equal(dependencies.auth.getSessionActor.length, 1);
+  assert.equal(dependencies.realtime.kind, NOOP_REALTIME_KIND);
+  assert.equal(dependencies.realtime.description, NOOP_REALTIME_DESCRIPTION);
   await assert.doesNotReject(() => dependencies.realtime.publish({ topic: 'health', entityId: 'status' }));
 });
 
 test('HTTP adapters translate requests through ApiApp.handle', async () => {
   const persistence = createMemoryPersistence();
-  const auth = createMemoryAuth(persistence);
+  const auth = createMemoryAuth({ persistence });
   const dependencies: ApiAppDependencies = {
     config: normalizeConfig({ NODE_ENV: 'test' }),
     persistence,

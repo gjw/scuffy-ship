@@ -7,6 +7,8 @@ import type {
   WorkspaceAccessResult,
 } from '@ship/shared';
 
+import type { PersistenceAdapter } from '../persistence/types.js';
+
 export interface SessionActor {
   sessionId: string;
   userId: string;
@@ -24,3 +26,10 @@ export interface AuthBoundary {
   requireWorkspaceAccess(sessionToken: string, access: WorkspaceAccessCheck): Promise<WorkspaceAccessResult>;
   getSessionStatus(sessionToken: string): Promise<SessionStatus>;
 }
+
+export interface MemoryAuthOptions {
+  readonly persistence: PersistenceAdapter;
+}
+
+export const MEMORY_AUTH_KIND = 'memory';
+export const MEMORY_AUTH_DESCRIPTION = 'In-memory authentication, session lifecycle, and workspace access boundary.';

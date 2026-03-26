@@ -17,6 +17,21 @@ export type { HttpHeaders, HttpRequest, HttpResponse } from './lib/http/types.js
 export { loadConfig, normalizeConfig } from './lib/config/loadConfig.js';
 export type { ApiConfig, ConfigEnvironmentSource } from './lib/config/loadConfig.js';
 export { createDefaultDependencies } from './lib/bootstrap/createDefaultDependencies.js';
+export type { DefaultInfrastructureAdapters } from './lib/bootstrap/createDefaultDependencies.js';
 export { createNoopRealtime } from './lib/realtime/createNoopRealtime.js';
+export {
+  MEMORY_AUTH_DESCRIPTION,
+  MEMORY_AUTH_KIND,
+  type AuthBoundary,
+  type MemoryAuthOptions,
+  type SessionActor,
+} from './lib/auth/types.js';
+export {
+  NOOP_REALTIME_DESCRIPTION,
+  NOOP_REALTIME_KIND,
+  type NoopRealtimeOptions,
+  type RealtimeBoundary,
+  type RealtimeEvent,
+} from './lib/realtime/types.js';
 export { createHealthRoute } from './modules/health/createHealthRoute.js';
 export { createFeatureModules } from './modules/createFeatureModules.js';
