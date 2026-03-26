@@ -24,7 +24,7 @@ import { createMemoryPersistence } from '../persistence/createMemoryPersistence.
 import { createMemoryAuth } from '../auth/createMemoryAuth.js';
 import { createNoopRealtime } from '../realtime/createNoopRealtime.js';
 import { normalizeConfig } from '../config/loadConfig.js';
-import type { SeedPlanningSnapshotInput } from '../persistence/types.js';
+import type { PersistenceSeedModules, SeedPlanningSnapshotInput } from '../persistence/types.js';
 
 const workspaceId = 'workspace-1';
 const programEngineeringId = 'program-engineering';
@@ -97,73 +97,74 @@ const createDependencies = async (seed = false): Promise<ApiAppDependencies> => 
   const persistence = createMemoryPersistence();
 
   if (seed) {
-    const seedInput: SeedPlanningSnapshotInput = {
-      workspaceId,
-      modules: {
-        core: {
-          kind: 'planning-core',
-          data: {
-            people: [
-              {
-                id: personId,
-                workspaceId,
-                userId: 'user-1',
-                email: 'alex@example.com',
-                fullName: 'Alex Person',
-                title: 'Engineer',
-                roleLabel: 'Product',
-                isDirectoryVisible: true,
-                capacityHoursPerWeek: 40,
-                reportsToPersonId: null,
-                visibility: 'workspace',
-                createdByPersonId: null,
-                updatedByPersonId: null,
-                createdAt: '2026-03-10T00:00:00.000Z',
-                updatedAt: '2026-03-10T00:00:00.000Z',
-                deletedAt: null,
-              },
-            ],
-            programs: [
-              createBaseProgram(programEngineeringId, 'Engineering'),
-              createBaseProgram(programOperationsId, 'Operations'),
-            ],
-            sprints: [
-              createBaseSprint({
-                id: sprintPlanningId,
-                programId: programEngineeringId,
-                name: 'Planning Sprint',
-                sprintNumber: 11,
-                status: 'planning',
-                startsAt: '2026-03-01T00:00:00.000Z',
-                endsAt: '2026-03-14T23:59:59.000Z',
-              }),
-              createBaseSprint({
-                id: sprintActiveId,
-                programId: programEngineeringId,
-                name: 'Active Sprint',
-                sprintNumber: 12,
-                status: 'active',
-                startsAt: '2026-03-15T00:00:00.000Z',
-                endsAt: '2026-03-28T23:59:59.000Z',
-              }),
-              createBaseSprint({
-                id: sprintOpsId,
-                programId: programOperationsId,
-                name: 'Ops Sprint',
-                sprintNumber: 8,
-                status: 'active',
-                startsAt: '2026-03-15T00:00:00.000Z',
-                endsAt: '2026-03-28T23:59:59.000Z',
-              }),
-            ],
-            issues: [
-              createIssue('issue-active', sprintActiveId, personId, 'Ship feature'),
-              createIssue('issue-ops', sprintOpsId, personId, 'Run ops task'),
-              createIssue('issue-planning', sprintPlanningId, personId, 'Plan next sprint'),
-            ],
-          },
+    const planningSeedModules: Pick<PersistenceSeedModules, 'core'> = {
+      core: {
+        kind: 'planning-core',
+        data: {
+          people: [
+            {
+              id: personId,
+              workspaceId,
+              userId: 'user-1',
+              email: 'alex@example.com',
+              fullName: 'Alex Person',
+              title: 'Engineer',
+              roleLabel: 'Product',
+              isDirectoryVisible: true,
+              capacityHoursPerWeek: 40,
+              reportsToPersonId: null,
+              visibility: 'workspace',
+              createdByPersonId: null,
+              updatedByPersonId: null,
+              createdAt: '2026-03-10T00:00:00.000Z',
+              updatedAt: '2026-03-10T00:00:00.000Z',
+              deletedAt: null,
+            },
+          ],
+          programs: [
+            createBaseProgram(programEngineeringId, 'Engineering'),
+            createBaseProgram(programOperationsId, 'Operations'),
+          ],
+          sprints: [
+            createBaseSprint({
+              id: sprintPlanningId,
+              programId: programEngineeringId,
+              name: 'Planning Sprint',
+              sprintNumber: 11,
+              status: 'planning',
+              startsAt: '2026-03-01T00:00:00.000Z',
+              endsAt: '2026-03-14T23:59:59.000Z',
+            }),
+            createBaseSprint({
+              id: sprintActiveId,
+              programId: programEngineeringId,
+              name: 'Active Sprint',
+              sprintNumber: 12,
+              status: 'active',
+              startsAt: '2026-03-15T00:00:00.000Z',
+              endsAt: '2026-03-28T23:59:59.000Z',
+            }),
+            createBaseSprint({
+              id: sprintOpsId,
+              programId: programOperationsId,
+              name: 'Ops Sprint',
+              sprintNumber: 8,
+              status: 'active',
+              startsAt: '2026-03-15T00:00:00.000Z',
+              endsAt: '2026-03-28T23:59:59.000Z',
+            }),
+          ],
+          issues: [
+            createIssue('issue-active', sprintActiveId, personId, 'Ship feature'),
+            createIssue('issue-ops', sprintOpsId, personId, 'Run ops task'),
+            createIssue('issue-planning', sprintPlanningId, personId, 'Plan next sprint'),
+          ],
         },
       },
+    };
+    const seedInput: SeedPlanningSnapshotInput = {
+      workspaceId,
+      modules: planningSeedModules,
     };
 
     await persistence.seedPlanningSnapshot(seedInput);
