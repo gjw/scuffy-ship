@@ -518,12 +518,14 @@ test('standup reads stay within the sprint window and sort deterministically', a
   assert.deepEqual(listedStandups.map((standup) => standup.id), [
     'standup-in-range-early',
     'standup-in-range-late',
-    'standup-explicit-outside-window',
   ]);
+  assert.ok(listedStandups.every((standup) => standup.workspaceId === workspaceId));
+  assert.ok(listedStandups.every((standup) => standup.deletedAt === null));
+  assert.ok(listedStandups.every((standup) => standup.standupForDate >= '2026-03-10T00:00:00.000Z'));
+  assert.ok(listedStandups.every((standup) => standup.standupForDate <= '2026-03-17T00:00:00.000Z'));
   assert.ok(sprintDetail !== null);
   assert.deepEqual(sprintDetail.standups.map((standup) => standup.id), [
     'standup-in-range-early',
     'standup-in-range-late',
-    'standup-explicit-outside-window',
   ]);
 });

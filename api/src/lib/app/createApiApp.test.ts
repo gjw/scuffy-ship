@@ -750,6 +750,8 @@ test('sprint routes enforce lifecycle transitions and expose sprint detail resou
   assert.equal(sprintDetail.sprint.id, sprintActiveId);
   assert.deepEqual(sprintDetail.issues.map((issue) => issue.id), ['issue-1', 'issue-2']);
   assert.deepEqual(sprintDetail.standups.map((standup) => standup.id), ['standup-1', 'standup-5', 'standup-2a', 'standup-2b']);
+  assert.ok(sprintDetail.standups.every((standup) => standup.workspaceId === workspaceId));
+  assert.ok(sprintDetail.standups.every((standup) => standup.deletedAt === null));
   assert.ok(sprintDetail.standups.every((standup) => standup.standupForDate >= sprintDetail.sprint.startsAt));
   assert.ok(sprintDetail.standups.every((standup) => standup.standupForDate <= sprintDetail.sprint.endsAt));
 
@@ -773,6 +775,8 @@ test('sprint routes enforce lifecycle transitions and expose sprint detail resou
   assert.equal(standupsResponse.status, 200);
   const standupsBody = JSON.parse(standupsResponse.body ?? '{}') as { items: Standup[]; nextCursor: string | null };
   assert.deepEqual(standupsBody.items.map((standup) => standup.id), ['standup-1', 'standup-5', 'standup-2a', 'standup-2b']);
+  assert.ok(standupsBody.items.every((standup) => standup.workspaceId === workspaceId));
+  assert.ok(standupsBody.items.every((standup) => standup.deletedAt === null));
   assert.ok(standupsBody.items.every((standup) => standup.standupForDate >= '2026-03-30T00:00:00.000Z'));
   assert.ok(standupsBody.items.every((standup) => standup.standupForDate <= '2026-04-05T23:59:59.000Z'));
   assert.equal(standupsBody.nextCursor, null);
