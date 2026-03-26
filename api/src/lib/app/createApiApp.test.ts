@@ -474,15 +474,19 @@ test('health route reports dependency presence and ok status when persistence is
 
   assert.equal(body.status, 'ok');
   assert.equal(body.environment, 'test');
+  assert.deepEqual(Object.keys(body.services).sort(), ['auth', 'config', 'persistence', 'realtime']);
   assert.equal(body.services.config.kind, 'static-config');
   assert.equal(body.services.config.present, true);
+  assert.equal(body.services.config.status, 'ok');
   assert.match(body.services.config.description, /API config loaded for/);
   assert.equal(body.services.persistence.kind, 'memory');
   assert.equal(body.services.persistence.present, true);
   assert.equal(body.services.persistence.status, 'ok');
   assert.equal(body.services.auth.present, true);
+  assert.equal(body.services.auth.status, 'ok');
   assert.notEqual(body.services.auth.description.length, 0);
   assert.equal(body.services.realtime.present, true);
+  assert.equal(body.services.realtime.status, 'ok');
   assert.notEqual(body.services.realtime.description.length, 0);
 });
 
@@ -501,9 +505,12 @@ test('health route degrades when persistence is unhealthy', async () => {
   const body = JSON.parse(response.body ?? '{}') as HealthResponse;
 
   assert.equal(body.status, 'degraded');
+  assert.equal(body.services.config.status, 'ok');
   assert.equal(body.services.persistence.status, 'degraded');
   assert.equal(body.services.persistence.present, true);
   assert.equal(body.services.persistence.kind, 'memory');
+  assert.equal(body.services.auth.status, 'ok');
+  assert.equal(body.services.realtime.status, 'ok');
 });
 
 test('issue routes expose filters, workflow validation, and project-program consistency', async () => {

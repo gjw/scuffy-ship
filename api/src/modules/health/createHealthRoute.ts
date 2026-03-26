@@ -1,13 +1,27 @@
-import type { HealthDependencyStatus, HealthResponse } from '@ship/shared';
+import type { HealthDependencyStatus, HealthResponse, HealthServices, HealthStatus } from '@ship/shared';
 
 import type { ApiAppDependencies, ApiRoute, DependencyStatus } from '../../lib/app/types.js';
 
-const createServiceStatus = (
-  dependency: DependencyStatus,
-  status: HealthDependencyStatus['status'],
-): HealthDependencyStatus => ({
-  ...dependency,
+const createServiceStatus = (dependency: DependencyStatus, status: HealthStatus): HealthDependencyStatus => ({
+  kind: dependency.kind,
+  description: dependency.description,
+  present: dependency.present,
   status,
+});
+
+const createHealthServices = (
+  dependencyStatus: {
+    readonly config: DependencyStatus;
+    readonly persistence: DependencyStatus;
+    readonly auth: DependencyStatus;
+    readonly realtime: DependencyStatus;
+  },
+  persistenceStatus: HealthStatus,
+): HealthServices => ({
+  config: createServiceStatus(dependencyStatus.config, 'ok'),
+  persistence: createServiceStatus(dependencyStatus.persistence, persistenceStatus),
+  auth: createServiceStatus(dependencyStatus.auth, 'ok'),
+  realtime: createServiceStatus(dependencyStatus.realtime, 'ok'),
 });
 
 export const createHealthRoute = (
@@ -23,19 +37,13 @@ export const createHealthRoute = (
   path: '/health',
   async handler() {
     const persistenceHealthy = await dependencies.persistence.isHealthy();
-    const persistenceStatus: HealthDependencyStatus['status'] = persistenceHealthy ? 'ok' : 'degraded';
-    const status: HealthResponse['status'] = persistenceStatus;
+    const persistenceStatus: HealthStatus = persistenceHealthy ? 'ok' : 'degraded';
     const body: HealthResponse = {
-      status,
+      status: persistenceStatus,
       visibility: 'workspace',
       checkedAt: new Date().toISOString(),
       environment: dependencies.config.environment,
-      services: {
-        config: createServiceStatus(dependencyStatus.config, 'ok'),
-        persistence: createServiceStatus(dependencyStatus.persistence, persistenceStatus),
-        auth: createServiceStatus(dependencyStatus.auth, 'ok'),
-        realtime: createServiceStatus(dependencyStatus.realtime, 'ok'),
-      },
+      services: createHealthServices(dependencyStatus, persistenceStatus),
     };
 
     return {

@@ -168,24 +168,25 @@ export interface NotificationEnvelope {
   unreadCount: number;
 }
 
+export type HealthStatus = 'ok' | 'degraded';
+
+export type HealthServiceName = 'config' | 'persistence' | 'auth' | 'realtime';
+
 export interface HealthDependencyStatus {
   kind: string;
   description: string;
   present: boolean;
-  status: 'ok' | 'degraded';
+  status: HealthStatus;
 }
 
+export type HealthServices = Record<HealthServiceName, HealthDependencyStatus>;
+
 export interface HealthResponse {
-  status: 'ok' | 'degraded';
+  status: HealthStatus;
   visibility: EntityVisibility;
   checkedAt: IsoTimestamp;
   environment: string;
-  services: {
-    config: HealthDependencyStatus;
-    persistence: HealthDependencyStatus;
-    auth: HealthDependencyStatus;
-    realtime: HealthDependencyStatus;
-  };
+  services: HealthServices;
 }
 
 export interface IssueDetailResponse {
