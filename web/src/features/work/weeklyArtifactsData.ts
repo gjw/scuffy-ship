@@ -1,6 +1,6 @@
 import type { ApprovalMetadata, Issue, Person, Program, Project, WeeklyPlan, WeeklyReview, WeeklyRetro } from '@ship/shared';
 
-import { currentPersonId, getPerson, getProgram, getProject, getTeamMemberIssues, people, programs, projects } from './workData.js';
+import { currentPersonId, getPerson, getProject, getTeamMemberIssues, people, programs } from './workData.js';
 
 export interface WeeklySprint {
   id: string;

@@ -222,9 +222,9 @@ export interface WeeklyArtifactDetailResponse<TArtifact> {
   comments: Comment[];
 }
 
-export interface WeeklyRetroDetailResponse extends WeeklyArtifactDetailResponse<WeeklyRetro> {}
+export type WeeklyRetroDetailResponse = WeeklyArtifactDetailResponse<WeeklyRetro>;
 
-export interface WeeklyReviewDetailResponse extends WeeklyArtifactDetailResponse<WeeklyReview> {}
+export type WeeklyReviewDetailResponse = WeeklyArtifactDetailResponse<WeeklyReview>;
 
 export interface StandupDetailResponse {
   standup: Standup;
@@ -260,14 +260,14 @@ export interface MyWeekResponse {
 export interface TeamDirectoryResponse extends PageResponse<Person> {
   totalCount: number;
 }
-export interface ProgramListResponse extends PageResponse<Program> {}
-export interface ProjectListResponse extends PageResponse<Project> {}
-export interface IssueListResponse extends PageResponse<Issue> {}
-export interface SprintListResponse extends PageResponse<Sprint> {}
-export interface WeeklyPlanListResponse extends PageResponse<WeeklyPlan> {}
-export interface WeeklyRetroListResponse extends PageResponse<WeeklyRetro> {}
-export interface WeeklyReviewListResponse extends PageResponse<WeeklyReview> {}
-export interface StandupListResponse extends PageResponse<Standup> {}
-export interface NotificationListResponse extends PageResponse<NotificationEnvelope> {}
+export type ProgramListResponse = PageResponse<Program>;
+export type ProjectListResponse = PageResponse<Project>;
+export type IssueListResponse = PageResponse<Issue>;
+export type SprintListResponse = PageResponse<Sprint>;
+export type WeeklyPlanListResponse = PageResponse<WeeklyPlan>;
+export type WeeklyRetroListResponse = PageResponse<WeeklyRetro>;
+export type WeeklyReviewListResponse = PageResponse<WeeklyReview>;
+export type StandupListResponse = PageResponse<Standup>;
+export type NotificationListResponse = PageResponse<NotificationEnvelope>;
 
 export type IceScoreValue = 1 | 2 | 3 | 4 | 5;

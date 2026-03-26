@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { Issue, Person, Program, Project, Sprint, Standup } from '@ship/shared';
+import type { Person, Program, Project, Sprint, Standup } from '@ship/shared';
 
 import { createMemoryPersistence } from './createMemoryPersistence.js';
 
@@ -393,21 +393,22 @@ test('seed planning snapshot accepts modular seed surfaces', async () => {
   });
 
   const listedPeople = await persistence.listPeople(workspaceId, {
-    query: null,
+    search: null,
     managerPersonId: null,
-    includeDirectoryHidden: true,
-    includeDeleted: false,
+    includeHidden: true,
+    userId: null,
     limit: 50,
     cursor: null,
   });
   const listedSprints = await persistence.listSprints(workspaceId, {
     programId: null,
     status: null,
-    includeDeleted: false,
+    limit: 50,
+    cursor: null,
   });
   const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
 
-  assert.deepEqual(listedPeople.people.map((person) => person.id), [seededPerson.id]);
+  assert.deepEqual(listedPeople.items.map((person) => person.id), [seededPerson.id]);
   assert.deepEqual(listedSprints.map((sprint) => sprint.id), [seededSprint.id]);
   assert.deepEqual(listedStandups.map((standup) => standup.id), [seededStandup.id]);
 });

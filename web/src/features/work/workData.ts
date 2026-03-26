@@ -37,15 +37,6 @@ function isBacklogIssue(issue: Pick<Issue, 'sprintId' | 'status'>): boolean {
   return issue.sprintId === null && !isTerminalIssue(issue);
 }
 
-function createProgramListQuery(overrides: Partial<ProgramListQuery> = {}): ProgramListQuery {
-  return {
-    ...createPageRequest(),
-    search: null,
-    visibility: null,
-    ...overrides,
-  };
-}
-
 function createProjectListQuery(overrides: Partial<ProjectListQuery> = {}): ProjectListQuery {
   return {
     ...createPageRequest(),

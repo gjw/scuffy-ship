@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session c416bfaa-fe53-44d1-894d-ceb0674c1511
+Scuffy headless — session 653713b3-345b-4798-acd3-8403caa76ea7
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
-
-BUDGET_EXCEEDED tools=0 tokens=0/0. Agent self-reported: Read ship-bpq, reviewed partial persistence work on disk, and split it into two smaller beads: ship-2b7 (persistence adapter type contract and health metadata) and ship-1hh (modular seed snapshot surfaces). Closed original bead ship-bpq as superseded by the split.
-[tokens: 103549in/1417out, cache: 25984r/0w, tools: 27, time: 26716ms]
+[CASS: injected 3 of 16 lesson(s)]

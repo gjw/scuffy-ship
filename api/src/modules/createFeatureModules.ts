@@ -262,7 +262,11 @@ const createIssuesModule = (dependencies: ApiAppDependencies): ModuleRegistratio
       path: '/issues',
       handler: withErrorHandling(async (context) => {
         const workspaceId = getWorkspaceId(context);
-        const issue = await dependencies.persistence.createIssue(workspaceId, parseJsonBody<IssueWriteInput>(context));
+        const body = parseJsonBody<IssueWriteInput>(context);
+        const issue = await dependencies.persistence.createIssue(workspaceId, {
+          ...body,
+          actorPersonId: body.assigneePersonId,
+        });
         return ok(issue, 201);
       }),
     },
@@ -278,10 +282,14 @@ const createIssuesModule = (dependencies: ApiAppDependencies): ModuleRegistratio
     createParameterizedRoute('PUT', '/issues/:issueId', async (context, params) => {
       const workspaceId = getWorkspaceId(context);
       const issueId = requireRouteParam(params, 'issueId');
+      const body = parseJsonBody<IssueWriteInput>(context);
       const issue = await dependencies.persistence.updateIssue(
         workspaceId,
         issueId,
-        parseJsonBody<IssueWriteInput>(context),
+        {
+          ...body,
+          actorPersonId: body.assigneePersonId,
+        },
       );
       if (issue === null) {
         return errorResponse(404, 'Issue not found.');

@@ -11,15 +11,11 @@ import type {
   MyWeekResponse,
   MyWeekSprintSummary,
   Person,
-  PersonListQuery,
   Program,
   Project,
   Sprint,
   SprintDetailResponse,
-  SprintListQuery,
   SprintStatus,
-  SprintUpdateInput,
-  SprintWriteInput,
   Standup,
   TeamDirectoryResponse,
   UserAccount,
@@ -28,23 +24,15 @@ import type {
   WeeklyReview,
   Workspace,
   WorkspaceMembership,
-  WorkspaceMembershipRole,
 } from '@ship/shared';
 
 import type {
   ApprovalActionInput,
   CreateIssueInput,
-  CreatePersonInput,
-  CreateUserInput,
-  CreateWorkspaceInput,
   PersistenceAdapter,
   SeedPlanningSnapshotInput,
   SessionRecord,
-  UpdateIssueInput,
   WeeklyArtifactFilter,
-  WeeklyPlanCreateInput,
-  WeeklyRetroCreateInput,
-  WeeklyReviewCreateInput,
 } from './types.js';
 
 interface StoredUser {
@@ -196,46 +184,6 @@ const getNextCursor = (totalCount: number, cursor: string | null, pageSize: numb
   const safeOffset = Number.isNaN(offset) || offset < 0 ? 0 : offset;
   const nextOffset = safeOffset + pageSize;
   return nextOffset < totalCount ? String(nextOffset) : null;
-};
-
-const applyApprovalAction = <TArtifact extends ApprovalCapable & { updatedAt: string; updatedByPersonId: EntityId | null }>(
-  artifact: TArtifact,
-  input: ApprovalActionInput,
-  timestamp: string,
-): TArtifact => {
-  if (input.action === 'approve') {
-    return {
-      ...artifact,
-      approval: {
-        state: 'approved',
-        currentVersion: artifact.approval.currentVersion,
-        lastApproved: {
-          approverPersonId: input.approverPersonId,
-          approvedAt: timestamp,
-          approvedVersion: artifact.approval.currentVersion,
-        },
-        changesRequestedByPersonId: null,
-        changesRequestedAt: null,
-        changeRequestReason: null,
-      },
-      updatedAt: timestamp,
-      updatedByPersonId: input.approverPersonId,
-    };
-  }
-
-  return {
-    ...artifact,
-    approval: {
-      state: 'changes_requested',
-      currentVersion: artifact.approval.currentVersion,
-      lastApproved: artifact.approval.lastApproved,
-      changesRequestedByPersonId: input.approverPersonId,
-      changesRequestedAt: timestamp,
-      changeRequestReason: input.comment,
-    },
-    updatedAt: timestamp,
-    updatedByPersonId: input.approverPersonId,
-  };
 };
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();

@@ -5,14 +5,10 @@ import type {
   Notification,
   NotificationEnvelope,
   NotificationListQuery,
-  Project,
-  WeeklyPlan,
-  WeeklyReview,
-  WeeklyRetro,
 } from '@ship/shared';
 
 import { getCurrentWeeklyRecord, getWeeklyArtifactRecords } from './weeklyArtifactsData.js';
-import { currentPersonId, getPerson, getProgram, getProject, getProjectIssues, getTeamMemberIssues, issues, people, programs, projects } from './workData.js';
+import { currentPersonId, getPerson, issues, programs, projects } from './workData.js';
 
 const workspaceId = 'workspace-atlas';
 

@@ -1,5 +1,4 @@
 import type {
-  ApprovalMetadata,
   AuthSession,
   EntityId,
   Issue,
