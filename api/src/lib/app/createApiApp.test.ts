@@ -871,6 +871,36 @@ test('weekly artifact routes expose filtered lists, detail responses, writes, an
   assert.equal(approvalBody.approval.state, 'approved');
   assert.equal(approvalBody.approval.lastApproved?.approverPersonId, 'person-2');
 
+  const invalidApprovalTargetResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/weekly-plans/plan-1/approval'),
+    requestId: 'req-weekly-plan-approval-invalid-target',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      targetEntityId: 'person-2',
+      targetEntityType: 'project',
+      action: 'approve',
+      comment: 'Wrong target type',
+    }),
+  });
+  assert.equal(invalidApprovalTargetResponse.status, 400);
+  assert.equal(JSON.parse(invalidApprovalTargetResponse.body ?? '{}').error, 'Approval target entity type must be weekly_plan.');
+
+  const missingApprovalTargetResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/weekly-plans/missing-plan/approval'),
+    requestId: 'req-weekly-plan-approval-missing',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      targetEntityId: 'person-2',
+      targetEntityType: 'weekly_plan',
+      action: 'approve',
+      comment: 'Missing plan',
+    }),
+  });
+  assert.equal(missingApprovalTargetResponse.status, 404);
+  assert.equal(JSON.parse(missingApprovalTargetResponse.body ?? '{}').error, 'Weekly plan not found.');
+
   const retroListResponse = await app.handleRequest({
     method: 'GET',
     url: new URL(`http://localhost/weekly-retros?sprintId=${sprintActiveId}&personId=${personId}`),

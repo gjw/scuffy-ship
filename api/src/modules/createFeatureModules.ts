@@ -443,6 +443,9 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
       const workspaceId = getWorkspaceId(context);
       const weeklyPlanId = requireRouteParam(params, 'weeklyPlanId');
       const request = parseJsonBody<ApprovalActionRequest>(context);
+      if (request.targetEntityType !== 'weekly_plan') {
+        return errorResponse(400, 'Approval target entity type must be weekly_plan.');
+      }
       const weeklyPlan = await dependencies.persistence.approveWeeklyPlan(workspaceId, weeklyPlanId, {
         approverPersonId: request.targetEntityId,
         action: request.action,
