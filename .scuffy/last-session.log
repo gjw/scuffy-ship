@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session cb01a210-94d6-4c5e-b9d5-a49323202a75
+Scuffy headless — session a619a050-a44f-484d-bc5c-e1b317fb7b13
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 48 lesson(s)]
-
-Escalated (blocked): Warden audit complete for the last 8 recent completed beads (interpreted from recent completion commits). Findings: documentation bead ship-rebuild-84y looks fine; fixture-only beads ship-rebuild-2gx and ship-rebuild-1nd were narrow and acceptable; sprint-window fixes in ship-rebuild-3c4/3fq improved correctness and added useful regression coverage. I created 2 follow-up beads: ship-1t3 for a real integration bug where the web mock `filterIssues()` ignores shared `IssueListQuery.scope` semantics despite recent call-site changes, and ship-1tv for missing API route-level regression coverage of scoped issue filtering end-to-end. No additional high-confidence quality issues were found in this audit slice.
-[tokens: 391657in/2249out, cache: 0r/0w, tools: 40, time: 57455ms]
+[CASS: injected 3 of 16 lesson(s)]

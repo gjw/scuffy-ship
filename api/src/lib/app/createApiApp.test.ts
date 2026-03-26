@@ -1,7 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { Issue, Person, Program, Sprint, Standup, WeeklyPlan, WeeklyRetro, WeeklyReview } from '@ship/shared';
+import type {
+  Issue,
+  Person,
+  Program,
+  Sprint,
+  Standup,
+  StandupDetailResponse,
+  WeeklyPlan,
+  WeeklyPlanDetailResponse,
+  WeeklyRetro,
+  WeeklyRetroDetailResponse,
+  WeeklyReview,
+  WeeklyReviewDetailResponse,
+} from '@ship/shared';
 
 import { createApiApp } from './createApiApp.js';
 import type { ApiAppDependencies } from './types.js';
@@ -813,11 +826,7 @@ test('weekly artifact routes expose filtered lists, detail responses, writes, an
     headers: { 'x-workspace-id': workspaceId },
   });
   assert.equal(planDetailResponse.status, 200);
-  const planDetailBody = JSON.parse(planDetailResponse.body ?? '{}') as {
-    weeklyPlan: WeeklyPlan;
-    approval: WeeklyPlan['approval'];
-    comments: unknown[];
-  };
+  const planDetailBody = JSON.parse(planDetailResponse.body ?? '{}') as WeeklyPlanDetailResponse;
   assert.equal(planDetailBody.weeklyPlan.id, 'plan-1');
   assert.equal(planDetailBody.approval.state, 'pending');
   assert.deepEqual(planDetailBody.comments, []);
@@ -895,10 +904,7 @@ test('weekly artifact routes expose filtered lists, detail responses, writes, an
     headers: { 'x-workspace-id': workspaceId },
   });
   assert.equal(retroDetailResponse.status, 200);
-  const retroDetailBody = JSON.parse(retroDetailResponse.body ?? '{}') as {
-    artifact: WeeklyRetro;
-    comments: unknown[];
-  };
+  const retroDetailBody = JSON.parse(retroDetailResponse.body ?? '{}') as WeeklyRetroDetailResponse;
   assert.equal(retroDetailBody.artifact.id, 'retro-seed');
   assert.deepEqual(retroDetailBody.comments, []);
 
@@ -938,10 +944,7 @@ test('weekly artifact routes expose filtered lists, detail responses, writes, an
     headers: { 'x-workspace-id': workspaceId },
   });
   assert.equal(reviewDetailResponse.status, 200);
-  const reviewDetailBody = JSON.parse(reviewDetailResponse.body ?? '{}') as {
-    artifact: WeeklyReview;
-    approval: WeeklyReview['approval'];
-  };
+  const reviewDetailBody = JSON.parse(reviewDetailResponse.body ?? '{}') as WeeklyReviewDetailResponse;
   assert.equal(reviewDetailBody.artifact.id, 'review-seed');
   assert.equal(reviewDetailBody.approval.state, 'pending');
 
@@ -952,9 +955,25 @@ test('weekly artifact routes expose filtered lists, detail responses, writes, an
     headers: { 'x-workspace-id': workspaceId },
   });
   assert.equal(standupDetailResponse.status, 200);
-  const standupDetailBody = JSON.parse(standupDetailResponse.body ?? '{}') as { standup: Standup };
+  const standupDetailBody = JSON.parse(standupDetailResponse.body ?? '{}') as StandupDetailResponse;
   assert.equal(standupDetailBody.standup.id, 'standup-2');
   assert.equal(standupDetailBody.standup.sprintId, sprintActiveId);
+
+  const missingPlanResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/weekly-plans/missing-plan'),
+    requestId: 'req-weekly-plan-missing',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(missingPlanResponse.status, 404);
+
+  const missingRetroResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/weekly-retros/missing-retro'),
+    requestId: 'req-weekly-retro-missing',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(missingRetroResponse.status, 404);
 
   const missingReviewResponse = await app.handleRequest({
     method: 'GET',
@@ -963,6 +982,14 @@ test('weekly artifact routes expose filtered lists, detail responses, writes, an
     headers: { 'x-workspace-id': workspaceId },
   });
   assert.equal(missingReviewResponse.status, 404);
+
+  const missingStandupResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/sprints/${sprintActiveId}/standups/missing-standup`),
+    requestId: 'req-standup-missing',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(missingStandupResponse.status, 404);
 });
 
 test('people persistence remains workspace-scoped and keeps person records distinct from users', async () => {
