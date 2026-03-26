@@ -232,10 +232,11 @@ test('weekly plan approval moves to changed_since_approved after recreation and 
         {
           ...approved,
           plan: 'Ship the reporting UI and alerting',
+          successCriteria: 'Ship the reporting UI and alerting',
           approval: {
             ...approved.approval,
-            state: 'changed_since_approved',
-            currentVersion: approved.approval.currentVersion + 1,
+            state: 'approved',
+            currentVersion: approved.approval.currentVersion,
             changesRequestedByPersonId: null,
             changesRequestedAt: null,
             changeRequestReason: null,
@@ -249,11 +250,38 @@ test('weekly plan approval moves to changed_since_approved after recreation and 
   assert.ok(stored);
   assert.equal(stored.plan, 'Ship the reporting UI and alerting');
   assert.equal(stored.approval.state, 'changed_since_approved');
+  assert.equal(stored.approval.currentVersion, 2);
   assert.equal(stored.approval.lastApproved?.approvedVersion, 1);
 });
 
-test('weekly plan approval request requires comment and preserves current version', async () => {
+test('weekly plan creation and approval enforce lifecycle invariants', async () => {
   const persistence = await seedPlanningContext();
+
+  await assert.rejects(
+    persistence.createWeeklyPlan(workspaceId, {
+      sprintId,
+      personId,
+      plan: 'Ship the reporting UI',
+      successCriteria: '   ',
+      confidencePercent: 80,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /successCriteria is required/i,
+  );
+
+  await assert.rejects(
+    persistence.createWeeklyPlan(workspaceId, {
+      sprintId,
+      personId,
+      plan: 'Ship the reporting UI',
+      successCriteria: 'Stakeholders can export reports',
+      confidencePercent: 101,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /confidencePercent must be an integer between 0 and 100/i,
+  );
 
   const created = await persistence.createWeeklyPlan(workspaceId, {
     sprintId,
@@ -264,6 +292,38 @@ test('weekly plan approval request requires comment and preserves current versio
     visibility: 'workspace',
     actorPersonId: personId,
   });
+
+  const listed = await persistence.listWeeklyPlans(workspaceId, { sprintId, personId });
+  assert.deepEqual(listed.map((plan) => plan.id), [created.id]);
+
+  const fetched = await persistence.getWeeklyPlan(workspaceId, created.id);
+  assert.ok(fetched);
+  assert.equal(fetched.id, created.id);
+  assert.equal(fetched.approval.state, 'pending');
+
+  await assert.rejects(
+    persistence.createWeeklyPlan(workspaceId, {
+      sprintId,
+      personId,
+      plan: 'Duplicate plan',
+      successCriteria: 'Duplicate success criteria',
+      confidencePercent: 75,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /only one weekly plan is allowed per person per sprint/i,
+  );
+
+  const approved = await persistence.approveWeeklyPlan(workspaceId, created.id, {
+    approverPersonId,
+    action: 'approve',
+    comment: null,
+  });
+
+  assert.ok(approved);
+  assert.equal(approved.approval.state, 'approved');
+  assert.equal(approved.approval.currentVersion, 1);
+  assert.equal(approved.approval.lastApproved?.approvedVersion, 1);
 
   await assert.rejects(
     persistence.approveWeeklyPlan(workspaceId, created.id, {
@@ -283,6 +343,7 @@ test('weekly plan approval request requires comment and preserves current versio
   assert.ok(requested);
   assert.equal(requested.approval.state, 'changes_requested');
   assert.equal(requested.approval.currentVersion, 1);
+  assert.equal(requested.approval.lastApproved?.approvedVersion, 1);
   assert.equal(requested.approval.changeRequestReason, 'Please add rollback steps.');
 });
 

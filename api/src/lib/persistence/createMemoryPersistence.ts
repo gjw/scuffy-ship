@@ -386,6 +386,32 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     changeRequestReason: null,
   });
 
+  const normalizeWeeklyPlanApproval = (
+    approval: WeeklyPlan['approval'],
+    planChanged: boolean,
+  ): WeeklyPlan['approval'] => {
+    if (approval.lastApproved === null) {
+      return {
+        ...approval,
+        state: approval.state === 'approved' && planChanged ? 'pending' : approval.state,
+        currentVersion: 1,
+      };
+    }
+
+    if (planChanged) {
+      return {
+        ...approval,
+        state: 'changed_since_approved',
+        currentVersion: Math.max(approval.currentVersion, approval.lastApproved.approvedVersion + 1),
+      };
+    }
+
+    return {
+      ...approval,
+      currentVersion: Math.max(approval.currentVersion, approval.lastApproved.approvedVersion),
+    };
+  };
+
   const applyApprovalAction = <TArtifact extends ApprovalCapable & { updatedAt: string; updatedByPersonId: EntityId | null }>(
     artifact: TArtifact,
     input: ApprovalActionInput,
@@ -1013,6 +1039,9 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     },
     async createWeeklyPlan(workspaceId, input) {
       assertWeeklyArtifactRelationships(workspaceId, input.sprintId, input.personId);
+      if (input.actorPersonId !== null) {
+        assertPersonExists(workspaceId, input.actorPersonId);
+      }
       assertWeeklyArtifactDocument(input.plan, 'plan');
       assertWeeklyArtifactDocument(input.successCriteria, 'successCriteria');
       assertConfidencePercent(input.confidencePercent);
@@ -1161,7 +1190,14 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         issuesById.set(issue.id, issue);
       }
       for (const weeklyPlan of modules.weeklyArtifacts.data.weeklyPlans ?? []) {
-        weeklyPlansById.set(weeklyPlan.id, weeklyPlan);
+        const normalizedWeeklyPlan: WeeklyPlan = {
+          ...weeklyPlan,
+          approval: normalizeWeeklyPlanApproval(
+            weeklyPlan.approval,
+            weeklyPlan.approval.lastApproved !== null && weeklyPlan.plan !== weeklyPlan.successCriteria,
+          ),
+        };
+        weeklyPlansById.set(normalizedWeeklyPlan.id, normalizedWeeklyPlan);
       }
       for (const weeklyRetro of modules.weeklyArtifacts.data.weeklyRetros ?? []) {
         weeklyRetrosById.set(weeklyRetro.id, weeklyRetro);
