@@ -289,7 +289,7 @@ test('weekly plan approval request requires comment and preserves current versio
 test('weekly review creation validates nullable booleans and ratings', async () => {
   const persistence = await seedPlanningContext();
 
-  const review = await persistence.createWeeklyReview(workspaceId, {
+  const nullReview = await persistence.createWeeklyReview(workspaceId, {
     sprintId,
     personId,
     review: 'Delivered the core reporting flow.',
@@ -299,12 +299,25 @@ test('weekly review creation validates nullable booleans and ratings', async () 
     actorPersonId: personId,
   });
 
-  assert.equal(review.planValidated, null);
-  assert.equal(review.rating, null);
+  assert.equal(nullReview.planValidated, null);
+  assert.equal(nullReview.rating, null);
+
+  const boundedReview = await persistence.createWeeklyReview(workspaceId, {
+    sprintId,
+    personId: approverPersonId,
+    review: 'All milestones completed and documented.',
+    planValidated: false,
+    rating: 5,
+    visibility: 'workspace',
+    actorPersonId: approverPersonId,
+  });
+
+  assert.equal(boundedReview.planValidated, false);
+  assert.equal(boundedReview.rating, 5);
 
   const invalidRatingInput: unknown = {
     sprintId,
-    personId: approverPersonId,
+    personId: 'person-3',
     review: 'Invalid rating should fail',
     planValidated: true,
     rating: 6,
@@ -317,9 +330,24 @@ test('weekly review creation validates nullable booleans and ratings', async () 
     /rating must be null or an integer between 1 and 5/i,
   );
 
+  const nonIntegerRatingInput: unknown = {
+    sprintId,
+    personId: 'person-3',
+    review: 'Non-integer rating should fail',
+    planValidated: true,
+    rating: 3.5,
+    visibility: 'workspace',
+    actorPersonId: approverPersonId,
+  };
+
+  await assert.rejects(
+    persistence.createWeeklyReview(workspaceId, nonIntegerRatingInput as WeeklyReviewCreateInput),
+    /rating must be null or an integer between 1 and 5/i,
+  );
+
   const invalidPlanValidatedInput: unknown = {
     sprintId,
-    personId: approverPersonId,
+    personId: 'person-3',
     review: 'Invalid boolean should fail',
     planValidated: 'yes',
     rating: 3,
@@ -333,7 +361,7 @@ test('weekly review creation validates nullable booleans and ratings', async () 
   );
 });
 
-test('weekly artifact lists filter by sprint and person while enforcing uniqueness', async () => {
+test('weekly retro and review lists filter by sprint and person while enforcing uniqueness', async () => {
   const persistence = await seedPlanningContext();
 
   const plan = await persistence.createWeeklyPlan(workspaceId, {
@@ -401,6 +429,42 @@ test('weekly artifact lists filter by sprint and person while enforcing uniquene
     /only one weekly review is allowed per person per sprint/i,
   );
 
+  const otherSprintRetro = await persistence.createWeeklyRetro(workspaceId, {
+    sprintId: otherSprintId,
+    personId,
+    retro: 'Follow-up retro for the next sprint.',
+    visibility: 'workspace',
+    actorPersonId: personId,
+  });
+
+  const otherSprintReview = await persistence.createWeeklyReview(workspaceId, {
+    sprintId: otherSprintId,
+    personId,
+    review: 'Follow-up review for the next sprint.',
+    planValidated: false,
+    rating: 3,
+    visibility: 'workspace',
+    actorPersonId: personId,
+  });
+
+  const otherPersonRetro = await persistence.createWeeklyRetro(workspaceId, {
+    sprintId,
+    personId: approverPersonId,
+    retro: 'Approver retro entry.',
+    visibility: 'workspace',
+    actorPersonId: approverPersonId,
+  });
+
+  const otherPersonReview = await persistence.createWeeklyReview(workspaceId, {
+    sprintId,
+    personId: approverPersonId,
+    review: 'Approver review entry.',
+    planValidated: true,
+    rating: 5,
+    visibility: 'workspace',
+    actorPersonId: approverPersonId,
+  });
+
   const filter = { sprintId, personId };
   const listedPlans = await persistence.listWeeklyPlans(workspaceId, filter);
   const listedRetros = await persistence.listWeeklyRetros(workspaceId, filter);
@@ -409,6 +473,10 @@ test('weekly artifact lists filter by sprint and person while enforcing uniquene
   assert.deepEqual(listedPlans.map((entry) => entry.id), [plan.id]);
   assert.deepEqual(listedRetros.map((entry) => entry.id), [retro.id]);
   assert.deepEqual(listedReviews.map((entry) => entry.id), [review.id]);
+  assert.ok(!listedRetros.some((entry) => entry.id === otherSprintRetro.id));
+  assert.ok(!listedRetros.some((entry) => entry.id === otherPersonRetro.id));
+  assert.ok(!listedReviews.some((entry) => entry.id === otherSprintReview.id));
+  assert.ok(!listedReviews.some((entry) => entry.id === otherPersonReview.id));
 });
 
 test('seed planning snapshot seeds planning-core independently from weekly artifacts', async () => {
