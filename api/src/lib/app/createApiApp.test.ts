@@ -1010,11 +1010,20 @@ test('auth routes register, login, refresh, logout, report session status, and c
     method: 'POST',
     url: new URL('http://localhost/auth/logout'),
     requestId: 'req-auth-logout',
-    headers: {},
-    body: JSON.stringify({ sessionToken: loggedIn.session.sessionToken }),
+    headers: { authorization: `Bearer ${loggedIn.session.sessionToken}` },
   });
   assert.equal(logoutResponse.status, 200);
   assert.deepEqual(JSON.parse(logoutResponse.body ?? '{}'), { ok: true });
+
+  const bodyFallbackLogoutResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/auth/logout'),
+    requestId: 'req-auth-logout-body-fallback',
+    headers: {},
+    body: JSON.stringify({ sessionToken: refreshed.session.sessionToken }),
+  });
+  assert.equal(bodyFallbackLogoutResponse.status, 200);
+  assert.deepEqual(JSON.parse(bodyFallbackLogoutResponse.body ?? '{}'), { ok: true });
 
   const loggedOutSessionResponse = await app.handleRequest({
     method: 'GET',
@@ -1134,6 +1143,24 @@ test('auth routes return stable error responses for malformed requests and expec
   });
   assert.equal(forbiddenAccessResponse.status, 403);
   assert.equal(JSON.parse(forbiddenAccessResponse.body ?? '{}').error, 'Workspace access denied');
+
+  const logoutMissingAuthorizationResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/auth/logout'),
+    requestId: 'req-auth-logout-missing-authz',
+    headers: {},
+  });
+  assert.equal(logoutMissingAuthorizationResponse.status, 400);
+  assert.equal(JSON.parse(logoutMissingAuthorizationResponse.body ?? '{}').error, 'Request body is required.');
+
+  const logoutMalformedAuthorizationResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/auth/logout'),
+    requestId: 'req-auth-logout-malformed-authz',
+    headers: { authorization: 'Token nope' },
+  });
+  assert.equal(logoutMalformedAuthorizationResponse.status, 400);
+  assert.equal(JSON.parse(logoutMalformedAuthorizationResponse.body ?? '{}').error, 'Authorization header must be a Bearer token.');
 
   const refreshMissingSessionResponse = await app.handleRequest({
     method: 'POST',

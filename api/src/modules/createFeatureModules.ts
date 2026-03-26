@@ -35,6 +35,8 @@ import type {
   WeeklyReviewWriteInput,
 } from '@ship/shared';
 
+import { createAuthModule } from './createAuthModule.js';
+
 import type {
   ApiAppDependencies,
   ApiRoute,
@@ -620,6 +622,7 @@ const createNotificationsModule = (dependencies: ApiAppDependencies): ModuleRegi
 });
 
 export const createFeatureModules = (dependencies: ApiAppDependencies): readonly ModuleRegistration[] => [
+  createAuthModule(dependencies),
   createIssuesModule(dependencies),
   createProgramsModule(dependencies),
   createSprintsModule(dependencies),
