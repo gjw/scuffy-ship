@@ -480,9 +480,10 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
 
     const weeklyPlan = listWeeklyPlansForSprint(sprint.workspaceId, sprint.id)
       .find((plan) => plan.personId === personId) ?? null;
-
-    void listWeeklyRetrosForSprint(sprint.workspaceId, sprint.id);
-    void listWeeklyReviewsForSprint(sprint.workspaceId, sprint.id);
+    const weeklyRetro = listWeeklyRetrosForSprint(sprint.workspaceId, sprint.id)
+      .find((retro) => retro.personId === personId) ?? null;
+    const weeklyReview = listWeeklyReviewsForSprint(sprint.workspaceId, sprint.id)
+      .find((review) => review.personId === personId) ?? null;
 
     const assignedIssues = Array.from(issuesById.values())
       .filter(
@@ -508,6 +509,9 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
 
         return left.id.localeCompare(right.id);
       });
+
+    void weeklyRetro;
+    void weeklyReview;
 
     return {
       sprint,

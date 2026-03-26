@@ -1098,8 +1098,90 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
 test('standup reads stay within the sprint window and sort deterministically', async () => {
   const persistence = await seedPlanningContext();
 
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    weeklyArtifacts: {
+      weeklyPlans: [
+        {
+          id: 'weekly-plan-seeded',
+          workspaceId,
+          personId,
+          sprintId,
+          plan: 'Seeded weekly plan',
+          successCriteria: 'Keep delivery on track',
+          confidencePercent: 70,
+          approval: {
+            state: 'pending',
+            currentVersion: 1,
+            lastApproved: null,
+            changesRequestedByPersonId: null,
+            changesRequestedAt: null,
+            changeRequestReason: null,
+          },
+          visibility: 'workspace',
+          deletedAt: null,
+          createdAt: '2026-03-10T00:00:00.000Z',
+          updatedAt: '2026-03-10T00:00:00.000Z',
+          createdByPersonId: null,
+          updatedByPersonId: null,
+        },
+      ],
+      weeklyRetros: [
+        {
+          id: 'weekly-retro-seeded',
+          workspaceId,
+          personId,
+          sprintId,
+          retro: 'Seeded retro',
+          visibility: 'workspace',
+          approval: {
+            state: 'pending',
+            currentVersion: 1,
+            lastApproved: null,
+            changesRequestedByPersonId: null,
+            changesRequestedAt: null,
+            changeRequestReason: null,
+          },
+          deletedAt: null,
+          createdAt: '2026-03-11T00:00:00.000Z',
+          updatedAt: '2026-03-11T00:00:00.000Z',
+          createdByPersonId: null,
+          updatedByPersonId: null,
+        },
+      ],
+      weeklyReviews: [
+        {
+          id: 'weekly-review-seeded',
+          workspaceId,
+          personId,
+          sprintId,
+          review: 'Seeded review',
+          planValidated: true,
+          rating: 4,
+          visibility: 'workspace',
+          approval: {
+            state: 'pending',
+            currentVersion: 1,
+            lastApproved: null,
+            changesRequestedByPersonId: null,
+            changesRequestedAt: null,
+            changeRequestReason: null,
+          },
+          deletedAt: null,
+          createdAt: '2026-03-12T00:00:00.000Z',
+          updatedAt: '2026-03-12T00:00:00.000Z',
+          createdByPersonId: null,
+          updatedByPersonId: null,
+        },
+      ],
+    },
+  });
+
   const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
   const sprintDetail = await persistence.getSprintDetail(workspaceId, sprintId);
+  const myWeek = await persistence.getMyWeek(workspaceId, personId);
+  const listedRetros = await persistence.listWeeklyRetros(workspaceId, { sprintId, personId });
+  const listedReviews = await persistence.listWeeklyReviews(workspaceId, { sprintId, personId });
 
   assert.deepEqual(listedStandups.map((standup) => standup.id), [
     'standup-in-range-early',
@@ -1113,6 +1195,14 @@ test('standup reads stay within the sprint window and sort deterministically', a
   assert.ok(listedStandups.every((standup) => standup.standupForDate <= '2026-03-17T00:00:00.000Z'));
   assert.ok(sprintDetail !== null);
   assert.deepEqual(sprintDetail.standups.map((standup) => standup.id), [
+    'standup-in-range-early',
+    'standup-in-range-late',
+  ]);
+  assert.deepEqual(listedRetros.map((retro) => retro.id), ['weekly-retro-seeded']);
+  assert.deepEqual(listedReviews.map((review) => review.id), ['weekly-review-seeded']);
+  assert.deepEqual(myWeek.active.map((summary) => summary.sprint.id), [sprintId]);
+  assert.equal(myWeek.active[0]?.weeklyPlan?.id, 'weekly-plan-seeded');
+  assert.deepEqual(myWeek.active[0]?.standups.map((standup) => standup.id), [
     'standup-in-range-early',
     'standup-in-range-late',
   ]);
