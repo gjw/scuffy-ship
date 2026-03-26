@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 01914373-2b6f-4857-840f-b8bfc7068c22
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Read ship-rebuild-2ux, inspected partial persistence work on disk, and split it into three smaller beads: ship-3kp (create/update relationship invariants), ship-3kl (dedicated issue workflow transition operation), and ship-yij (focused persistence tests). Closed the original oversized bead.
+[tokens: 176029in/1411out, cache: 37120r/0w, tools: 29, time: 57031ms]
