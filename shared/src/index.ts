@@ -7,3 +7,4 @@ export * from './domain/collaboration.js';
 export * from './domain/notifications.js';
 export * from './domain/invariants.js';
 export * from './api/contracts.js';
+export * from './api/auth.js';

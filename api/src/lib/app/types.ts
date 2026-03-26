@@ -7,6 +7,8 @@ export interface RequestContext {
   readonly method: string;
   readonly url: URL;
   readonly requestId: string;
+  readonly headers: Readonly<Record<string, string | undefined>>;
+  readonly body?: string;
 }
 
 export interface RouteResponse {
