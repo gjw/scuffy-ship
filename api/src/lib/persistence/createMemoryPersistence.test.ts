@@ -178,16 +178,18 @@ test('weekly review creation validates nullable booleans and ratings', async () 
   assert.equal(review.planValidated, null);
   assert.equal(review.rating, null);
 
+  const invalidRatingInput = {
+    sprintId,
+    personId,
+    review: 'Second review should fail',
+    planValidated: true,
+    rating: 6,
+    visibility: 'workspace',
+    actorPersonId: personId,
+  } as unknown as Parameters<typeof persistence.createWeeklyReview>[1];
+
   await assert.rejects(
-    persistence.createWeeklyReview(workspaceId, {
-      sprintId,
-      personId,
-      review: 'Second review should fail',
-      planValidated: true,
-      rating: 6,
-      visibility: 'workspace',
-      actorPersonId: personId,
-    }),
+    persistence.createWeeklyReview(workspaceId, invalidRatingInput),
     /rating must be null or an integer between 1 and 5/i,
   );
 });
