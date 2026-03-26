@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { Person, Program, Project, Sprint, Standup } from '@ship/shared';
+import type { Issue, Person, Program, Project, Sprint, Standup } from '@ship/shared';
 
 import { createMemoryPersistence } from './createMemoryPersistence.js';
 
@@ -113,7 +113,7 @@ const createOtherSprint = (): Sprint => ({
   sprintNumber: 2,
 });
 
-const createPerson = (id: string, email: string, fullName: string): Person => ({
+const createPerson = (id: string, email: string, fullName: string, overrides: Partial<Person> = {}): Person => ({
   id,
   workspaceId,
   userId: null,
@@ -130,6 +130,7 @@ const createPerson = (id: string, email: string, fullName: string): Person => ({
   updatedAt: '2026-03-02T00:00:00.000Z',
   createdByPersonId: null,
   updatedByPersonId: null,
+  ...overrides,
 });
 
 const createStandup = (id: string, sprintRef: string | null, standupForDate: string): Standup => ({
@@ -767,6 +768,119 @@ test('issue persistence enforces workflow transitions, filters, and cancellation
     }),
     /rejectionreason is required/i,
   );
+});
+
+test('person directory and assigned issue reads stay workspace-scoped', async () => {
+  const persistence = createMemoryPersistence();
+  const managedPerson = createPerson('person-managed', 'managed@example.com', 'Managed Person', {
+    reportsToPersonId: personId,
+    userId: 'user-managed',
+  });
+  const hiddenPerson = createPerson('person-hidden', 'hidden@example.com', 'Hidden Person', {
+    isDirectoryVisible: false,
+  });
+  const otherWorkspacePerson = {
+    ...createPerson('person-other-workspace', 'other@example.com', 'Other Workspace Person'),
+    workspaceId: 'workspace-2',
+  } satisfies Person;
+  const visibleIssue: Issue = {
+    id: 'issue-visible',
+    workspaceId,
+    programId,
+    projectId,
+    sprintId: null,
+    assigneePersonId: personId,
+    parentIssueId: null,
+    title: 'Visible issue',
+    description: 'Assigned to workspace person',
+    status: 'todo',
+    priority: 'medium',
+    estimatePoints: 2,
+    dueDate: null,
+    rejectionReason: null,
+    visibility: 'workspace',
+    deletedAt: null,
+    createdAt: '2026-03-02T00:00:00.000Z',
+    updatedAt: '2026-03-02T00:00:00.000Z',
+    createdByPersonId: null,
+    updatedByPersonId: null,
+  };
+  const otherWorkspaceIssue = {
+    ...visibleIssue,
+    id: 'issue-other-workspace',
+    workspaceId: 'workspace-2',
+  };
+  const otherAssigneeIssue = {
+    ...visibleIssue,
+    id: 'issue-other-assignee',
+    assigneePersonId: managedPerson.id,
+  };
+
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    core: {
+      people: [
+        createPerson(personId, 'person@example.com', 'Person One'),
+        managedPerson,
+        hiddenPerson,
+        otherWorkspacePerson,
+      ],
+      programs: [createProgram()],
+      projects: [createProject()],
+      issues: [visibleIssue, otherWorkspaceIssue, otherAssigneeIssue],
+    },
+  });
+
+  const visibleDirectory = await persistence.listPeople(workspaceId, {
+    search: null,
+    managerPersonId: null,
+    includeHidden: false,
+    userId: null,
+    limit: 50,
+    cursor: null,
+  });
+  assert.deepEqual(visibleDirectory.items.map((person) => person.id), [personId, managedPerson.id]);
+  assert.equal(visibleDirectory.totalCount, 2);
+
+  const managedDirectory = await persistence.listPeople(workspaceId, {
+    search: null,
+    managerPersonId: personId,
+    includeHidden: true,
+    userId: null,
+    limit: 50,
+    cursor: null,
+  });
+  assert.deepEqual(managedDirectory.items.map((person) => person.id), [managedPerson.id]);
+
+  const linkedByUser = await persistence.listPeople(workspaceId, {
+    search: null,
+    managerPersonId: null,
+    includeHidden: true,
+    userId: 'user-managed',
+    limit: 50,
+    cursor: null,
+  });
+  assert.deepEqual(linkedByUser.items.map((person) => person.id), [managedPerson.id]);
+
+  const assignedIssues = await persistence.listIssues(workspaceId, {
+    cursor: null,
+    limit: 50,
+    programId: null,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: personId,
+    status: 'todo',
+    priority: null,
+    includeDeleted: false,
+    backlogOnly: false,
+    scope: 'all',
+    currentPersonId: null,
+    search: null,
+  });
+  assert.deepEqual(assignedIssues.map((issue) => issue.id), [visibleIssue.id]);
+  assert.equal(await persistence.getPerson(workspaceId, managedPerson.id), managedPerson);
+  assert.equal(await persistence.getPerson(workspaceId, otherWorkspacePerson.id), null);
+
 });
 
 test('standup reads stay within the sprint window and sort deterministically', async () => {

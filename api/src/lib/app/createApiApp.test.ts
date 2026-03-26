@@ -1250,6 +1250,25 @@ test('team directory and person routes expose workspace-scoped people resources'
   assert.deepEqual(teamBody.items.map((person) => person.id), ['person-2']);
   assert.equal(teamBody.totalCount, 1);
   assert.equal(teamBody.nextCursor, null);
+  assert.ok(teamBody.items.every((person) => person.workspaceId === workspaceId));
+  assert.ok(teamBody.items.every((person) => person.userId !== person.id));
+
+  const hiddenTeamResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/team?search=hidden'),
+    requestId: 'req-team-hidden',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+
+  assert.equal(hiddenTeamResponse.status, 200);
+  const hiddenTeamBody = JSON.parse(hiddenTeamResponse.body ?? '{}') as {
+    items: Person[];
+    nextCursor: string | null;
+    totalCount: number;
+  };
+  assert.deepEqual(hiddenTeamBody.items, []);
+  assert.equal(hiddenTeamBody.totalCount, 0);
+  assert.equal(hiddenTeamBody.nextCursor, null);
 
   const personResponse = await app.handleRequest({
     method: 'GET',
@@ -1277,6 +1296,18 @@ test('team directory and person routes expose workspace-scoped people resources'
   };
   assert.deepEqual(assignedIssuesBody.items.map((issue) => issue.id), ['issue-backlog-1']);
   assert.equal(assignedIssuesBody.nextCursor, null);
+  assert.ok(assignedIssuesBody.items.every((issue) => issue.assigneePersonId === personId));
+  assert.ok(assignedIssuesBody.items.every((issue) => issue.workspaceId === workspaceId));
+
+  const missingAssignedIssuesResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/people/person-other-workspace/issues'),
+    requestId: 'req-person-issues-missing',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+
+  assert.equal(missingAssignedIssuesResponse.status, 404);
+  assert.equal(JSON.parse(missingAssignedIssuesResponse.body ?? '{}').error, 'Person not found.');
 
   const missingPersonResponse = await app.handleRequest({
     method: 'GET',
