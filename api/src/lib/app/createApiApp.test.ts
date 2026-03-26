@@ -6,6 +6,7 @@ import type {
   HealthResponse,
   Issue,
   IssueDetailResponse,
+  IssueWriteInput,
   Program,
   SessionStatus,
   Sprint,
@@ -91,6 +92,24 @@ const createIssue = (id: string, sprintId: string, assigneePersonId: string | nu
   updatedAt: '2026-03-10T00:00:00.000Z',
   createdByPersonId: null,
   updatedByPersonId: null,
+});
+
+const createIssueWriteInput = (
+  overrides: Partial<IssueWriteInput> & Pick<IssueWriteInput, 'programId' | 'title'>,
+): IssueWriteInput => ({
+  programId: overrides.programId,
+  projectId: overrides.projectId ?? null,
+  sprintId: overrides.sprintId ?? null,
+  assigneePersonId: overrides.assigneePersonId ?? null,
+  parentIssueId: overrides.parentIssueId ?? null,
+  title: overrides.title,
+  description: overrides.description ?? `${overrides.title} details`,
+  status: overrides.status ?? 'todo',
+  priority: overrides.priority ?? 'high',
+  estimatePoints: overrides.estimatePoints ?? 5,
+  dueDate: overrides.dueDate ?? null,
+  rejectionReason: overrides.rejectionReason ?? null,
+  visibility: overrides.visibility ?? 'workspace',
 });
 
 const createDependencies = async (seed = false): Promise<ApiAppDependencies> => {
@@ -396,28 +415,14 @@ test('issues create, validate, transition, and move to backlog', async () => {
     url: new URL('http://localhost/issues'),
     requestId: 'req-issues-create',
     headers: { 'x-workspace-id': workspaceId },
-    body: JSON.stringify({
-      id: 'issue-created',
-      workspaceId,
-      programId: programEngineeringId,
-      projectId: null,
-      sprintId: sprintPlanningId,
-      assigneePersonId: personId,
-      parentIssueId: null,
-      title: 'Created issue',
-      description: 'Created issue details',
-      status: 'todo',
-      priority: 'high',
-      estimatePoints: 5,
-      dueDate: null,
-      rejectionReason: null,
-      visibility: 'workspace',
-      deletedAt: null,
-      createdAt: '2026-03-16T00:00:00.000Z',
-      updatedAt: '2026-03-16T00:00:00.000Z',
-      createdByPersonId: null,
-      updatedByPersonId: null,
-    }),
+    body: JSON.stringify(
+      createIssueWriteInput({
+        programId: programEngineeringId,
+        sprintId: sprintPlanningId,
+        assigneePersonId: personId,
+        title: 'Created issue',
+      }),
+    ),
   });
 
   assert.equal(createResponse.status, 201);
@@ -427,28 +432,15 @@ test('issues create, validate, transition, and move to backlog', async () => {
     url: new URL('http://localhost/issues'),
     requestId: 'req-issues-create-invalid',
     headers: { 'x-workspace-id': workspaceId },
-    body: JSON.stringify({
-      id: 'issue-invalid',
-      workspaceId,
-      programId: programEngineeringId,
-      projectId: null,
-      sprintId: sprintPlanningId,
-      assigneePersonId: personId,
-      parentIssueId: null,
-      title: '',
-      description: 'Created issue details',
-      status: 'todo',
-      priority: 'high',
-      estimatePoints: 5,
-      dueDate: null,
-      rejectionReason: null,
-      visibility: 'workspace',
-      deletedAt: null,
-      createdAt: '2026-03-16T00:00:00.000Z',
-      updatedAt: '2026-03-16T00:00:00.000Z',
-      createdByPersonId: null,
-      updatedByPersonId: null,
-    }),
+    body: JSON.stringify(
+      createIssueWriteInput({
+        programId: programEngineeringId,
+        sprintId: sprintPlanningId,
+        assigneePersonId: personId,
+        title: '',
+        description: 'Created issue details',
+      }),
+    ),
   });
 
   assert.equal(invalidCreateResponse.status, 400);
