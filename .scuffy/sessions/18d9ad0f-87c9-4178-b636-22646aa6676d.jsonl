@@ -220,3 +220,6 @@
 {"type":"llm_request","timestamp":"2026-03-26T19:31:51.541Z","messageCount":79,"model":"gpt-5.4"}
 {"type":"llm_response","timestamp":"2026-03-26T19:31:53.539Z","content":"","toolCalls":[{"id":"call_EMcx3S1yK2XHmmnzt64eTKRQ","tool":"escalate","input":{"reason":"blocked","message":"Bootstrap complete: 20 beads created across 5 phases. Ready for summoner."}}],"tokensIn":21552,"tokensOut":38,"cacheReadTokens":0,"cacheWriteTokens":0,"durationMs":1998}
 {"type":"tool_call","timestamp":"2026-03-26T19:31:53.539Z","tool":"escalate","input":{"reason":"blocked","message":"Bootstrap complete: 20 beads created across 5 phases. Ready for summoner."},"callId":"call_EMcx3S1yK2XHmmnzt64eTKRQ"}
+{"type":"escalation","timestamp":"2026-03-26T19:31:53.892Z","reason":"blocked","message":"Bootstrap complete: 20 beads created across 5 phases. Ready for summoner."}
+{"type":"tool_result","timestamp":"2026-03-26T19:31:53.893Z","callId":"call_EMcx3S1yK2XHmmnzt64eTKRQ","output":"Escalated (blocked): Bootstrap complete: 20 beads created across 5 phases. Ready for summoner.","isError":false,"durationMs":354,"metadata":{"exit":true,"exitCode":1}}
+{"type":"session_end","timestamp":"2026-03-26T19:31:53.893Z","totalTokens":{"in":525315,"out":7417,"cacheRead":3072,"cacheWrite":0},"durationMs":162798}

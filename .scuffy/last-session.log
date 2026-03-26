@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 18d9ad0f-87c9-4178-b636-22646aa6676d
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 50 lesson(s)]
+
+Escalated (blocked): Bootstrap complete: 20 beads created across 5 phases. Ready for summoner.
+[tokens: 525315in/7417out, cache: 3072r/0w, tools: 58, time: 162458ms]
