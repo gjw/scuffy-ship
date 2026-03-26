@@ -54,7 +54,7 @@ export interface WeeklyPlanCreateInput {
   actorPersonId: EntityId | null;
 }
 
-export interface WeeklyPlanSeedInput extends WeeklyPlan {}
+export type WeeklyPlanSeedInput = WeeklyPlan;
 
 export interface WeeklyRetroCreateInput {
   sprintId: EntityId;
@@ -64,7 +64,7 @@ export interface WeeklyRetroCreateInput {
   actorPersonId: EntityId | null;
 }
 
-export interface WeeklyRetroSeedInput extends WeeklyRetro {}
+export type WeeklyRetroSeedInput = WeeklyRetro;
 
 export interface WeeklyReviewCreateInput {
   sprintId: EntityId;
@@ -76,9 +76,9 @@ export interface WeeklyReviewCreateInput {
   actorPersonId: EntityId | null;
 }
 
-export interface WeeklyReviewSeedInput extends WeeklyReview {}
+export type WeeklyReviewSeedInput = WeeklyReview;
 
-export interface StandupCreateInput extends Standup {}
+export type StandupCreateInput = Standup;
 
 export interface ApprovalActionInput {
   approverPersonId: EntityId;

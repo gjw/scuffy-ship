@@ -353,7 +353,7 @@ test('weekly plan creation and approval enforce lifecycle invariants', async () 
     actorPersonId: approverPersonId,
   });
 
-  const listedForSprint = await persistence.listWeeklyPlans(workspaceId, { sprintId, personId: undefined });
+  const listedForSprint = await persistence.listWeeklyPlans(workspaceId, { sprintId, personId: null });
   assert.deepEqual(listedForSprint.map((plan) => plan.id), [created.id, otherPersonPlan.id]);
 
   await assert.rejects(

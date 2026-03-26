@@ -117,7 +117,9 @@ test('memory auth rejects suspended memberships and reports membership status', 
   const registered = await auth.register(registerRequest);
 
   const membership = await persistence.findMembership(registered.user.id, registered.workspace.workspace.id);
-  assert.notEqual(membership, null);
+  if (membership === null) {
+    throw new Error('Expected membership to exist after registration.');
+  }
 
   await persistence.updateMembership({
     ...membership,
@@ -158,7 +160,9 @@ test('memory auth returns null actor and rejects workspace access for removed me
   const registered = await auth.register(registerRequest);
 
   const membership = await persistence.findMembership(registered.user.id, registered.workspace.workspace.id);
-  assert.notEqual(membership, null);
+  if (membership === null) {
+    throw new Error('Expected membership to exist after registration.');
+  }
 
   await persistence.updateMembership({
     ...membership,
