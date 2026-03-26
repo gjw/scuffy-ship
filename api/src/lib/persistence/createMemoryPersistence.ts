@@ -514,9 +514,30 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     data: data ?? {},
   });
 
+  const resolveSeedModule = <TModule extends { readonly data: object }>(
+    preferred: TModule | undefined,
+    fallback: TModule,
+  ): TModule => {
+    if (preferred === undefined) {
+      return fallback;
+    }
+
+    return {
+      ...fallback,
+      ...preferred,
+      data: {
+        ...fallback.data,
+        ...preferred.data,
+      },
+    };
+  };
+
   const getSeedModules = (input: SeedPlanningSnapshotInput): PersistenceSeedModules => ({
-    core: input.modules?.core ?? createPlanningCoreModule(input.core),
-    weeklyArtifacts: input.modules?.weeklyArtifacts ?? createWeeklyArtifactsModule(input.weeklyArtifacts),
+    core: resolveSeedModule(input.modules?.core, createPlanningCoreModule(input.core)),
+    weeklyArtifacts: resolveSeedModule(
+      input.modules?.weeklyArtifacts,
+      createWeeklyArtifactsModule(input.weeklyArtifacts),
+    ),
   });
 
   return {

@@ -371,71 +371,13 @@ test('weekly artifact lists filter by sprint and person while enforcing uniquene
   assert.equal(listedReviews.length, 1);
 });
 
-test('seed planning snapshot accepts modular seed surfaces and preserves additive compatibility', async () => {
+test('seed planning snapshot seeds planning-core independently from weekly artifacts', async () => {
   const persistence = createMemoryPersistence();
   const seededProgram = createProgram();
   const seededSprint = createSprint();
   const seededPerson = createPerson(personId, 'person@example.com', 'Person One');
-  const seededStandup = createStandup('standup-seeded', sprintId, '2026-03-11T00:00:00.000Z');
-
-  await persistence.seedPlanningSnapshot({
-    workspaceId,
-    modules: {
-      core: {
-        kind: 'planning-core',
-        data: {
-          people: [seededPerson],
-          programs: [seededProgram],
-          sprints: [seededSprint],
-        },
-      },
-      weeklyArtifacts: {
-        kind: 'weekly-artifacts',
-        data: {
-          standups: [seededStandup],
-        },
-      },
-    },
-  });
-
-  const listedPeople = await persistence.listPeople(workspaceId, {
-    search: null,
-    managerPersonId: null,
-    includeHidden: true,
-    userId: null,
-    limit: 50,
-    cursor: null,
-  });
-  const listedSprints = await persistence.listSprints(workspaceId, {
-    programId: null,
-    status: null,
-    limit: 50,
-    cursor: null,
-  });
-  const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
-  const listedIssuesBeforeArtifacts = await persistence.listIssues(workspaceId, {
-    cursor: null,
-    limit: 50,
-    programId: null,
-    projectId: null,
-    sprintId: null,
-    assigneePersonId: null,
-    status: null,
-    priority: null,
-    includeDeleted: false,
-    backlogOnly: false,
-    scope: 'all',
-    currentPersonId: null,
-    search: null,
-  });
-
-  assert.deepEqual(listedPeople.items.map((person) => person.id), [seededPerson.id]);
-  assert.deepEqual(listedSprints.map((sprint) => sprint.id), [seededSprint.id]);
-  assert.deepEqual(listedStandups.map((standup) => standup.id), [seededStandup.id]);
-  assert.equal(listedIssuesBeforeArtifacts.length, 0);
-
   const seededIssue = {
-    id: 'issue-seeded',
+    id: 'issue-seeded-core',
     workspaceId,
     programId,
     projectId: null,
@@ -462,12 +404,34 @@ test('seed planning snapshot accepts modular seed surfaces and preserves additiv
 
   await persistence.seedPlanningSnapshot({
     workspaceId,
-    core: {
-      issues: [seededIssue],
+    modules: {
+      core: {
+        kind: 'planning-core',
+        data: {
+          people: [seededPerson],
+          programs: [seededProgram],
+          sprints: [seededSprint],
+          issues: [seededIssue],
+        },
+      },
     },
   });
 
-  const listedIssuesAfterCore = await persistence.listIssues(workspaceId, {
+  const listedPeople = await persistence.listPeople(workspaceId, {
+    search: null,
+    managerPersonId: null,
+    includeHidden: true,
+    userId: null,
+    limit: 50,
+    cursor: null,
+  });
+  const listedSprints = await persistence.listSprints(workspaceId, {
+    programId: null,
+    status: null,
+    limit: 50,
+    cursor: null,
+  });
+  const listedIssues = await persistence.listIssues(workspaceId, {
     cursor: null,
     limit: 50,
     programId: null,
@@ -482,10 +446,162 @@ test('seed planning snapshot accepts modular seed surfaces and preserves additiv
     currentPersonId: null,
     search: null,
   });
-  const listedStandupsAfterCore = await persistence.listStandupsForSprint(workspaceId, sprintId);
+  const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
 
-  assert.deepEqual(listedIssuesAfterCore.map((issue) => issue.id), [seededIssue.id]);
-  assert.deepEqual(listedStandupsAfterCore.map((standup) => standup.id), [seededStandup.id]);
+  assert.deepEqual(listedPeople.items.map((person) => person.id), [seededPerson.id]);
+  assert.deepEqual(listedSprints.map((sprint) => sprint.id), [seededSprint.id]);
+  assert.deepEqual(listedIssues.map((issue) => issue.id), [seededIssue.id]);
+  assert.equal(listedStandups.length, 0);
+});
+
+test('seed planning snapshot seeds weekly artifacts independently from planning core', async () => {
+  const persistence = createMemoryPersistence();
+  const seededStandup = createStandup('standup-seeded', sprintId, '2026-03-11T00:00:00.000Z');
+
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    modules: {
+      weeklyArtifacts: {
+        kind: 'weekly-artifacts',
+        data: {
+          standups: [seededStandup],
+        },
+      },
+    },
+  });
+
+  const listedPeople = await persistence.listPeople(workspaceId, {
+    search: null,
+    managerPersonId: null,
+    includeHidden: true,
+    userId: null,
+    limit: 50,
+    cursor: null,
+  });
+  const listedSprints = await persistence.listSprints(workspaceId, {
+    programId: null,
+    status: null,
+    limit: 50,
+    cursor: null,
+  });
+  const listedIssues = await persistence.listIssues(workspaceId, {
+    cursor: null,
+    limit: 50,
+    programId: null,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    status: null,
+    priority: null,
+    includeDeleted: false,
+    backlogOnly: false,
+    scope: 'all',
+    currentPersonId: null,
+    search: null,
+  });
+  const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
+
+  assert.equal(listedPeople.items.length, 0);
+  assert.equal(listedSprints.length, 0);
+  assert.equal(listedIssues.length, 0);
+  assert.deepEqual(listedStandups.map((standup) => standup.id), [seededStandup.id]);
+});
+
+test('seed planning snapshot merges legacy and modular inputs additively across reseeds', async () => {
+  const persistence = createMemoryPersistence();
+  const seededProgram = createProgram();
+  const seededSprint = createSprint();
+  const seededPerson = createPerson(personId, 'person@example.com', 'Person One');
+  const seededStandup = createStandup('standup-seeded', sprintId, '2026-03-11T00:00:00.000Z');
+  const seededIssue = {
+    id: 'issue-seeded-additive',
+    workspaceId,
+    programId,
+    projectId: null,
+    sprintId,
+    assigneePersonId: seededPerson.id,
+    parentIssueId: null,
+    title: 'Seeded issue',
+    description: 'Imported planning core issue',
+    status: 'todo',
+    priority: 'medium',
+    estimatePoints: 2,
+    dueDate: null,
+    tags: [],
+    order: 1,
+    cancellationReason: null,
+    rejectionReason: null,
+    visibility: 'workspace',
+    deletedAt: null,
+    createdAt: '2026-03-03T00:00:00.000Z',
+    updatedAt: '2026-03-03T00:00:00.000Z',
+    createdByPersonId: null,
+    updatedByPersonId: null,
+  } as const;
+
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    modules: {
+      core: {
+        kind: 'planning-core',
+        data: {
+          people: [seededPerson],
+          programs: [seededProgram],
+          sprints: [seededSprint],
+        },
+      },
+      weeklyArtifacts: {
+        kind: 'weekly-artifacts',
+        data: {
+          standups: [seededStandup],
+        },
+      },
+    },
+  });
+
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    modules: {
+      core: {
+        kind: 'planning-core',
+        data: {
+          issues: [seededIssue],
+        },
+      },
+    },
+    core: {
+      people: [createPerson('person-legacy', 'legacy@example.com', 'Legacy Person')],
+    },
+  });
+
+  const listedPeople = await persistence.listPeople(workspaceId, {
+    search: null,
+    managerPersonId: null,
+    includeHidden: true,
+    userId: null,
+    limit: 50,
+    cursor: null,
+  });
+  const listedIssues = await persistence.listIssues(workspaceId, {
+    cursor: null,
+    limit: 50,
+    programId: null,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    status: null,
+    priority: null,
+    includeDeleted: false,
+    backlogOnly: false,
+    scope: 'all',
+    currentPersonId: null,
+    search: null,
+  });
+  const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
+
+  assert.deepEqual(listedPeople.items.map((person) => person.id), ['person-legacy', seededPerson.id]);
+  assert.deepEqual(listedIssues.map((issue) => issue.id), [seededIssue.id]);
+  assert.deepEqual(listedStandups.map((standup) => standup.id), [seededStandup.id]);
 });
 
 test('issue persistence enforces workflow transitions, filters, and cancellation reasons', async () => {
