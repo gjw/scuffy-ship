@@ -26,10 +26,6 @@ import type {
   WorkspaceMembershipRole,
 } from '@ship/shared';
 
-interface SeedableEntity {
-  readonly id: EntityId;
-}
-
 export interface CreateUserInput {
   email: string;
   displayName: string;
@@ -56,7 +52,7 @@ export interface WeeklyPlanCreateInput {
   actorPersonId: EntityId | null;
 }
 
-export interface WeeklyPlanSeedInput extends SeedableEntity, WeeklyPlan {}
+export interface WeeklyPlanSeedInput extends WeeklyPlan {}
 
 export interface WeeklyRetroCreateInput {
   sprintId: EntityId;
@@ -66,7 +62,7 @@ export interface WeeklyRetroCreateInput {
   actorPersonId: EntityId | null;
 }
 
-export interface WeeklyRetroSeedInput extends SeedableEntity, WeeklyRetro {}
+export interface WeeklyRetroSeedInput extends WeeklyRetro {}
 
 export interface WeeklyReviewCreateInput {
   sprintId: EntityId;
@@ -78,9 +74,9 @@ export interface WeeklyReviewCreateInput {
   actorPersonId: EntityId | null;
 }
 
-export interface WeeklyReviewSeedInput extends SeedableEntity, WeeklyReview {}
+export interface WeeklyReviewSeedInput extends WeeklyReview {}
 
-export interface StandupCreateInput extends SeedableEntity, Standup {}
+export interface StandupCreateInput extends Standup {}
 
 export interface ApprovalActionInput {
   approverPersonId: EntityId;
