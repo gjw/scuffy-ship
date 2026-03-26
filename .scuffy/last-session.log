@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 38312324-e424-42d4-9945-739f178adae3
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Split oversized bead ship-rebuild-2u8 into three smaller beads and closed the original. New beads: ship-3lb (team directory route contract), ship-3fq (person detail route + workspace not-found), ship-vrf (person assigned-issues route filters). I also noted to Chair that partial implementation already exists on disk, so these follow-up beads are framed as verification/stabilization slices rather than greenfield work.
+[tokens: 137845in/1692out, cache: 33408r/0w, tools: 32, time: 37262ms]
