@@ -11,6 +11,7 @@ import {
   getTeamMemberIssues,
   programs,
 } from '../features/work/workData.js';
+import { getCurrentWeeklyRecord, getWeeklyArtifactRecord, getWeeklyArtifactRecords } from '../features/work/weeklyArtifactsData.js';
 
 describe('core work management data wiring', () => {
   it('derives backlog from unscheduled non-terminal issues only', () => {
@@ -80,5 +81,22 @@ describe('core work management data wiring', () => {
     expect(counts.todo).toBe(1);
     expect(counts.backlog).toBe(1);
     expect(counts.cancelled).toBe(0);
+  });
+
+  it('provides a current weekly record with changed-since-approved plan state', () => {
+    const currentRecord = getCurrentWeeklyRecord();
+
+    expect(currentRecord).not.toBeNull();
+    expect(currentRecord?.plan.approval.state).toBe('changed_since_approved');
+    expect(currentRecord?.review.approval.state).toBe('approved');
+  });
+
+  it('builds a manager queue with multiple teammates and artifact states', () => {
+    const records = getWeeklyArtifactRecords();
+    const minaRecord = getWeeklyArtifactRecord('person-mina');
+
+    expect(records).toHaveLength(2);
+    expect(minaRecord?.plan.approval.state).toBe('changes_requested');
+    expect(minaRecord?.manager?.id).toBe('person-ava');
   });
 });
