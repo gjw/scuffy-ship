@@ -97,6 +97,7 @@ export const people: readonly Person[] = [
     fullName: 'Ava Patel',
     title: 'Director of Programs',
     roleLabel: 'Program lead',
+    isDirectoryVisible: true,
     capacityHoursPerWeek: 36,
     reportsToPersonId: null,
   },
@@ -114,6 +115,7 @@ export const people: readonly Person[] = [
     fullName: 'Zoe Kim',
     title: 'Engineering Manager',
     roleLabel: 'Backend lead',
+    isDirectoryVisible: true,
     capacityHoursPerWeek: 34,
     reportsToPersonId: 'person-ava',
   },
@@ -131,6 +133,7 @@ export const people: readonly Person[] = [
     fullName: 'Omar Reyes',
     title: 'Staff Engineer',
     roleLabel: 'Frontend owner',
+    isDirectoryVisible: true,
     capacityHoursPerWeek: 32,
     reportsToPersonId: 'person-zoe',
   },
@@ -148,6 +151,7 @@ export const people: readonly Person[] = [
     fullName: 'Mina Hassan',
     title: 'Product Manager',
     roleLabel: 'Planning owner',
+    isDirectoryVisible: true,
     capacityHoursPerWeek: 30,
     reportsToPersonId: 'person-ava',
   },
@@ -578,5 +582,6 @@ export function getTeamDirectoryResponse(search: string | undefined): TeamDirect
   return {
     items: filtered,
     nextCursor: null,
+    totalCount: filtered.length,
   };
 }
