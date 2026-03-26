@@ -170,47 +170,23 @@ const createDependencies = async (seed = false): Promise<ApiAppDependencies> => 
     await persistence.seedPlanningSnapshot(seedInput);
 
     await persistence.createWeeklyPlan(workspaceId, {
-      id: 'plan-active',
-      workspaceId,
       sprintId: sprintActiveId,
       personId,
-      summary: 'Active sprint plan',
-      goals: ['Ship feature'],
-      risks: ['None'],
-      confidence: 'high',
+      plan: 'Active sprint plan',
+      successCriteria: 'Ship feature',
+      confidencePercent: 90,
       visibility: 'workspace',
-      approvalStatus: 'draft',
-      approvedByPersonId: null,
-      approvedAt: null,
-      approvedVersion: null,
-      changedSinceApproval: false,
-      deletedAt: null,
-      createdAt: '2026-03-15T00:00:00.000Z',
-      updatedAt: '2026-03-15T00:00:00.000Z',
-      createdByPersonId: null,
-      updatedByPersonId: null,
+      actorPersonId: null,
     });
 
     await persistence.createWeeklyPlan(workspaceId, {
-      id: 'plan-planning',
-      workspaceId,
       sprintId: sprintPlanningId,
       personId,
-      summary: 'Planning sprint plan',
-      goals: ['Prepare kickoff'],
-      risks: ['Unknown scope'],
-      confidence: 'medium',
+      plan: 'Planning sprint plan',
+      successCriteria: 'Prepare kickoff',
+      confidencePercent: 60,
       visibility: 'workspace',
-      approvalStatus: 'draft',
-      approvedByPersonId: null,
-      approvedAt: null,
-      approvedVersion: null,
-      changedSinceApproval: false,
-      deletedAt: null,
-      createdAt: '2026-03-01T00:00:00.000Z',
-      updatedAt: '2026-03-01T00:00:00.000Z',
-      createdByPersonId: null,
-      updatedByPersonId: null,
+      actorPersonId: null,
     });
 
     await persistence.createStandup(workspaceId, {
@@ -221,6 +197,7 @@ const createDependencies = async (seed = false): Promise<ApiAppDependencies> => 
       yesterday: 'Reviewed PRs',
       today: 'Ship feature',
       blockers: 'None',
+      standupForDate: '2026-03-20T09:00:00.000Z',
       visibility: 'workspace',
       deletedAt: null,
       createdAt: '2026-03-20T09:00:00.000Z',
@@ -236,6 +213,7 @@ const createDependencies = async (seed = false): Promise<ApiAppDependencies> => 
       yesterday: 'Finished tests',
       today: 'Deploy',
       blockers: 'Waiting on review',
+      standupForDate: '2026-03-21T09:00:00.000Z',
       visibility: 'workspace',
       deletedAt: null,
       createdAt: '2026-03-21T09:00:00.000Z',
@@ -677,7 +655,7 @@ test('weekly artifacts create, approve, and report missing resources', async () 
   });
   assert.equal(planDetailResponse.status, 200);
   const planDetailBody = JSON.parse(planDetailResponse.body ?? '{}') as WeeklyPlanDetailResponse;
-  assert.equal(planDetailBody.plan.id, 'plan-active');
+  assert.equal(planDetailBody.weeklyPlan.personId, personId);
 
   const createPlanResponse = await app.handleRequest({
     method: 'POST',
@@ -780,7 +758,7 @@ test('weekly artifacts create, approve, and report missing resources', async () 
   });
   assert.equal(retroDetailResponse.status, 200);
   const retroDetailBody = JSON.parse(retroDetailResponse.body ?? '{}') as WeeklyRetroDetailResponse;
-  assert.equal(retroDetailBody.retro.id, 'retro-created');
+  assert.equal(retroDetailBody.artifact.personId, personId);
 
   const reviewListResponse = await app.handleRequest({
     method: 'GET',
@@ -826,7 +804,7 @@ test('weekly artifacts create, approve, and report missing resources', async () 
   });
   assert.equal(reviewDetailResponse.status, 200);
   const reviewDetailBody = JSON.parse(reviewDetailResponse.body ?? '{}') as WeeklyReviewDetailResponse;
-  assert.equal(reviewDetailBody.review.id, 'review-created');
+  assert.equal(reviewDetailBody.artifact.personId, personId);
 
   const standupDetailResponse = await app.handleRequest({
     method: 'GET',
