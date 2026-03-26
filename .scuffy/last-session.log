@@ -2,3 +2,7 @@ MCP server "mail" connected (http)
 Scuffy headless — session 4618ae87-cb09-4b3f-aa7e-7428b9e7da69
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 50 lesson(s)]
+
+BUDGET_EXCEEDED tools=0 tokens=0/0. Agent self-reported: ship-rebuild-36w was oversized for one session. I reviewed the bead via `br show`, checked partial work on disk in `api/src/`, created three smaller follow-up beads (ship-rebuild-3bw app factory/route registry core, ship-rebuild-cm2 health route contract, ship-rebuild-11b entrypoints and bootstrap tests), and closed the original bead.
+[tokens: 113240in/1274out, cache: 24960r/0w, tools: 24, time: 26698ms]
+/bin/sh: api/src/: is a directory
