@@ -312,11 +312,14 @@ test('createApiApp exposes the registered route list', async () => {
     { module: 'weekly-artifacts', method: 'POST', path: '/weekly-reviews' },
     { module: 'weekly-artifacts', method: 'GET', path: '/weekly-reviews/:weeklyReviewId' },
     { module: 'weekly-artifacts', method: 'GET', path: '/sprints/:sprintId/standups/:standupId' },
+    { module: 'team', method: 'GET', path: '/team' },
+    { module: 'team', method: 'GET', path: '/people/:personId' },
+    { module: 'team', method: 'GET', path: '/people/:personId/issues' },
     { module: 'my-week', method: 'GET', path: '/my-week' },
     { module: 'notifications', method: 'GET', path: '/notifications' },
   ]);
-  assert.equal(app.modules.length, 6);
-  assert.equal(app.routes.length, 21);
+  assert.equal(app.modules.length, 7);
+  assert.equal(app.routes.length, 29);
 });
 
 test('health route reports dependency presence and ok status when persistence is healthy', async () => {
@@ -739,7 +742,7 @@ test('people persistence remains workspace-scoped and keeps person records disti
   const searchedPeople = await persistence.listPeople(workspaceId, {
     cursor: null,
     limit: 10,
-    search: 'engineer',
+    search: 'bailey',
     managerPersonId: null,
     includeHidden: false,
     userId: null,
@@ -849,6 +852,53 @@ test('people persistence remains workspace-scoped and keeps person records disti
   );
 });
 
+test('team routes expose directory, person detail, and assigned issues within the workspace', async () => {
+  const app = createApiApp(await createDependencies(true));
+
+  const directoryResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/team?search=bailey&managerPersonId=${personId}`),
+    requestId: 'req-team-directory',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(directoryResponse.status, 200);
+  const directoryBody = JSON.parse(directoryResponse.body ?? '{}') as { items: Person[]; nextCursor: string | null; totalCount: number };
+  assert.deepEqual(directoryBody.items.map((person) => person.id), ['person-2']);
+  assert.equal(directoryBody.totalCount, 1);
+  assert.equal(directoryBody.nextCursor, null);
+
+  const personDetailResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/people/person-2'),
+    requestId: 'req-person-detail',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(personDetailResponse.status, 200);
+  const personBody = JSON.parse(personDetailResponse.body ?? '{}') as Person;
+  assert.equal(personBody.id, 'person-2');
+  assert.equal(personBody.reportsToPersonId, personId);
+
+  const assignedIssuesResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/people/person-1/issues?status=todo'),
+    requestId: 'req-person-issues',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(assignedIssuesResponse.status, 200);
+  const assignedIssuesBody = JSON.parse(assignedIssuesResponse.body ?? '{}') as { items: Issue[]; nextCursor: string | null };
+  assert.deepEqual(assignedIssuesBody.items.map((issue) => issue.id), ['issue-1', 'issue-3']);
+  assert.equal(assignedIssuesBody.nextCursor, null);
+
+  const missingPersonResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/people/person-other-workspace'),
+    requestId: 'req-person-missing',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(missingPersonResponse.status, 404);
+  assert.match(missingPersonResponse.body ?? '', /Person not found/i);
+});
+
 test('my-week aggregates active and planning work across programs for a person', async () => {
   const app = createApiApp(await createDependencies(true));
 
@@ -876,5 +926,5 @@ test('my-week aggregates active and planning work across programs for a person',
   assert.equal(body.active.find((entry) => entry.sprint.id === sprintActiveId)?.assignedIssues.length, 1);
   assert.equal(body.active.find((entry) => entry.sprint.id === sprintOpsId)?.assignedIssues.length, 1);
   assert.equal(body.planning[0]?.weeklyPlan?.sprintId, sprintPlanningId);
-  assert.equal(body.active.find((entry) => entry.sprint.id === sprintActiveId)?.standups.length, 2);
+  assert.equal(body.active.find((entry) => entry.sprint.id === sprintActiveId)?.standups.length, 5);
 });

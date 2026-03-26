@@ -8,6 +8,8 @@ import type {
   IssueStatus,
   MyWeekResponse,
   PageRequest,
+  Person,
+  PersonListQuery,
   SprintDetailResponse,
   SprintListQuery,
   SprintListResponse,
@@ -17,6 +19,7 @@ import type {
   Standup,
   StandupDetailResponse,
   StandupListResponse,
+  TeamDirectoryResponse,
   WeeklyArtifactDetailResponse,
   WeeklyArtifactQuery,
   WeeklyPlan,
@@ -84,6 +87,14 @@ const readSprintListQuery = (url: URL): SprintListQuery => ({
   ...readPageRequest(url),
   programId: url.searchParams.get('programId'),
   status: (url.searchParams.get('status') as SprintListQuery['status']) ?? null,
+});
+
+const readPersonListQuery = (url: URL): PersonListQuery => ({
+  ...readPageRequest(url),
+  search: url.searchParams.get('search'),
+  managerPersonId: url.searchParams.get('managerPersonId'),
+  includeHidden: url.searchParams.get('includeHidden') === 'true',
+  userId: url.searchParams.get('userId'),
 });
 
 const issueStatuses = new Set<NonNullable<IssueListQuery['status']>>([
@@ -539,6 +550,48 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
   ],
 });
 
+const createTeamModule = (dependencies: ApiAppDependencies): ModuleRegistration => {
+  const personIssuesRoute = createParameterizedRoute('GET', '/people/:personId/issues', async (context, params) => {
+    const workspaceId = getWorkspaceId(context);
+    const personId = requireRouteParam(params, 'personId');
+    const person = await dependencies.persistence.getPerson(workspaceId, personId);
+    if (person === null) {
+      return errorResponse(404, 'Person not found.');
+    }
+    const items = await dependencies.persistence.listIssues(workspaceId, {
+      ...readIssueListQuery(context.url),
+      assigneePersonId: personId,
+    });
+    return ok({ items: [...items], nextCursor: null } satisfies IssueListResponse);
+  });
+
+  const personDetailRoute = createParameterizedRoute('GET', '/people/:personId', async (context, params) => {
+    const workspaceId = getWorkspaceId(context);
+    const personId = requireRouteParam(params, 'personId');
+    const person = await dependencies.persistence.getPerson(workspaceId, personId);
+    if (person === null) {
+      return errorResponse(404, 'Person not found.');
+    }
+    return ok(person satisfies Person);
+  });
+
+  return {
+    name: 'team',
+    routes: [
+      {
+        method: 'GET',
+        path: '/team',
+        handler: withErrorHandling(async (context) => {
+          const workspaceId = getWorkspaceId(context);
+          return ok(await dependencies.persistence.listPeople(workspaceId, readPersonListQuery(context.url)) satisfies TeamDirectoryResponse);
+        }),
+      },
+      personIssuesRoute,
+      personDetailRoute,
+    ],
+  };
+};
+
 const createMyWeekModule = (dependencies: ApiAppDependencies): ModuleRegistration => ({
   name: 'my-week',
   routes: [
@@ -577,6 +630,7 @@ export const createFeatureModules = (dependencies: ApiAppDependencies): readonly
   createProgramsModule(dependencies),
   createSprintsModule(dependencies),
   createWeeklyArtifactsModule(dependencies),
+  createTeamModule(dependencies),
   createMyWeekModule(dependencies),
   createNotificationsModule(dependencies),
 ];
