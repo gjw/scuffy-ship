@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session 0b2f00ac-d4a2-4190-9c1e-357a2fa74cdf
+Scuffy headless — session 0a3f9e38-2d2d-4c75-9f21-9ea2335c494f
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
-
-Escalated (need_replan): Completed the requested split of oversized bead ship-2id after reviewing its description and current persistence/test partial state. Created ship-jj8a (adapter/type surface), ship-3fng (modular snapshot seeding behavior/tests), and ship-1sm6 (downstream API test stabilization), then closed ship-2id as superseded.
-[tokens: 190292in/1761out, cache: 40832r/0w, tools: 31, time: 38091ms]
+[CASS: injected 3 of 16 lesson(s)]
