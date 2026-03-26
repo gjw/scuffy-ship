@@ -110,8 +110,6 @@ const weeklyArtifactRecords: readonly WeeklyArtifactRecord[] = [
       label: 'Retro',
       prompt: 'What worked, what felt clunky, and what should change next week?',
       summaryLabel: 'Updated',
-      updatedAt: '2026-03-26T08:10:00.000Z',
-      updatedByPersonId: 'person-omar',
       version: 1,
       approval: {
         state: 'pending',
@@ -139,8 +137,6 @@ const weeklyArtifactRecords: readonly WeeklyArtifactRecord[] = [
       label: 'Review',
       prompt: 'How did the week land against the plan, and what should your manager know?',
       summaryLabel: 'Rating',
-      updatedAt: '2026-03-25T17:00:00.000Z',
-      updatedByPersonId: 'person-zoe',
       version: 2,
       approval: {
         state: 'approved',
@@ -180,8 +176,6 @@ const weeklyArtifactRecords: readonly WeeklyArtifactRecord[] = [
       label: 'Plan',
       prompt: 'What are you committing to this week, and how will success be measured?',
       summaryLabel: 'Confidence',
-      updatedAt: '2026-03-25T15:10:00.000Z',
-      updatedByPersonId: 'person-mina',
       version: 2,
       approval: {
         state: 'changes_requested',
@@ -207,8 +201,6 @@ const weeklyArtifactRecords: readonly WeeklyArtifactRecord[] = [
       label: 'Retro',
       prompt: 'What worked, what felt clunky, and what should change next week?',
       summaryLabel: 'Updated',
-      updatedAt: '2026-03-25T12:00:00.000Z',
-      updatedByPersonId: 'person-mina',
       version: 1,
       approval: {
         state: 'pending',
@@ -236,8 +228,6 @@ const weeklyArtifactRecords: readonly WeeklyArtifactRecord[] = [
       label: 'Review',
       prompt: 'How did the week land against the plan, and what should your manager know?',
       summaryLabel: 'Rating',
-      updatedAt: '2026-03-25T12:30:00.000Z',
-      updatedByPersonId: 'person-mina',
       version: 1,
       approval: {
         state: 'pending',

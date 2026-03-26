@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session 6097503c-2b98-4cc6-82f8-3670bac8a070
+Scuffy headless — session b4e87676-cd8d-458a-8ccc-3b349fb6e2f4
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
-
-Escalated (need_replan): Oversized bead ship-rebuild-vxv has been split and closed. New beads: ship-rebuild-1yw (my-week weekly artifact editor flow), ship-rebuild-1oy (manager weekly artifact review queue/detail), and ship-rebuild-2gi (shared weekly artifact presentation data and route wiring). Partial work was found on disk in web/src/features/my-week/MyWeekPage.tsx, web/src/features/weekly-artifacts/WeeklyArtifactsPage.tsx, and web/src/features/work/weeklyArtifactSections.tsx; no application code was changed in this session.
-[tokens: 219127in/2021out, cache: 40832r/0w, tools: 33, time: 41981ms]
+[CASS: injected 3 of 43 lesson(s)]
