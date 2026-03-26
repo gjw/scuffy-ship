@@ -121,7 +121,7 @@ const matchesIssueQuery = (issue: Issue, query: IssueListQuery): boolean => {
   return true;
 };
 
-const applyPage = <TItem>(items: readonly TItem[], cursor: string | null, limit: number): readonly TItem[] => {
+const applyPage = <TItem>(items: readonly TItem[], cursor: string | null, limit: number): TItem[] => {
   const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 0;
   const offset = cursor === null ? 0 : Number.parseInt(cursor, 10);
   const safeOffset = Number.isNaN(offset) || offset < 0 ? 0 : offset;
@@ -300,9 +300,9 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         id,
         email: normalizedEmail,
         displayName: input.displayName,
-        createdAt: timestamp,
-        updatedAt: timestamp,
-        deletedAt: null,
+        lastActiveAt: null,
+        createdByPersonId: null,
+        updatedByPersonId: null,
       };
       usersById.set(id, { account, passwordHash: input.passwordHash });
       userIdsByEmail.set(normalizedEmail, id);
@@ -327,12 +327,16 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       const timestamp = now();
       const workspace: Workspace = {
         id: createId('workspace'),
+        workspaceId: createId('workspace_scope'),
         name: input.name,
         slug: input.slug,
-        ownerUserId: input.ownerUserId,
+        defaultTimezone: 'UTC',
+        visibility: 'workspace',
         createdAt: timestamp,
         updatedAt: timestamp,
         deletedAt: null,
+        createdByPersonId: null,
+        updatedByPersonId: null,
       };
       workspacesById.set(workspace.id, workspace);
       workspaceIdsBySlug.set(workspace.slug, workspace.id);
@@ -351,9 +355,15 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         userId,
         workspaceId,
         role,
+        status: 'active',
+        invitedByPersonId: null,
+        joinedAt: timestamp,
+        visibility: 'workspace',
         createdAt: timestamp,
         updatedAt: timestamp,
         deletedAt: null,
+        createdByPersonId: null,
+        updatedByPersonId: null,
       };
       membershipsByKey.set(key, membership);
       return membership;
@@ -365,8 +375,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       return Array.from(membershipsByKey.values()).filter((membership) => membership.userId === userId && membership.deletedAt === null);
     },
     async createSession(session) {
-      sessionsById.set(session.id, session);
-      sessionIdsByToken.set(session.sessionToken, session.id);
+      sessionsById.set(session.sessionId, session);
+      sessionIdsByToken.set(session.sessionToken, session.sessionId);
       return session;
     },
     async findSessionByToken(sessionToken) {
@@ -377,8 +387,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       return sessionsById.get(sessionId) ?? null;
     },
     async updateSession(session) {
-      sessionsById.set(session.id, session);
-      sessionIdsByToken.set(session.sessionToken, session.id);
+      sessionsById.set(session.sessionId, session);
+      sessionIdsByToken.set(session.sessionToken, session.sessionId);
       return session;
     },
     async revokeSession(sessionId, revokedAt) {
@@ -668,6 +678,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         personId: input.personId,
         sprintId: input.sprintId,
         retro: input.retro,
+        visibility: input.visibility,
         approval: {
           state: 'pending',
           currentVersion: 1,
@@ -676,7 +687,6 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
           changesRequestedAt: null,
           changeRequestReason: null,
         },
-        visibility: input.visibility,
         deletedAt: null,
         createdAt: timestamp,
         updatedAt: timestamp,
@@ -700,6 +710,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         review: input.review,
         planValidated: input.planValidated,
         rating: input.rating,
+        visibility: input.visibility,
         approval: {
           state: 'pending',
           currentVersion: 1,
@@ -708,7 +719,6 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
           changesRequestedAt: null,
           changeRequestReason: null,
         },
-        visibility: input.visibility,
         deletedAt: null,
         createdAt: timestamp,
         updatedAt: timestamp,
