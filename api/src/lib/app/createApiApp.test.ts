@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { Issue, Person, Program, Sprint, Standup, WeeklyPlan } from '@ship/shared';
+import type { Issue, Person, Program, Sprint, Standup, WeeklyPlan, WeeklyRetro, WeeklyReview } from '@ship/shared';
 
 import { createApiApp } from './createApiApp.js';
 import type { ApiAppDependencies } from './types.js';
@@ -205,6 +205,22 @@ const createDependencies = async (isHealthy: boolean): Promise<ApiAppDependencie
     weeklyPlans: [
       createWeeklyPlan('plan-1', sprintPlanningId),
       createWeeklyPlan('plan-2', sprintActiveId),
+    ],
+    weeklyRetros: [
+      {
+        ...createWeeklyPlan('retro-seed', sprintActiveId),
+        id: 'retro-seed',
+        retro: 'Retro seed',
+      } as unknown as WeeklyRetro,
+    ],
+    weeklyReviews: [
+      {
+        ...createWeeklyPlan('review-seed', sprintActiveId),
+        id: 'review-seed',
+        review: 'Review seed',
+        planValidated: true,
+        rating: 4,
+      } as unknown as WeeklyReview,
     ],
     standups: [
       createStandup('standup-1', sprintActiveId, '2026-03-31T00:00:00.000Z'),

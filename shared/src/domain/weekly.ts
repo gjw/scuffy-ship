@@ -14,13 +14,13 @@ export interface WeeklyPlan extends WorkspaceScopedEntity, AuditFields, Approval
   confidencePercent: number;
 }
 
-export interface WeeklyRetro extends WorkspaceScopedEntity, AuditFields {
+export interface WeeklyRetro extends WorkspaceScopedEntity, AuditFields, ApprovalCapable {
   personId: EntityId;
   sprintId: EntityId;
   retro: RichTextDocument;
 }
 
-export interface WeeklyReview extends WorkspaceScopedEntity, AuditFields {
+export interface WeeklyReview extends WorkspaceScopedEntity, AuditFields, ApprovalCapable {
   personId: EntityId;
   sprintId: EntityId;
   review: RichTextDocument;

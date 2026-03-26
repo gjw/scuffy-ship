@@ -17,18 +17,24 @@ import type {
   TeamDirectoryResponse,
   UserAccount,
   WeeklyPlan,
+  WeeklyRetro,
+  WeeklyReview,
   Workspace,
   WorkspaceMembership,
   WorkspaceMembershipRole,
 } from '@ship/shared';
 
 import type {
+  ApprovalActionInput,
   CreatePersonInput,
   CreateUserInput,
   CreateWorkspaceInput,
   PersistenceAdapter,
   SeedPlanningSnapshotInput,
   SessionRecord,
+  WeeklyPlanCreateInput,
+  WeeklyRetroCreateInput,
+  WeeklyReviewCreateInput,
 } from './types.js';
 
 interface StoredUser {
@@ -146,6 +152,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   const sprintsById = new Map<string, Sprint>();
   const issuesById = new Map<string, Issue>();
   const weeklyPlansById = new Map<string, WeeklyPlan>();
+  const weeklyRetrosById = new Map<string, WeeklyRetro>();
+  const weeklyReviewsById = new Map<string, WeeklyReview>();
   const standupsById = new Map<string, Standup>();
 
   const membershipKey = (userId: string, workspaceId: string): string => `${userId}:${workspaceId}`;
@@ -179,6 +187,43 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     }
 
     return sprint;
+  };
+
+  const assertWeeklyArtifactRelationships = (workspaceId: EntityId, sprintId: EntityId, personId: EntityId): void => {
+    const sprint = getSprintOrThrow(workspaceId, sprintId);
+    assertProgramExists(workspaceId, sprint.programId);
+    assertPersonExists(workspaceId, personId);
+  };
+
+  const assertConfidencePercent = (confidencePercent: number): void => {
+    if (!Number.isInteger(confidencePercent) || confidencePercent < 0 || confidencePercent > 100) {
+      throw new Error('confidencePercent must be an integer between 0 and 100.');
+    }
+  };
+
+  const assertReviewRating = (rating: WeeklyReview['rating']): void => {
+    if (rating === null) {
+      return;
+    }
+
+    if (![1, 2, 3, 4, 5].includes(rating)) {
+      throw new Error('rating must be null or an integer between 1 and 5.');
+    }
+  };
+
+  const assertUniqueWeeklyArtifact = <TArtifact extends { workspaceId: EntityId; sprintId: EntityId; personId: EntityId; deletedAt: string | null }>(
+    items: readonly TArtifact[],
+    workspaceId: EntityId,
+    sprintId: EntityId,
+    personId: EntityId,
+    label: string,
+  ): void => {
+    const existing = items.find(
+      (artifact) => artifact.workspaceId === workspaceId && artifact.sprintId === sprintId && artifact.personId === personId && artifact.deletedAt === null,
+    );
+    if (existing !== undefined) {
+      throw new Error(`Only one ${label} is allowed per person per sprint.`);
+    }
   };
 
   const listWorkspaceSprints = (workspaceId: EntityId): Sprint[] => Array.from(sprintsById.values())
@@ -242,78 +287,86 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     async getPasswordHash(userId) {
       return usersById.get(userId)?.passwordHash ?? null;
     },
-    async createUser(input: CreateUserInput) {
-      const user: UserAccount = {
-        id: createId('user'),
-        email: input.email.toLowerCase(),
+    async createUser(input) {
+      const normalizedEmail = normalizeEmail(input.email);
+      const existingId = userIdsByEmail.get(normalizedEmail);
+      if (existingId !== undefined) {
+        throw new Error('User email must be unique.');
+      }
+
+      const id = createId('user');
+      const timestamp = now();
+      const account: UserAccount = {
+        id,
+        email: normalizedEmail,
         displayName: input.displayName,
-        lastActiveAt: null,
-        createdByPersonId: null,
-        updatedByPersonId: null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        deletedAt: null,
       };
-      usersById.set(user.id, { account: user, passwordHash: input.passwordHash });
-      userIdsByEmail.set(user.email, user.id);
-      return user;
+      usersById.set(id, { account, passwordHash: input.passwordHash });
+      userIdsByEmail.set(normalizedEmail, id);
+      return account;
     },
     async findWorkspaceBySlug(slug) {
-      const workspaceId = workspaceIdsBySlug.get(slug.toLowerCase());
+      const workspaceId = workspaceIdsBySlug.get(slug);
       if (workspaceId === undefined) {
         return null;
       }
-
       return workspacesById.get(workspaceId) ?? null;
     },
     async findWorkspaceById(workspaceId) {
       return workspacesById.get(workspaceId) ?? null;
     },
-    async createWorkspace(input: CreateWorkspaceInput) {
+    async createWorkspace(input) {
+      const existingId = workspaceIdsBySlug.get(input.slug);
+      if (existingId !== undefined) {
+        throw new Error('Workspace slug must be unique.');
+      }
+
       const timestamp = now();
       const workspace: Workspace = {
         id: createId('workspace'),
-        workspaceId: createId('scope'),
-        slug: input.slug.toLowerCase(),
         name: input.name,
-        defaultTimezone: 'UTC',
-        visibility: 'workspace',
-        deletedAt: null,
+        slug: input.slug,
+        ownerUserId: input.ownerUserId,
         createdAt: timestamp,
         updatedAt: timestamp,
-        createdByPersonId: input.ownerUserId,
-        updatedByPersonId: input.ownerUserId,
+        deletedAt: null,
       };
       workspacesById.set(workspace.id, workspace);
       workspaceIdsBySlug.set(workspace.slug, workspace.id);
       return workspace;
     },
-    async createMembership(userId, workspaceId, role: WorkspaceMembershipRole) {
+    async createMembership(userId, workspaceId, role) {
+      const key = membershipKey(userId, workspaceId);
+      const existing = membershipsByKey.get(key);
+      if (existing !== undefined) {
+        return existing;
+      }
+
       const timestamp = now();
       const membership: WorkspaceMembership = {
         id: createId('membership'),
-        workspaceId,
         userId,
+        workspaceId,
         role,
-        status: 'active',
-        invitedByPersonId: null,
-        joinedAt: timestamp,
-        visibility: 'workspace',
-        deletedAt: null,
         createdAt: timestamp,
         updatedAt: timestamp,
-        createdByPersonId: userId,
-        updatedByPersonId: userId,
+        deletedAt: null,
       };
-      membershipsByKey.set(membershipKey(userId, workspaceId), membership);
+      membershipsByKey.set(key, membership);
       return membership;
     },
     async findMembership(userId, workspaceId) {
       return membershipsByKey.get(membershipKey(userId, workspaceId)) ?? null;
     },
     async listMembershipsForUser(userId) {
-      return Array.from(membershipsByKey.values()).filter((membership) => membership.userId === userId);
+      return Array.from(membershipsByKey.values()).filter((membership) => membership.userId === userId && membership.deletedAt === null);
     },
     async createSession(session) {
-      sessionsById.set(session.sessionId, session);
-      sessionIdsByToken.set(session.sessionToken, session.sessionId);
+      sessionsById.set(session.id, session);
+      sessionIdsByToken.set(session.sessionToken, session.id);
       return session;
     },
     async findSessionByToken(sessionToken) {
@@ -321,12 +374,11 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       if (sessionId === undefined) {
         return null;
       }
-
       return sessionsById.get(sessionId) ?? null;
     },
     async updateSession(session) {
-      sessionsById.set(session.sessionId, session);
-      sessionIdsByToken.set(session.sessionToken, session.sessionId);
+      sessionsById.set(session.id, session);
+      sessionIdsByToken.set(session.sessionToken, session.id);
       return session;
     },
     async revokeSession(sessionId, revokedAt) {
@@ -334,16 +386,15 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       if (session === undefined) {
         return;
       }
-
-      sessionsById.set(sessionId, {
-        ...session,
-        revokedAt,
-      });
+      sessionsById.set(sessionId, { ...session, revokedAt });
     },
     async countPeopleInWorkspace(workspaceId) {
       return listWorkspacePeople(workspaceId).length;
     },
-    async listPeople(workspaceId, query: PersonListQuery) {
+    async countProgramsInWorkspace(workspaceId) {
+      return Array.from(programsById.values()).filter((program) => program.workspaceId === workspaceId && program.deletedAt === null).length;
+    },
+    async listPeople(workspaceId, query) {
       const filtered = listWorkspacePeople(workspaceId).filter((person) => {
         if (!query.includeHidden && !person.isDirectoryVisible) {
           return false;
@@ -356,16 +407,14 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         }
         if (query.search !== null) {
           const search = normalizeSearch(query.search);
-          const haystacks = [person.fullName, person.email, person.title ?? '', person.roleLabel ?? ''];
-          if (!haystacks.some((value) => value.toLowerCase().includes(search))) {
-            return false;
-          }
+          return person.fullName.toLowerCase().includes(search) || person.email.toLowerCase().includes(search);
         }
         return true;
       });
+
       const items = applyPage(filtered, query.cursor, query.limit);
       return {
-        items: [...items],
+        items,
         nextCursor: getNextCursor(filtered.length, query.cursor, items.length),
         totalCount: filtered.length,
       } satisfies TeamDirectoryResponse;
@@ -377,29 +426,9 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
       return person;
     },
-    async createPerson(workspaceId, input: CreatePersonInput) {
-      if (!Number.isFinite(input.capacityHoursPerWeek) || input.capacityHoursPerWeek < 0 || input.capacityHoursPerWeek > 168) {
-        throw new Error('capacityHoursPerWeek must be between 0 and 168.');
-      }
+    async createPerson(workspaceId, input) {
       if (input.reportsToPersonId !== null) {
         assertPersonExists(workspaceId, input.reportsToPersonId);
-      }
-      if (input.userId !== null) {
-        const user = usersById.get(input.userId)?.account;
-        if (user === undefined) {
-          throw new Error('User not found for person mapping.');
-        }
-
-        const duplicateUser = listWorkspacePeople(workspaceId).find((person) => person.userId === input.userId);
-        if (duplicateUser !== undefined) {
-          throw new Error('User already mapped to a person in this workspace.');
-        }
-      }
-
-      const normalizedEmail = normalizeEmail(input.email);
-      const duplicate = listWorkspacePeople(workspaceId).find((person) => normalizeEmail(person.email) === normalizedEmail);
-      if (duplicate !== undefined) {
-        throw new Error('Person email must be unique within a workspace.');
       }
 
       const timestamp = now();
@@ -407,8 +436,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         id: createId('person'),
         workspaceId,
         userId: input.userId,
-        email: normalizedEmail,
-        fullName: input.fullName.trim(),
+        email: normalizeEmail(input.email),
+        fullName: input.fullName,
         title: input.title,
         roleLabel: input.roleLabel,
         isDirectoryVisible: input.isDirectoryVisible ?? true,
@@ -424,14 +453,13 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       peopleById.set(person.id, person);
       return person;
     },
-    async countProgramsInWorkspace(workspaceId) {
-      return Array.from(programsById.values()).filter((program) => program.workspaceId === workspaceId && program.deletedAt === null).length;
-    },
     async listPrograms(workspaceId) {
-      return Array.from(programsById.values()).filter((program) => program.workspaceId === workspaceId && program.deletedAt === null);
+      return Array.from(programsById.values())
+        .filter((program) => program.workspaceId === workspaceId && program.deletedAt === null)
+        .sort((left, right) => left.name.localeCompare(right.name));
     },
-    async listSprints(workspaceId, query: SprintListQuery) {
-      const sprints = listWorkspaceSprints(workspaceId).filter((sprint) => {
+    async listSprints(workspaceId, query) {
+      const filtered = listWorkspaceSprints(workspaceId).filter((sprint) => {
         if (query.programId !== null && sprint.programId !== query.programId) {
           return false;
         }
@@ -440,8 +468,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         }
         return true;
       });
-
-      return applyPage(sprints, query.cursor, query.limit);
+      return applyPage(filtered, query.cursor, query.limit);
     },
     async getSprint(workspaceId, sprintId) {
       const sprint = sprintsById.get(sprintId);
@@ -450,13 +477,12 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
       return sprint;
     },
-    async createSprint(workspaceId, input: SprintWriteInput) {
-      const program = assertProgramExists(workspaceId, input.programId);
+    async createSprint(workspaceId, input) {
+      assertProgramExists(workspaceId, input.programId);
       assertValidSprintWindow(input.startsAt, input.endsAt);
-
       const duplicate = Array.from(sprintsById.values()).find(
         (sprint) => sprint.workspaceId === workspaceId
-          && sprint.programId === program.id
+          && sprint.programId === input.programId
           && sprint.sprintNumber === input.sprintNumber
           && sprint.deletedAt === null,
       );
@@ -484,15 +510,15 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       sprintsById.set(sprint.id, sprint);
       return sprint;
     },
-    async updateSprint(workspaceId, sprintId, input: SprintUpdateInput) {
+    async updateSprint(workspaceId, sprintId, input) {
       const existing = await this.getSprint(workspaceId, sprintId);
       if (existing === null) {
         return null;
       }
-      assertValidSprintWindow(input.startsAt, input.endsAt);
 
+      assertValidSprintWindow(input.startsAt, input.endsAt);
       const duplicate = Array.from(sprintsById.values()).find(
-        (sprint) => sprint.id !== sprintId
+        (sprint) => sprint.id !== existing.id
           && sprint.workspaceId === workspaceId
           && sprint.programId === existing.programId
           && sprint.sprintNumber === input.sprintNumber
@@ -514,7 +540,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       sprintsById.set(updated.id, updated);
       return updated;
     },
-    async updateSprintStatus(workspaceId, sprintId, status: SprintStatus) {
+    async updateSprintStatus(workspaceId, sprintId, status) {
       const existing = await this.getSprint(workspaceId, sprintId);
       if (existing === null) {
         return null;
@@ -571,6 +597,173 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         )
         .sort((left, right) => left.standupForDate.localeCompare(right.standupForDate));
     },
+    async listWeeklyPlans(workspaceId, sprintId, personId) {
+      return Array.from(weeklyPlansById.values())
+        .filter((plan) => plan.workspaceId === workspaceId && plan.deletedAt === null)
+        .filter((plan) => sprintId === null || plan.sprintId === sprintId)
+        .filter((plan) => personId === null || plan.personId === personId)
+        .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+    },
+    async listWeeklyRetros(workspaceId, sprintId, personId) {
+      return Array.from(weeklyRetrosById.values())
+        .filter((retro) => retro.workspaceId === workspaceId && retro.deletedAt === null)
+        .filter((retro) => sprintId === null || retro.sprintId === sprintId)
+        .filter((retro) => personId === null || retro.personId === personId)
+        .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+    },
+    async listWeeklyReviews(workspaceId, sprintId, personId) {
+      return Array.from(weeklyReviewsById.values())
+        .filter((review) => review.workspaceId === workspaceId && review.deletedAt === null)
+        .filter((review) => sprintId === null || review.sprintId === sprintId)
+        .filter((review) => personId === null || review.personId === personId)
+        .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+    },
+    async getWeeklyPlan(workspaceId, weeklyPlanId) {
+      const weeklyPlan = weeklyPlansById.get(weeklyPlanId);
+      if (weeklyPlan === undefined || weeklyPlan.workspaceId !== workspaceId || weeklyPlan.deletedAt !== null) {
+        return null;
+      }
+      return weeklyPlan;
+    },
+    async createWeeklyPlan(workspaceId, input) {
+      assertWeeklyArtifactRelationships(workspaceId, input.sprintId, input.personId);
+      assertConfidencePercent(input.confidencePercent);
+      assertUniqueWeeklyArtifact(Array.from(weeklyPlansById.values()), workspaceId, input.sprintId, input.personId, 'weekly plan');
+
+      const timestamp = now();
+      const weeklyPlan: WeeklyPlan = {
+        id: createId('weekly_plan'),
+        workspaceId,
+        personId: input.personId,
+        sprintId: input.sprintId,
+        plan: input.plan,
+        successCriteria: input.successCriteria,
+        confidencePercent: input.confidencePercent,
+        approval: {
+          state: 'pending',
+          currentVersion: 1,
+          lastApproved: null,
+          changesRequestedByPersonId: null,
+          changesRequestedAt: null,
+          changeRequestReason: null,
+        },
+        visibility: input.visibility,
+        deletedAt: null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        createdByPersonId: input.actorPersonId,
+        updatedByPersonId: input.actorPersonId,
+      };
+      weeklyPlansById.set(weeklyPlan.id, weeklyPlan);
+      return weeklyPlan;
+    },
+    async createWeeklyRetro(workspaceId, input) {
+      assertWeeklyArtifactRelationships(workspaceId, input.sprintId, input.personId);
+      assertUniqueWeeklyArtifact(Array.from(weeklyRetrosById.values()), workspaceId, input.sprintId, input.personId, 'weekly retro');
+
+      const timestamp = now();
+      const weeklyRetro: WeeklyRetro = {
+        id: createId('weekly_retro'),
+        workspaceId,
+        personId: input.personId,
+        sprintId: input.sprintId,
+        retro: input.retro,
+        approval: {
+          state: 'pending',
+          currentVersion: 1,
+          lastApproved: null,
+          changesRequestedByPersonId: null,
+          changesRequestedAt: null,
+          changeRequestReason: null,
+        },
+        visibility: input.visibility,
+        deletedAt: null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        createdByPersonId: input.actorPersonId,
+        updatedByPersonId: input.actorPersonId,
+      };
+      weeklyRetrosById.set(weeklyRetro.id, weeklyRetro);
+      return weeklyRetro;
+    },
+    async createWeeklyReview(workspaceId, input) {
+      assertWeeklyArtifactRelationships(workspaceId, input.sprintId, input.personId);
+      assertReviewRating(input.rating);
+      assertUniqueWeeklyArtifact(Array.from(weeklyReviewsById.values()), workspaceId, input.sprintId, input.personId, 'weekly review');
+
+      const timestamp = now();
+      const weeklyReview: WeeklyReview = {
+        id: createId('weekly_review'),
+        workspaceId,
+        personId: input.personId,
+        sprintId: input.sprintId,
+        review: input.review,
+        planValidated: input.planValidated,
+        rating: input.rating,
+        approval: {
+          state: 'pending',
+          currentVersion: 1,
+          lastApproved: null,
+          changesRequestedByPersonId: null,
+          changesRequestedAt: null,
+          changeRequestReason: null,
+        },
+        visibility: input.visibility,
+        deletedAt: null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        createdByPersonId: input.actorPersonId,
+        updatedByPersonId: input.actorPersonId,
+      };
+      weeklyReviewsById.set(weeklyReview.id, weeklyReview);
+      return weeklyReview;
+    },
+    async approveWeeklyPlan(workspaceId, weeklyPlanId, input: ApprovalActionInput) {
+      const existing = await this.getWeeklyPlan(workspaceId, weeklyPlanId);
+      if (existing === null) {
+        return null;
+      }
+
+      assertPersonExists(workspaceId, input.approverPersonId);
+      const timestamp = now();
+      if (input.action === 'approve') {
+        const updated: WeeklyPlan = {
+          ...existing,
+          approval: {
+            state: 'approved',
+            currentVersion: existing.approval.currentVersion,
+            lastApproved: {
+              approverPersonId: input.approverPersonId,
+              approvedAt: timestamp,
+              approvedVersion: existing.approval.currentVersion,
+            },
+            changesRequestedByPersonId: null,
+            changesRequestedAt: null,
+            changeRequestReason: null,
+          },
+          updatedAt: timestamp,
+          updatedByPersonId: input.approverPersonId,
+        };
+        weeklyPlansById.set(updated.id, updated);
+        return updated;
+      }
+
+      const updated: WeeklyPlan = {
+        ...existing,
+        approval: {
+          state: 'changes_requested',
+          currentVersion: existing.approval.currentVersion,
+          lastApproved: existing.approval.lastApproved,
+          changesRequestedByPersonId: input.approverPersonId,
+          changesRequestedAt: timestamp,
+          changeRequestReason: input.comment,
+        },
+        updatedAt: timestamp,
+        updatedByPersonId: input.approverPersonId,
+      };
+      weeklyPlansById.set(updated.id, updated);
+      return updated;
+    },
     async getSprintDetail(workspaceId, sprintId) {
       const sprint = await this.getSprint(workspaceId, sprintId);
       if (sprint === null) {
@@ -606,6 +799,12 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
       for (const weeklyPlan of input.weeklyPlans ?? []) {
         weeklyPlansById.set(weeklyPlan.id, weeklyPlan);
+      }
+      for (const weeklyRetro of input.weeklyRetros ?? []) {
+        weeklyRetrosById.set(weeklyRetro.id, weeklyRetro);
+      }
+      for (const weeklyReview of input.weeklyReviews ?? []) {
+        weeklyReviewsById.set(weeklyReview.id, weeklyReview);
       }
       for (const standup of input.standups ?? []) {
         standupsById.set(standup.id, standup);

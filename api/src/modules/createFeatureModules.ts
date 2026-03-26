@@ -1,4 +1,5 @@
 import type {
+  ApprovalActionRequest,
   IssueListQuery,
   MyWeekResponse,
   PageRequest,
@@ -9,9 +10,23 @@ import type {
   SprintUpdateInput,
   SprintWriteInput,
   StandupListResponse,
+  WeeklyArtifactQuery,
+  WeeklyPlan,
+  WeeklyPlanListResponse,
+  WeeklyPlanWriteInput,
+  WeeklyRetro,
+  WeeklyRetroListResponse,
+  WeeklyReview,
+  WeeklyReviewListResponse,
 } from '@ship/shared';
 
-import type { ApiAppDependencies, ApiRoute, ModuleRegistration, RequestContext, RouteResponse } from '../lib/app/types.js';
+import type {
+  ApiAppDependencies,
+  ApiRoute,
+  ModuleRegistration,
+  RequestContext,
+  RouteResponse,
+} from '../lib/app/types.js';
 
 const jsonHeaders = {
   'content-type': 'application/json; charset=utf-8',
@@ -69,6 +84,12 @@ const readIssueListQuery = (url: URL): IssueListQuery => ({
   includeDeleted: url.searchParams.get('includeDeleted') === 'true',
   backlogOnly: url.searchParams.get('backlogOnly') === 'true',
   search: url.searchParams.get('search'),
+});
+
+const readWeeklyArtifactQuery = (url: URL): WeeklyArtifactQuery => ({
+  ...readPageRequest(url),
+  sprintId: url.searchParams.get('sprintId'),
+  personId: url.searchParams.get('personId'),
 });
 
 const createPathMatcher = (template: string): ((path: string) => Record<string, string> | null) => {
@@ -249,6 +270,104 @@ const createSprintsModule = (dependencies: ApiAppDependencies): ModuleRegistrati
   ],
 });
 
+const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRegistration => ({
+  name: 'weekly-artifacts',
+  routes: [
+    {
+      method: 'GET',
+      path: '/weekly-plans',
+      handler: withErrorHandling(async (context) => {
+        const workspaceId = getWorkspaceId(context);
+        const query = readWeeklyArtifactQuery(context.url);
+        const items = await dependencies.persistence.listWeeklyPlans(workspaceId, query.sprintId, query.personId);
+        return ok({ items: [...items], nextCursor: null } satisfies WeeklyPlanListResponse);
+      }),
+    },
+    {
+      method: 'POST',
+      path: '/weekly-plans',
+      handler: withErrorHandling(async (context) => {
+        const workspaceId = getWorkspaceId(context);
+        const body = parseJsonBody<WeeklyPlanWriteInput>(context);
+        const weeklyPlan = await dependencies.persistence.createWeeklyPlan(workspaceId, {
+          ...body,
+          actorPersonId: body.personId,
+        });
+        return ok(weeklyPlan, 201);
+      }),
+    },
+    createParameterizedRoute('GET', '/weekly-plans/:weeklyPlanId', async (context, params) => {
+      const workspaceId = getWorkspaceId(context);
+      const weeklyPlanId = requireRouteParam(params, 'weeklyPlanId');
+      const weeklyPlan = await dependencies.persistence.getWeeklyPlan(workspaceId, weeklyPlanId);
+      if (weeklyPlan === null) {
+        return errorResponse(404, 'Weekly plan not found.');
+      }
+      return ok(weeklyPlan satisfies WeeklyPlan);
+    }),
+    createParameterizedRoute('POST', '/weekly-plans/:weeklyPlanId/approval', async (context, params) => {
+      const workspaceId = getWorkspaceId(context);
+      const weeklyPlanId = requireRouteParam(params, 'weeklyPlanId');
+      const request = parseJsonBody<ApprovalActionRequest>(context);
+      const weeklyPlan = await dependencies.persistence.approveWeeklyPlan(workspaceId, weeklyPlanId, {
+        approverPersonId: request.targetEntityId,
+        action: request.action,
+        comment: request.comment,
+      });
+      if (weeklyPlan === null) {
+        return errorResponse(404, 'Weekly plan not found.');
+      }
+      return ok(weeklyPlan);
+    }),
+    {
+      method: 'GET',
+      path: '/weekly-retros',
+      handler: withErrorHandling(async (context) => {
+        const workspaceId = getWorkspaceId(context);
+        const query = readWeeklyArtifactQuery(context.url);
+        const items = await dependencies.persistence.listWeeklyRetros(workspaceId, query.sprintId, query.personId);
+        return ok({ items: [...items], nextCursor: null } satisfies WeeklyRetroListResponse);
+      }),
+    },
+    {
+      method: 'POST',
+      path: '/weekly-retros',
+      handler: withErrorHandling(async (context) => {
+        const workspaceId = getWorkspaceId(context);
+        const body = parseJsonBody<Pick<WeeklyRetro, 'sprintId' | 'personId' | 'retro' | 'visibility'>>(context);
+        const weeklyRetro = await dependencies.persistence.createWeeklyRetro(workspaceId, {
+          ...body,
+          actorPersonId: body.personId,
+        });
+        return ok(weeklyRetro, 201);
+      }),
+    },
+    {
+      method: 'GET',
+      path: '/weekly-reviews',
+      handler: withErrorHandling(async (context) => {
+        const workspaceId = getWorkspaceId(context);
+        const query = readWeeklyArtifactQuery(context.url);
+        const items = await dependencies.persistence.listWeeklyReviews(workspaceId, query.sprintId, query.personId);
+        return ok({ items: [...items], nextCursor: null } satisfies WeeklyReviewListResponse);
+      }),
+    },
+    {
+      method: 'POST',
+      path: '/weekly-reviews',
+      handler: withErrorHandling(async (context) => {
+        const workspaceId = getWorkspaceId(context);
+        const body = parseJsonBody<Pick<WeeklyReview, 'sprintId' | 'personId' | 'review' | 'planValidated' | 'rating' | 'visibility'>>(context);
+        const weeklyReview = await dependencies.persistence.createWeeklyReview(workspaceId, {
+          ...body,
+          actorPersonId: body.personId,
+        });
+        return ok(weeklyReview, 201);
+      }),
+    },
+  ],
+});
+
 const createMyWeekModule = (dependencies: ApiAppDependencies): ModuleRegistration => ({
   name: 'my-week',
   routes: [
@@ -286,6 +405,7 @@ export const createFeatureModules = (dependencies: ApiAppDependencies): readonly
   createIssuesModule(dependencies),
   createProgramsModule(dependencies),
   createSprintsModule(dependencies),
+  createWeeklyArtifactsModule(dependencies),
   createMyWeekModule(dependencies),
   createNotificationsModule(dependencies),
 ];

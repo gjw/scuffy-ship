@@ -1,4 +1,5 @@
 import type {
+  ApprovalMetadata,
   AuthSession,
   EntityId,
   Issue,
@@ -17,6 +18,8 @@ import type {
   TeamDirectoryResponse,
   UserAccount,
   WeeklyPlan,
+  WeeklyRetro,
+  WeeklyReview,
   Workspace,
   WorkspaceMembership,
   WorkspaceMembershipRole,
@@ -36,6 +39,40 @@ export interface CreateWorkspaceInput {
 
 export interface SessionRecord extends AuthSession {
   revokedAt: string | null;
+}
+
+export interface WeeklyPlanCreateInput {
+  sprintId: EntityId;
+  personId: EntityId;
+  plan: string;
+  successCriteria: string;
+  confidencePercent: number;
+  visibility: 'private' | 'workspace';
+  actorPersonId: EntityId | null;
+}
+
+export interface WeeklyRetroCreateInput {
+  sprintId: EntityId;
+  personId: EntityId;
+  retro: string;
+  visibility: 'private' | 'workspace';
+  actorPersonId: EntityId | null;
+}
+
+export interface WeeklyReviewCreateInput {
+  sprintId: EntityId;
+  personId: EntityId;
+  review: string;
+  planValidated: boolean | null;
+  rating: 1 | 2 | 3 | 4 | 5 | null;
+  visibility: 'private' | 'workspace';
+  actorPersonId: EntityId | null;
+}
+
+export interface ApprovalActionInput {
+  approverPersonId: EntityId;
+  action: 'approve' | 'request_changes';
+  comment: string | null;
 }
 
 export interface PersistenceAdapter {
@@ -70,6 +107,14 @@ export interface PersistenceAdapter {
   listIssues(workspaceId: EntityId, query: IssueListQuery): Promise<readonly Issue[]>;
   listIssuesForSprint(workspaceId: EntityId, sprintId: EntityId): Promise<readonly Issue[]>;
   listStandupsForSprint(workspaceId: EntityId, sprintId: EntityId): Promise<readonly Standup[]>;
+  listWeeklyPlans(workspaceId: EntityId, sprintId: EntityId | null, personId: EntityId | null): Promise<readonly WeeklyPlan[]>;
+  listWeeklyRetros(workspaceId: EntityId, sprintId: EntityId | null, personId: EntityId | null): Promise<readonly WeeklyRetro[]>;
+  listWeeklyReviews(workspaceId: EntityId, sprintId: EntityId | null, personId: EntityId | null): Promise<readonly WeeklyReview[]>;
+  getWeeklyPlan(workspaceId: EntityId, weeklyPlanId: EntityId): Promise<WeeklyPlan | null>;
+  createWeeklyPlan(workspaceId: EntityId, input: WeeklyPlanCreateInput): Promise<WeeklyPlan>;
+  createWeeklyRetro(workspaceId: EntityId, input: WeeklyRetroCreateInput): Promise<WeeklyRetro>;
+  createWeeklyReview(workspaceId: EntityId, input: WeeklyReviewCreateInput): Promise<WeeklyReview>;
+  approveWeeklyPlan(workspaceId: EntityId, weeklyPlanId: EntityId, input: ApprovalActionInput): Promise<WeeklyPlan | null>;
   getSprintDetail(workspaceId: EntityId, sprintId: EntityId): Promise<SprintDetailResponse | null>;
   getMyWeek(workspaceId: EntityId, personId: EntityId): Promise<MyWeekResponse>;
   seedPlanningSnapshot(input: SeedPlanningSnapshotInput): Promise<void>;
@@ -94,5 +139,7 @@ export interface SeedPlanningSnapshotInput {
   sprints?: readonly Sprint[];
   issues?: readonly Issue[];
   weeklyPlans?: readonly WeeklyPlan[];
+  weeklyRetros?: readonly WeeklyRetro[];
+  weeklyReviews?: readonly WeeklyReview[];
   standups?: readonly Standup[];
 }
