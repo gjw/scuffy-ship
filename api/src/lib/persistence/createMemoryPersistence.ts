@@ -395,7 +395,15 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   ): WeeklyPlan['approval'] => {
     const { approval } = weeklyPlan;
     const lastApproved = approval.lastApproved;
-    const importedApprovedPlan = lastApproved !== null && approval.state === 'approved';
+
+    if (lastApproved === null) {
+      return {
+        ...approval,
+        currentVersion: 1,
+      };
+    }
+
+    const importedApprovedPlan = approval.state === 'approved';
     const planChangedSinceApproval = importedApprovedPlan
       && approval.currentVersion <= lastApproved.approvedVersion
       && (
@@ -412,24 +420,17 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         || previousWeeklyPlan.deletedAt !== weeklyPlan.deletedAt
       );
 
-    if (approval.lastApproved === null) {
-      return {
-        ...approval,
-        currentVersion: 1,
-      };
-    }
-
-    if (importedApprovedPlan) {
+    if (planChangedSinceApproval || reseededApprovedPlanChanged) {
       return {
         ...approval,
         state: 'changed_since_approved',
-        currentVersion: Math.max(approval.currentVersion, approval.lastApproved.approvedVersion + 1),
+        currentVersion: Math.max(approval.currentVersion, lastApproved.approvedVersion + 1),
       };
     }
 
     return {
       ...approval,
-      currentVersion: Math.max(approval.currentVersion, approval.lastApproved.approvedVersion),
+      currentVersion: Math.max(approval.currentVersion, lastApproved.approvedVersion),
     };
   };
 

@@ -792,7 +792,7 @@ test('seed planning snapshot normalizes approved weekly plan reseeds from last a
     workspaceId,
     personId,
     sprintId,
-    plan: 'Expanded imported weekly plan',
+    plan: 'Approved weekly plan baseline',
     successCriteria: 'Imported weekly goal',
     confidencePercent: 85,
     visibility: 'workspace',
@@ -810,7 +810,7 @@ test('seed planning snapshot normalizes approved weekly plan reseeds from last a
     },
     deletedAt: null,
     createdAt: '2026-03-10T00:00:00.000Z',
-    updatedAt: '2026-03-12T00:00:00.000Z',
+    updatedAt: '2026-03-10T12:00:00.000Z',
     createdByPersonId: null,
     updatedByPersonId: approverPersonId,
   } as const;
@@ -827,11 +827,26 @@ test('seed planning snapshot normalizes approved weekly plan reseeds from last a
     },
   });
 
+  const reseededWeeklyPlan = {
+    ...approvedWeeklyPlan,
+    plan: 'Expanded imported weekly plan',
+    updatedAt: '2026-03-10T12:00:00.000Z',
+    updatedByPersonId: approverPersonId,
+  } as const;
+
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    weeklyArtifacts: {
+      weeklyPlans: [reseededWeeklyPlan],
+    },
+  });
+
   const stored = await persistence.getWeeklyPlan(workspaceId, approvedWeeklyPlan.id);
   assert.ok(stored);
+  assert.equal(stored.plan, 'Expanded imported weekly plan');
   assert.equal(stored.approval.state, 'changed_since_approved');
   assert.equal(stored.approval.currentVersion, 2);
-  assert.equal(stored.approval.lastApproved?.approvedVersion, 1);
+  assert.deepEqual(stored.approval.lastApproved, approvedWeeklyPlan.approval.lastApproved);
 
   const listedPlans = await persistence.listWeeklyPlans(workspaceId, { sprintId, personId });
   assert.deepEqual(listedPlans.map((plan) => plan.id), [approvedWeeklyPlan.id]);
