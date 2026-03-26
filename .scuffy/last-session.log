@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 49160810-e18a-41dd-99f5-a0363bbb23e6
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 16 lesson(s)]
+
+Escalated (blocked): Unable to start work because claimBead failed with a non-retryable database error: 'cursor must be on a leaf to delete' while claiming ship-rebuild-2ux. No assignment could be obtained.
+[tokens: 16888in/78out, cache: 5376r/0w, tools: 2, time: 5205ms]
