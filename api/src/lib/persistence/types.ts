@@ -131,10 +131,24 @@ export interface SeedWeeklyArtifactsInput {
   standups?: readonly Standup[];
 }
 
+export interface PersistenceHealthStatus {
+  readonly ok: boolean;
+  readonly adapter: {
+    readonly kind: string;
+    readonly description: string;
+  };
+}
+
+export interface PersistenceSeedModules {
+  readonly core: SeedPlanningCoreInput;
+  readonly weeklyArtifacts: SeedWeeklyArtifactsInput;
+}
+
 export interface PersistenceAdapter {
   readonly kind: string;
   readonly description: string;
   isHealthy(): Promise<boolean>;
+  getHealthStatus(): Promise<PersistenceHealthStatus>;
   findUserByEmail(email: string): Promise<UserAccount | null>;
   findUserById(userId: EntityId): Promise<UserAccount | null>;
   getPasswordHash(userId: EntityId): Promise<string | null>;
@@ -197,6 +211,7 @@ export interface CreatePersonInput {
 
 export interface SeedPlanningSnapshotInput {
   workspaceId: EntityId;
+  modules?: Partial<PersistenceSeedModules>;
   core?: SeedPlanningCoreInput;
   weeklyArtifacts?: SeedWeeklyArtifactsInput;
 }

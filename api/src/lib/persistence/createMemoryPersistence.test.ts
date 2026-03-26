@@ -181,6 +181,25 @@ const seedPlanningContext = async () => {
   return persistence;
 };
 
+test('memory persistence exposes stable health metadata', async () => {
+  const persistence = createMemoryPersistence();
+
+  assert.equal(persistence.kind, 'memory');
+  assert.match(persistence.description, /in-memory/i);
+  assert.equal(await persistence.isHealthy(), true);
+  await assert.doesNotReject(() => persistence.getHealthStatus());
+
+  const health = await persistence.getHealthStatus();
+
+  assert.deepEqual(health, {
+    ok: true,
+    adapter: {
+      kind: 'memory',
+      description: persistence.description,
+    },
+  });
+});
+
 test('weekly plan approval moves to changed_since_approved after recreation and reseeding', async () => {
   const persistence = await seedPlanningContext();
 
@@ -350,6 +369,47 @@ test('weekly artifact lists filter by sprint and person while enforcing uniquene
   assert.equal(listedPlans[0]?.id, plan.id);
   assert.equal(listedRetros.length, 1);
   assert.equal(listedReviews.length, 1);
+});
+
+test('seed planning snapshot accepts modular seed surfaces', async () => {
+  const persistence = createMemoryPersistence();
+  const seededProgram = createProgram();
+  const seededSprint = createSprint();
+  const seededPerson = createPerson(personId, 'person@example.com', 'Person One');
+  const seededStandup = createStandup('standup-seeded', sprintId, '2026-03-11T00:00:00.000Z');
+
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    modules: {
+      core: {
+        people: [seededPerson],
+        programs: [seededProgram],
+        sprints: [seededSprint],
+      },
+      weeklyArtifacts: {
+        standups: [seededStandup],
+      },
+    },
+  });
+
+  const listedPeople = await persistence.listPeople(workspaceId, {
+    query: null,
+    managerPersonId: null,
+    includeDirectoryHidden: true,
+    includeDeleted: false,
+    limit: 50,
+    cursor: null,
+  });
+  const listedSprints = await persistence.listSprints(workspaceId, {
+    programId: null,
+    status: null,
+    includeDeleted: false,
+  });
+  const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
+
+  assert.deepEqual(listedPeople.people.map((person) => person.id), [seededPerson.id]);
+  assert.deepEqual(listedSprints.map((sprint) => sprint.id), [seededSprint.id]);
+  assert.deepEqual(listedStandups.map((standup) => standup.id), [seededStandup.id]);
 });
 
 test('issue persistence enforces workflow transitions, filters, and cancellation reasons', async () => {
