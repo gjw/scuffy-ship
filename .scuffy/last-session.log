@@ -5,3 +5,4 @@ Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 
 BUDGET_EXCEEDED tools=0 tokens=0/0. Agent self-reported: Reviewed ship-rebuild-srh, inspected current weekly-artifact partial work on disk, and split the oversized feature into three smaller beads: ship-rebuild-2ai for persistence and approval invariants, ship-rebuild-14f for weekly artifact routes/detail responses, and ship-rebuild-2d8 for workflow integration coverage plus downstream contract follow-ups. Closed the original bead as superseded by these splits.
 [tokens: 161605in/1650out, cache: 40832r/0w, tools: 28, time: 36188ms]
+[committed WIP: WIP: session ended with exit 2]
