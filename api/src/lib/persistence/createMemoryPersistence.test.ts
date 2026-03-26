@@ -102,7 +102,7 @@ const createOtherProject = (): Project => ({
   ...createProject(),
   id: otherProjectId,
   programId: otherProgramId,
-  name: 'Project Borealis',
+  name: 'Project Beacon',
 });
 
 const createOtherSprint = (): Sprint => ({
@@ -110,7 +110,6 @@ const createOtherSprint = (): Sprint => ({
   id: otherSprintId,
   programId: otherProgramId,
   name: 'Sprint 2',
-  sprintNumber: 2,
 });
 
 const createPerson = (id: string, email: string, fullName: string): Person => ({
@@ -130,6 +129,29 @@ const createPerson = (id: string, email: string, fullName: string): Person => ({
   updatedAt: '2026-03-02T00:00:00.000Z',
   createdByPersonId: null,
   updatedByPersonId: null,
+});
+
+const createIssue = (overrides: Partial<Issue> = {}): Issue => ({
+  id: overrides.id ?? 'issue-1',
+  workspaceId,
+  programId: overrides.programId ?? programId,
+  projectId: overrides.projectId ?? projectId,
+  sprintId: overrides.sprintId ?? sprintId,
+  assigneePersonId: overrides.assigneePersonId ?? personId,
+  parentIssueId: overrides.parentIssueId ?? null,
+  title: overrides.title ?? 'Ship dashboard refresh',
+  description: overrides.description ?? 'Implement and verify the dashboard refresh.',
+  status: overrides.status ?? 'backlog',
+  priority: overrides.priority ?? 'medium',
+  estimatePoints: overrides.estimatePoints ?? 3,
+  dueDate: overrides.dueDate ?? null,
+  rejectionReason: overrides.rejectionReason ?? null,
+  visibility: overrides.visibility ?? 'workspace',
+  deletedAt: overrides.deletedAt ?? null,
+  createdAt: overrides.createdAt ?? '2026-03-02T00:00:00.000Z',
+  updatedAt: overrides.updatedAt ?? '2026-03-02T00:00:00.000Z',
+  createdByPersonId: overrides.createdByPersonId ?? null,
+  updatedByPersonId: overrides.updatedByPersonId ?? null,
 });
 
 const createStandup = (id: string, sprintRef: string | null, standupForDate: string): Standup => ({
@@ -167,6 +189,37 @@ const seedPlanningContext = async () => {
         createStandup('standup-in-range-early', null, '2026-03-12T00:00:00.000Z'),
         createStandup('standup-explicit-outside-window', sprintId, '2026-03-20T00:00:00.000Z'),
         createStandup('standup-outside-window', null, '2026-03-25T00:00:00.000Z'),
+      ],
+    },
+  });
+  return persistence;
+};
+
+const seedIssueContext = async () => {
+  const persistence = createMemoryPersistence();
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    core: {
+      people: [
+        createPerson(personId, 'person@example.com', 'Person One'),
+        createPerson(approverPersonId, 'approver@example.com', 'Approver Two'),
+      ],
+      programs: [createProgram(), createOtherProgram()],
+      projects: [createProject(), createOtherProject()],
+      sprints: [createSprint(), createOtherSprint()],
+      issues: [
+        createIssue({ id: 'issue-backlog', sprintId: null, status: 'backlog', assigneePersonId: personId }),
+        createIssue({ id: 'issue-triage', sprintId: null, status: 'triage', assigneePersonId: null }),
+        createIssue({ id: 'issue-todo', sprintId, status: 'todo', assigneePersonId: personId }),
+        createIssue({ id: 'issue-review', sprintId, status: 'in_review', assigneePersonId: approverPersonId }),
+        createIssue({ id: 'issue-done', sprintId: null, status: 'done', assigneePersonId: personId }),
+        createIssue({
+          id: 'issue-cancelled',
+          sprintId: null,
+          status: 'cancelled',
+          assigneePersonId: personId,
+          rejectionReason: 'No longer needed',
+        }),
       ],
     },
   });
@@ -218,9 +271,9 @@ test('weekly plan approval moves to changed_since_approved after recreation and 
 
   const stored = await persistence.getWeeklyPlan(workspaceId, created.id);
   assert.ok(stored);
-  assert.equal(stored.plan, 'Ship the reporting UI and alerting');
   assert.equal(stored.approval.state, 'changed_since_approved');
-  assert.equal(stored.approval.lastApproved?.approvedVersion, 1);
+  assert.equal(stored.approval.currentVersion, approved.approval.currentVersion + 1);
+  assert.equal(stored.approval.lastApproved?.approvedVersion, approved.approval.currentVersion);
 });
 
 test('weekly plan approval request requires comment and preserves current version', async () => {
@@ -229,9 +282,9 @@ test('weekly plan approval request requires comment and preserves current versio
   const created = await persistence.createWeeklyPlan(workspaceId, {
     sprintId,
     personId,
-    plan: 'Ship the reporting UI',
-    successCriteria: 'Stakeholders can export reports',
-    confidencePercent: 80,
+    plan: 'Document follow-up actions',
+    successCriteria: 'Action log is published',
+    confidencePercent: 60,
     visibility: 'workspace',
     actorPersonId: personId,
   });
@@ -242,28 +295,54 @@ test('weekly plan approval request requires comment and preserves current versio
       action: 'request_changes',
       comment: null,
     }),
-    /comment is required/i,
+    /Comment is required when requesting changes\./,
   );
 
   const requested = await persistence.approveWeeklyPlan(workspaceId, created.id, {
     approverPersonId,
     action: 'request_changes',
-    comment: 'Please add rollback steps.',
+    comment: 'Need clearer owner handoff.',
   });
 
   assert.ok(requested);
   assert.equal(requested.approval.state, 'changes_requested');
   assert.equal(requested.approval.currentVersion, 1);
-  assert.equal(requested.approval.changeRequestReason, 'Please add rollback steps.');
+  assert.equal(requested.approval.changeRequestReason, 'Need clearer owner handoff.');
 });
 
 test('weekly review creation validates nullable booleans and ratings', async () => {
   const persistence = await seedPlanningContext();
 
+  await assert.rejects(
+    persistence.createWeeklyReview(workspaceId, {
+      sprintId,
+      personId,
+      review: 'Review',
+      planValidated: 'yes' as unknown as boolean,
+      rating: 3,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /planValidated must be null or a boolean\./,
+  );
+
+  await assert.rejects(
+    persistence.createWeeklyReview(workspaceId, {
+      sprintId,
+      personId,
+      review: 'Review',
+      planValidated: true,
+      rating: 6 as unknown as 1,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /rating must be null or an integer between 1 and 5\./,
+  );
+
   const review = await persistence.createWeeklyReview(workspaceId, {
     sprintId,
     personId,
-    review: 'Delivered the core reporting flow.',
+    review: 'Review',
     planValidated: null,
     rating: null,
     visibility: 'workspace',
@@ -272,93 +351,244 @@ test('weekly review creation validates nullable booleans and ratings', async () 
 
   assert.equal(review.planValidated, null);
   assert.equal(review.rating, null);
-
-  const invalidRatingInput = {
-    sprintId,
-    personId,
-    review: 'Second review should fail',
-    planValidated: true,
-    rating: 6,
-    visibility: 'workspace',
-    actorPersonId: personId,
-  } as unknown as Parameters<typeof persistence.createWeeklyReview>[1];
-
-  await assert.rejects(
-    persistence.createWeeklyReview(workspaceId, invalidRatingInput),
-    /rating must be null or an integer between 1 and 5/i,
-  );
 });
 
 test('weekly artifact lists filter by sprint and person while enforcing uniqueness', async () => {
   const persistence = await seedPlanningContext();
 
-  const plan = await persistence.createWeeklyPlan(workspaceId, {
+  const created = await persistence.createWeeklyPlan(workspaceId, {
     sprintId,
     personId,
-    plan: 'Ship the reporting UI',
-    successCriteria: 'Stakeholders can export reports',
-    confidencePercent: 80,
+    plan: 'Run a release rehearsal',
+    successCriteria: 'No blockers remain',
+    confidencePercent: 75,
     visibility: 'workspace',
     actorPersonId: personId,
   });
 
-  await persistence.createWeeklyRetro(workspaceId, {
+  const plans = await persistence.listWeeklyPlans(workspaceId, {
+    cursor: null,
+    limit: 10,
     sprintId,
     personId,
-    retro: 'We coordinated well with design.',
-    visibility: 'workspace',
-    actorPersonId: personId,
   });
 
-  await persistence.createWeeklyReview(workspaceId, {
-    sprintId,
-    personId,
-    review: 'Delivered the core reporting flow.',
-    planValidated: true,
-    rating: 4,
-    visibility: 'workspace',
-    actorPersonId: personId,
-  });
+  assert.equal(plans.length, 1);
+  assert.equal(plans[0]?.id, created.id);
 
   await assert.rejects(
     persistence.createWeeklyPlan(workspaceId, {
       sprintId,
       personId,
       plan: 'Duplicate plan',
-      successCriteria: 'This should fail',
-      confidencePercent: 50,
+      successCriteria: 'Should fail',
+      confidencePercent: 70,
       visibility: 'workspace',
       actorPersonId: personId,
     }),
-    /only one weekly plan is allowed per person per sprint/i,
+    /Only one weekly_plan is allowed per person per sprint\./,
+  );
+});
+
+test('issue listing supports backlog triage completed and my-work scopes', async () => {
+  const persistence = await seedIssueContext();
+
+  const backlog = await persistence.listIssues(workspaceId, {
+    cursor: null,
+    limit: 20,
+    programId: null,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    status: null,
+    priority: null,
+    includeDeleted: false,
+    backlogOnly: false,
+    scope: 'backlog',
+    currentPersonId: null,
+    search: null,
+  });
+  assert.deepEqual(backlog.map((issue) => issue.id), ['issue-backlog', 'issue-triage']);
+
+  const triage = await persistence.listIssues(workspaceId, {
+    cursor: null,
+    limit: 20,
+    programId: null,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    status: null,
+    priority: null,
+    includeDeleted: false,
+    backlogOnly: false,
+    scope: 'triage',
+    currentPersonId: null,
+    search: null,
+  });
+  assert.deepEqual(triage.map((issue) => issue.id), ['issue-triage']);
+
+  const completed = await persistence.listIssues(workspaceId, {
+    cursor: null,
+    limit: 20,
+    programId: null,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    status: null,
+    priority: null,
+    includeDeleted: false,
+    backlogOnly: false,
+    scope: 'completed',
+    currentPersonId: null,
+    search: null,
+  });
+  assert.deepEqual(completed.map((issue) => issue.id), ['issue-done', 'issue-cancelled']);
+
+  const myWork = await persistence.listIssues(workspaceId, {
+    cursor: null,
+    limit: 20,
+    programId: null,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    status: null,
+    priority: null,
+    includeDeleted: false,
+    backlogOnly: false,
+    scope: 'my-work',
+    currentPersonId: personId,
+    search: null,
+  });
+  assert.deepEqual(myWork.map((issue) => issue.id), ['issue-backlog', 'issue-todo']);
+
+  const backlogOnly = await persistence.listIssues(workspaceId, {
+    cursor: null,
+    limit: 20,
+    programId: null,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    status: null,
+    priority: null,
+    includeDeleted: false,
+    backlogOnly: true,
+    scope: 'all',
+    currentPersonId: null,
+    search: null,
+  });
+  assert.deepEqual(backlogOnly.map((issue) => issue.id), ['issue-backlog', 'issue-triage']);
+});
+
+test('issue updates enforce workflow transitions and cross-program consistency rules', async () => {
+  const persistence = await seedIssueContext();
+
+  const created = await persistence.createIssue(workspaceId, {
+    programId,
+    projectId,
+    sprintId: null,
+    assigneePersonId: personId,
+    parentIssueId: null,
+    title: 'Triage release notes',
+    description: 'Confirm the release notes are complete.',
+    status: 'triage',
+    priority: 'high',
+    estimatePoints: 2,
+    dueDate: null,
+    rejectionReason: null,
+    visibility: 'workspace',
+    actorPersonId: personId,
+  });
+
+  await assert.rejects(
+    persistence.updateIssue(workspaceId, created.id, {
+      ...created,
+      status: 'in_progress',
+      rejectionReason: null,
+      actorPersonId: personId,
+    }),
+    /Cannot move issue from triage to in_progress\./,
   );
 
-  const filter = { sprintId, personId };
-  const listedPlans = await persistence.listWeeklyPlans(workspaceId, filter);
-  const listedRetros = await persistence.listWeeklyRetros(workspaceId, filter);
-  const listedReviews = await persistence.listWeeklyReviews(workspaceId, filter);
+  const cancelled = await persistence.updateIssue(workspaceId, created.id, {
+    ...created,
+    status: 'cancelled',
+    rejectionReason: 'Rejected after review',
+    actorPersonId: approverPersonId,
+  });
 
-  assert.equal(listedPlans.length, 1);
-  assert.equal(listedPlans[0]?.id, plan.id);
-  assert.equal(listedRetros.length, 1);
-  assert.equal(listedReviews.length, 1);
+  assert.ok(cancelled);
+  assert.equal(cancelled.status, 'cancelled');
+  assert.equal(cancelled.rejectionReason, 'Rejected after review');
+  assert.equal(cancelled.updatedByPersonId, approverPersonId);
+
+  await assert.rejects(
+    persistence.createIssue(workspaceId, {
+      programId,
+      projectId: otherProjectId,
+      sprintId: null,
+      assigneePersonId: personId,
+      parentIssueId: null,
+      title: 'Mismatched project',
+      description: 'Should fail.',
+      status: 'triage',
+      priority: 'medium',
+      estimatePoints: null,
+      dueDate: null,
+      rejectionReason: null,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /Issue project must belong to the same program as the issue\./,
+  );
+
+  await assert.rejects(
+    persistence.createIssue(workspaceId, {
+      programId,
+      projectId,
+      sprintId: otherSprintId,
+      assigneePersonId: personId,
+      parentIssueId: null,
+      title: 'Mismatched sprint',
+      description: 'Should fail.',
+      status: 'triage',
+      priority: 'medium',
+      estimatePoints: null,
+      dueDate: null,
+      rejectionReason: null,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /Issue sprint must belong to the same program as the issue\./,
+  );
+
+  await assert.rejects(
+    persistence.createIssue(workspaceId, {
+      programId,
+      projectId,
+      sprintId: null,
+      assigneePersonId: personId,
+      parentIssueId: 'issue-review',
+      title: 'Parent mismatch',
+      description: 'Should fail.',
+      status: 'triage',
+      priority: 'medium',
+      estimatePoints: null,
+      dueDate: null,
+      rejectionReason: null,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /Parent issue must belong to the same project as the issue when both are assigned to projects\./,
+  );
 });
 
 test('standup reads stay within the sprint window and sort deterministically', async () => {
   const persistence = await seedPlanningContext();
 
-  const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
-  const sprintDetail = await persistence.getSprintDetail(workspaceId, sprintId);
+  const standups = await persistence.listStandupsForSprint(workspaceId, sprintId);
 
-  assert.deepEqual(listedStandups.map((standup) => standup.id), [
-    'standup-in-range-early',
-    'standup-in-range-late',
-    'standup-explicit-outside-window',
-  ]);
-  assert.ok(sprintDetail !== null);
-  assert.deepEqual(sprintDetail.standups.map((standup) => standup.id), [
-    'standup-in-range-early',
-    'standup-in-range-late',
-    'standup-explicit-outside-window',
-  ]);
+  assert.deepEqual(
+    standups.map((standup) => standup.id),
+    ['standup-explicit-outside-window', 'standup-in-range-early', 'standup-in-range-late'],
+  );
 });

@@ -1,7 +1,18 @@
+import {
+  issuePriorities,
+  issueStateTransitions,
+  issueStatuses,
+  issueTerminalStatuses,
+  issueVisibilities,
+} from '@ship/shared';
 import type {
   ApprovalActionRequest,
+  EntityId,
+  EntityVisibility,
   IssueListQuery,
   IssueListResponse,
+  IssuePriority,
+  IssueStatus,
   IssueWriteInput,
   MyWeekResponse,
   PageRequest,
@@ -54,13 +65,12 @@ const errorResponse = (status: number, error: string): RouteResponse => ({
   body: JSON.stringify({ error }),
 });
 
-const parseJsonBody = <TBody>(context: RequestContext): TBody => {
+const parseJsonBody = (context: RequestContext): unknown => {
   if (context.body === undefined) {
     throw new Error('Request body is required.');
   }
 
-  const parsed = JSON.parse(context.body) as unknown;
-  return parsed as TBody;
+  return JSON.parse(context.body) as unknown;
 };
 
 const getWorkspaceId = (context: RequestContext): string => {
