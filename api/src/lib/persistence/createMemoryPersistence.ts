@@ -3,6 +3,7 @@ import type {
   EntityId,
   Issue,
   IssueListQuery,
+  IssueStatus,
   MyWeekResponse,
   MyWeekSprintSummary,
   Person,
@@ -23,16 +24,20 @@ import type {
   Workspace,
   WorkspaceMembership,
   WorkspaceMembershipRole,
+  issueStateTransitions,
+  issueTerminalStatuses,
 } from '@ship/shared';
 
 import type {
   ApprovalActionInput,
+  CreateIssueInput,
   CreatePersonInput,
   CreateUserInput,
   CreateWorkspaceInput,
   PersistenceAdapter,
   SeedPlanningSnapshotInput,
   SessionRecord,
+  UpdateIssueInput,
   WeeklyArtifactFilter,
   WeeklyPlanCreateInput,
   WeeklyRetroCreateInput,
@@ -77,6 +82,27 @@ const compareByDateThenNumber = (left: Sprint, right: Sprint): number => {
   }
 
   return left.sprintNumber - right.sprintNumber;
+};
+
+const allowedIssueTransitions = new Map<IssueStatus, Set<IssueStatus>>();
+for (const transition of issueStateTransitions) {
+  const existing = allowedIssueTransitions.get(transition.from);
+  if (existing === undefined) {
+    allowedIssueTransitions.set(transition.from, new Set([transition.to]));
+  } else {
+    existing.add(transition.to);
+  }
+}
+
+const assertIssueStatusTransition = (current: IssueStatus, next: IssueStatus): void => {
+  if (current === next) {
+    return;
+  }
+
+  const allowedNextStatuses = allowedIssueTransitions.get(current);
+  if (allowedNextStatuses?.has(next) !== true) {
+    throw new Error(`Cannot move issue from ${current} to ${next}.`);
+  }
 };
 
 const isStandupInSprintWindow = (standup: Standup, sprint: Sprint): boolean => {
@@ -235,6 +261,77 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     }
 
     return sprint;
+  };
+
+  const getIssueOrThrow = (workspaceId: EntityId, issueId: EntityId): Issue => {
+    const issue = issuesById.get(issueId);
+    if (issue === undefined || issue.workspaceId !== workspaceId || issue.deletedAt !== null) {
+      throw new Error('Issue not found for workspace.');
+    }
+
+    return issue;
+  };
+
+  const assertIssueRelationships = (
+    workspaceId: EntityId,
+    input: Pick<CreateIssueInput, 'programId' | 'projectId' | 'sprintId' | 'assigneePersonId' | 'parentIssueId'>,
+  ): void => {
+    assertProgramExists(workspaceId, input.programId);
+
+    if (input.projectId !== null) {
+      throw new Error('Projects are not yet supported for issue persistence.');
+    }
+
+    if (input.sprintId !== null) {
+      const sprint = getSprintOrThrow(workspaceId, input.sprintId);
+      if (sprint.programId !== input.programId) {
+        throw new Error('Issue sprint must belong to the same program as the issue.');
+      }
+    }
+
+    if (input.assigneePersonId !== null) {
+      assertPersonExists(workspaceId, input.assigneePersonId);
+    }
+
+    if (input.parentIssueId !== null) {
+      const parentIssue = getIssueOrThrow(workspaceId, input.parentIssueId);
+      if (parentIssue.programId !== input.programId) {
+        throw new Error('Parent issue must belong to the same program as the issue.');
+      }
+    }
+  };
+
+  const assertIssueFields = (
+    currentStatus: IssueStatus | null,
+    input: Pick<CreateIssueInput, 'title' | 'description' | 'status' | 'estimatePoints' | 'dueDate' | 'rejectionReason'>,
+  ): void => {
+    if (input.title.trim().length === 0) {
+      throw new Error('Issue title is required.');
+    }
+
+    if (input.description.trim().length === 0) {
+      throw new Error('Issue description is required.');
+    }
+
+    if (input.estimatePoints !== null && (!Number.isInteger(input.estimatePoints) || input.estimatePoints < 0)) {
+      throw new Error('estimatePoints must be null or a non-negative integer.');
+    }
+
+    if (input.dueDate !== null && Number.isNaN(Date.parse(input.dueDate))) {
+      throw new Error('dueDate must be null or a valid ISO timestamp.');
+    }
+
+    const rejectionReason = input.rejectionReason?.trim() ?? '';
+    if (input.status === 'cancelled' && rejectionReason.length === 0) {
+      throw new Error('A rejectionReason is required when cancelling an issue.');
+    }
+    if (input.status !== 'cancelled' && rejectionReason.length > 0) {
+      throw new Error('rejectionReason is only allowed for cancelled issues.');
+    }
+
+    if (currentStatus !== null) {
+      assertIssueStatusTransition(currentStatus, input.status);
+    }
   };
 
   const assertWeeklyArtifactRelationships = (workspaceId: EntityId, sprintId: EntityId, personId: EntityId): void => {
