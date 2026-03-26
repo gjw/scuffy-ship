@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 503f77f3-1587-4fef-a66e-1fc012d1e8af
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Completed requested bead split for oversized ship-1hh. Created ship-1x1 for persistence seed contract/types work and ship-1n0 for memory adapter plus focused tests, then closed ship-1hh. Partial work on disk appears limited to existing source edits already reflected in the current files; no new code changes were made in this session.
+[tokens: 156736in/1354out, cache: 37120r/0w, tools: 26, time: 29333ms]
