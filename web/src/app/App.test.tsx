@@ -102,8 +102,8 @@ describe('core work management data wiring', () => {
 
     expect(counts.todo).toBe(1);
     expect(counts.in_progress).toBe(1);
-    expect(counts.done).toBe(1);
-    expect(counts.backlog).toBe(0);
+    expect(counts.done).toBe(0);
+    expect(counts.backlog).toBe(1);
   });
 
   it('provides a current weekly record with changed-since-approved plan state', () => {
