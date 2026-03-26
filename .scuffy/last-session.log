@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 6eb2fcfa-a37f-4702-b717-553fdcda71b5
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Completed requested replan for oversized bead ship-1zu. Inspected bead description and partial on-disk state (no substantive code changes were left behind beyond session logs). Split the original into: ship-2pj (API app test contract drift), ship-2id (memory persistence type/seeding compatibility), and ship-137 (follow-up lint cleanup depending on the first two). Closed ship-1zu.
+[tokens: 249248in/1698out, cache: 48256r/0w, tools: 29, time: 48000ms]
