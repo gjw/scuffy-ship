@@ -43,14 +43,11 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       return usersById.get(userId)?.passwordHash ?? null;
     },
     async createUser(input: CreateUserInput) {
-      const timestamp = now();
       const user: UserAccount = {
         id: createId('user'),
         email: input.email.toLowerCase(),
         displayName: input.displayName,
         lastActiveAt: null,
-        createdAt: timestamp,
-        updatedAt: timestamp,
         createdByPersonId: null,
         updatedByPersonId: null,
       };
