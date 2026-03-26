@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session f7e24ea5-e876-4db7-8141-9b75882c99fd
+Scuffy headless — session b87707ee-382f-4c6f-915d-f902dbc1487d
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
-
-Escalated (need_replan): Oversized bead ship-rebuild-quf was reviewed, partial work assessed (seeded collaboration data/tests exist on disk but no route-level UI implementation landed), and the bead was split into three smaller replacements: ship-1ab for threaded comments UI, ship-1pa for recent activity feed, and ship-tdh for notifications UI. Original bead has been closed.
-[tokens: 249750in/1727out, cache: 55680r/0w, tools: 32, time: 44411ms]
+[CASS: injected 3 of 16 lesson(s)]

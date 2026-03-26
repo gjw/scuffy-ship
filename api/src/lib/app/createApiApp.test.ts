@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import type {
   Issue,
+  IssueDetailResponse,
   Person,
   Program,
   Sprint,
@@ -389,38 +390,70 @@ test('createApiApp exposes the registered route list', async () => {
   const app = createApiApp(await createDependencies(true));
 
   assert.deepEqual(app.routeRegistry, [
-    { module: 'health', method: 'GET', path: '/health' },
-    { module: 'issues', method: 'GET', path: '/issues' },
-    { module: 'issues', method: 'POST', path: '/issues' },
-    { module: 'issues', method: 'GET', path: '/issues/:issueId' },
-    { module: 'issues', method: 'PUT', path: '/issues/:issueId' },
-    { module: 'programs', method: 'GET', path: '/programs' },
-    { module: 'sprints', method: 'GET', path: '/sprints' },
-    { module: 'sprints', method: 'POST', path: '/sprints' },
-    { module: 'sprints', method: 'GET', path: '/sprints/:sprintId' },
-    { module: 'sprints', method: 'PUT', path: '/sprints/:sprintId' },
-    { module: 'sprints', method: 'POST', path: '/sprints/:sprintId/status' },
-    { module: 'sprints', method: 'GET', path: '/sprints/:sprintId/issues' },
-    { module: 'sprints', method: 'GET', path: '/sprints/:sprintId/standups' },
-    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-plans' },
-    { module: 'weekly-artifacts', method: 'POST', path: '/weekly-plans' },
-    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-plans/:weeklyPlanId' },
-    { module: 'weekly-artifacts', method: 'POST', path: '/weekly-plans/:weeklyPlanId/approval' },
-    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-retros' },
-    { module: 'weekly-artifacts', method: 'POST', path: '/weekly-retros' },
-    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-retros/:weeklyRetroId' },
-    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-reviews' },
-    { module: 'weekly-artifacts', method: 'POST', path: '/weekly-reviews' },
-    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-reviews/:weeklyReviewId' },
-    { module: 'weekly-artifacts', method: 'GET', path: '/sprints/:sprintId/standups/:standupId' },
-    { module: 'people', method: 'GET', path: '/team' },
-    { module: 'people', method: 'GET', path: '/people/:personId' },
-    { module: 'people', method: 'GET', path: '/people/:personId/issues' },
-    { module: 'my-week', method: 'GET', path: '/my-week' },
-    { module: 'notifications', method: 'GET', path: '/notifications' },
+    { module: 'health', method: 'GET', path: '/health', normalizedPath: '/health' },
+    { module: 'issues', method: 'GET', path: '/issues', normalizedPath: '/issues' },
+    { module: 'issues', method: 'POST', path: '/issues', normalizedPath: '/issues' },
+    { module: 'issues', method: 'GET', path: '/issues/:issueId', normalizedPath: '/issues/:issueId' },
+    { module: 'issues', method: 'PUT', path: '/issues/:issueId', normalizedPath: '/issues/:issueId' },
+    { module: 'programs', method: 'GET', path: '/programs', normalizedPath: '/programs' },
+    { module: 'sprints', method: 'GET', path: '/sprints', normalizedPath: '/sprints' },
+    { module: 'sprints', method: 'POST', path: '/sprints', normalizedPath: '/sprints' },
+    { module: 'sprints', method: 'GET', path: '/sprints/:sprintId', normalizedPath: '/sprints/:sprintId' },
+    { module: 'sprints', method: 'PUT', path: '/sprints/:sprintId', normalizedPath: '/sprints/:sprintId' },
+    { module: 'sprints', method: 'POST', path: '/sprints/:sprintId/status', normalizedPath: '/sprints/:sprintId/status' },
+    { module: 'sprints', method: 'GET', path: '/sprints/:sprintId/issues', normalizedPath: '/sprints/:sprintId/issues' },
+    { module: 'sprints', method: 'GET', path: '/sprints/:sprintId/standups', normalizedPath: '/sprints/:sprintId/standups' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-plans', normalizedPath: '/weekly-plans' },
+    { module: 'weekly-artifacts', method: 'POST', path: '/weekly-plans', normalizedPath: '/weekly-plans' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-plans/:weeklyPlanId', normalizedPath: '/weekly-plans/:weeklyPlanId' },
+    { module: 'weekly-artifacts', method: 'POST', path: '/weekly-plans/:weeklyPlanId/approval', normalizedPath: '/weekly-plans/:weeklyPlanId/approval' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-retros', normalizedPath: '/weekly-retros' },
+    { module: 'weekly-artifacts', method: 'POST', path: '/weekly-retros', normalizedPath: '/weekly-retros' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-retros/:weeklyRetroId', normalizedPath: '/weekly-retros/:weeklyRetroId' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-reviews', normalizedPath: '/weekly-reviews' },
+    { module: 'weekly-artifacts', method: 'POST', path: '/weekly-reviews', normalizedPath: '/weekly-reviews' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-reviews/:weeklyReviewId', normalizedPath: '/weekly-reviews/:weeklyReviewId' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/sprints/:sprintId/standups/:standupId', normalizedPath: '/sprints/:sprintId/standups/:standupId' },
+    { module: 'people', method: 'GET', path: '/team', normalizedPath: '/team' },
+    { module: 'people', method: 'GET', path: '/people/:personId', normalizedPath: '/people/:personId' },
+    { module: 'people', method: 'GET', path: '/people/:personId/issues', normalizedPath: '/people/:personId/issues' },
+    { module: 'my-week', method: 'GET', path: '/my-week', normalizedPath: '/my-week' },
+    { module: 'notifications', method: 'GET', path: '/notifications', normalizedPath: '/notifications' },
   ]);
   assert.equal(app.modules.length, 7);
   assert.equal(app.routes.length, 29);
+});
+
+test('createApiApp exposes modules and normalizes route matching consistently', async () => {
+  const app = createApiApp(await createDependencies(true));
+
+  assert.deepEqual(
+    app.modules.map((moduleRegistration) => moduleRegistration.name),
+    ['issues', 'programs', 'sprints', 'weekly-artifacts', 'people', 'my-week', 'notifications'],
+  );
+
+  const healthWithTrailingSlashResponse = await app.handleRequest({
+    method: 'get',
+    url: new URL('http://localhost//health/'),
+    requestId: 'req-health-normalized',
+    headers: {},
+  });
+
+  assert.equal(healthWithTrailingSlashResponse.status, 200);
+
+  const issueDetailWithTrailingSlashResponse = await app.handleRequest({
+    method: 'get',
+    url: new URL('http://localhost/issues/issue-1/'),
+    requestId: 'req-issue-detail-normalized',
+    headers: {
+      'x-workspace-id': workspaceId,
+    },
+  });
+
+  assert.equal(issueDetailWithTrailingSlashResponse.status, 200);
+
+  const body = JSON.parse(issueDetailWithTrailingSlashResponse.body ?? '{}') as IssueDetailResponse;
+  assert.equal(body.issue.id, 'issue-1');
 });
 
 test('health route reports dependency presence and ok status when persistence is healthy', async () => {

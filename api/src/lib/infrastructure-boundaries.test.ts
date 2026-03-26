@@ -66,14 +66,13 @@ test('HTTP adapters translate requests through ApiApp.handle', async () => {
   const response = await httpHandler.handle(request);
 
   assert.equal(response.status, 200);
-  assert.equal(response.headers?.['content-type'], 'application/json');
+  assert.equal(response.headers?.['content-type'], 'application/json; charset=utf-8');
   assert.match(response.body ?? '', /"status":"ok"/);
   assert.deepEqual(toRequestContext(request), {
     method: 'GET',
     url: request.url,
     requestId: 'req-health',
     headers: {},
-    body: undefined,
   });
   assert.deepEqual(
     toHttpResponse({

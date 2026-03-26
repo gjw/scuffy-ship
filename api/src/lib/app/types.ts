@@ -34,6 +34,7 @@ export interface ApiRouteRecord {
   readonly module: string;
   readonly method: string;
   readonly path: string;
+  readonly normalizedPath: string;
 }
 
 export interface DependencyStatus {

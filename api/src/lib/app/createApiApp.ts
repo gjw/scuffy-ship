@@ -20,11 +20,20 @@ const notFoundResponse: RouteResponse = {
 };
 
 const normalizePath = (pathname: string): string => {
-  if (pathname.length > 1 && pathname.endsWith('/')) {
-    return pathname.slice(0, -1);
+  const trimmed = pathname.trim();
+
+  if (trimmed.length === 0) {
+    return '/';
   }
 
-  return pathname;
+  const withLeadingSlash = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
+  const collapsedSlashes = withLeadingSlash.replace(/\/+/g, '/');
+
+  if (collapsedSlashes.length > 1 && collapsedSlashes.endsWith('/')) {
+    return collapsedSlashes.slice(0, -1);
+  }
+
+  return collapsedSlashes;
 };
 
 const createDependencyStatus = (dependencies: ApiAppDependencies): ApiApp['dependencyStatus'] => ({
@@ -54,6 +63,7 @@ const createRouteRecord = (module: string, route: ApiRoute): ApiRouteRecord => (
   module,
   method: route.method,
   path: route.path,
+  normalizedPath: normalizePath(route.path),
 });
 
 const collectRoutes = (
@@ -91,16 +101,17 @@ const createRouteRegistry = (
 };
 
 const matchRoute = (routes: readonly ApiRoute[], context: RequestContext): ApiRoute | undefined => {
+  const requestMethod = context.method.toUpperCase();
   const requestPath = normalizePath(context.url.pathname);
   const exactMatch = routes.find(
-    (route) => route.method === context.method && normalizePath(route.path) === requestPath,
+    (route) => route.method.toUpperCase() === requestMethod && normalizePath(route.path) === requestPath,
   );
   if (exactMatch !== undefined) {
     return exactMatch;
   }
 
   return routes.find((route) => {
-    if (route.method !== context.method || !route.path.includes(':')) {
+    if (route.method.toUpperCase() !== requestMethod || !route.path.includes(':')) {
       return false;
     }
 
