@@ -111,7 +111,19 @@ const matchesIssueQuery = (issue: Issue, query: IssueListQuery): boolean => {
   return true;
 };
 
-const applyPage = <TItem>(items: readonly TItem[], limit: number): readonly TItem[] => items.slice(0, limit);
+const applyPage = <TItem>(items: readonly TItem[], cursor: string | null, limit: number): readonly TItem[] => {
+  const safeLimit = Number.isFinite(limit) ? Math.max(0, Math.trunc(limit)) : 0;
+  const offset = cursor === null ? 0 : Number.parseInt(cursor, 10);
+  const safeOffset = Number.isNaN(offset) || offset < 0 ? 0 : offset;
+  return items.slice(safeOffset, safeOffset + safeLimit);
+};
+
+const getNextCursor = (totalCount: number, cursor: string | null, pageSize: number): string | null => {
+  const offset = cursor === null ? 0 : Number.parseInt(cursor, 10);
+  const safeOffset = Number.isNaN(offset) || offset < 0 ? 0 : offset;
+  const nextOffset = safeOffset + pageSize;
+  return nextOffset < totalCount ? String(nextOffset) : null;
+};
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
@@ -329,7 +341,13 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     },
     async listPeople(workspaceId, query: PersonListQuery) {
       const filtered = listWorkspacePeople(workspaceId).filter((person) => {
+        if (!query.includeHidden && !person.isDirectoryVisible) {
+          return false;
+        }
         if (query.managerPersonId !== null && person.reportsToPersonId !== query.managerPersonId) {
+          return false;
+        }
+        if (query.userId !== null && person.userId !== query.userId) {
           return false;
         }
         if (query.search !== null) {
@@ -341,10 +359,11 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         }
         return true;
       });
-      const items = applyPage(filtered, query.limit);
+      const items = applyPage(filtered, query.cursor, query.limit);
       return {
         items: [...items],
-        nextCursor: filtered.length > items.length ? String(items.length) : null,
+        nextCursor: getNextCursor(filtered.length, query.cursor, items.length),
+        totalCount: filtered.length,
       } satisfies TeamDirectoryResponse;
     },
     async getPerson(workspaceId, personId) {
@@ -355,8 +374,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       return person;
     },
     async createPerson(workspaceId, input: CreatePersonInput) {
-      if (input.capacityHoursPerWeek < 0) {
-        throw new Error('capacityHoursPerWeek must be zero or greater.');
+      if (!Number.isFinite(input.capacityHoursPerWeek) || input.capacityHoursPerWeek < 0 || input.capacityHoursPerWeek > 168) {
+        throw new Error('capacityHoursPerWeek must be between 0 and 168.');
       }
       if (input.reportsToPersonId !== null) {
         assertPersonExists(workspaceId, input.reportsToPersonId);
@@ -365,6 +384,11 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         const user = usersById.get(input.userId)?.account;
         if (user === undefined) {
           throw new Error('User not found for person mapping.');
+        }
+
+        const duplicateUser = listWorkspacePeople(workspaceId).find((person) => person.userId === input.userId);
+        if (duplicateUser !== undefined) {
+          throw new Error('User already mapped to a person in this workspace.');
         }
       }
 
@@ -380,9 +404,10 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         workspaceId,
         userId: input.userId,
         email: normalizedEmail,
-        fullName: input.fullName,
+        fullName: input.fullName.trim(),
         title: input.title,
         roleLabel: input.roleLabel,
+        isDirectoryVisible: input.isDirectoryVisible ?? true,
         capacityHoursPerWeek: input.capacityHoursPerWeek,
         reportsToPersonId: input.reportsToPersonId,
         visibility: 'workspace',
@@ -412,7 +437,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         return true;
       });
 
-      return applyPage(sprints, query.limit);
+      return applyPage(sprints, query.cursor, query.limit);
     },
     async getSprint(workspaceId, sprintId) {
       const sprint = sprintsById.get(sprintId);
@@ -521,7 +546,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       const items = Array.from(issuesById.values()).filter(
         (issue) => issue.workspaceId === workspaceId && matchesIssueQuery(issue, query),
       );
-      return applyPage(items, query.limit);
+      return applyPage(items, query.cursor, query.limit);
     },
     async listIssuesForSprint(workspaceId, sprintId) {
       return Array.from(issuesById.values()).filter(

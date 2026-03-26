@@ -81,6 +81,7 @@ export interface CreatePersonInput {
   fullName: string;
   title: string | null;
   roleLabel: string | null;
+  isDirectoryVisible?: boolean;
   capacityHoursPerWeek: number;
   reportsToPersonId: EntityId | null;
   createdByPersonId: EntityId | null;

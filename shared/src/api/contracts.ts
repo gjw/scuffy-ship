@@ -40,6 +40,8 @@ export interface WorkspaceSummaryResponse {
 export interface PersonListQuery extends PageRequest {
   search: string | null;
   managerPersonId: EntityId | null;
+  includeHidden: boolean;
+  userId: EntityId | null;
 }
 
 export interface ProgramListQuery extends PageRequest {
@@ -200,7 +202,9 @@ export interface MyWeekResponse {
   planning: MyWeekSprintSummary[];
 }
 
-export interface TeamDirectoryResponse extends PageResponse<Person> {}
+export interface TeamDirectoryResponse extends PageResponse<Person> {
+  totalCount: number;
+}
 export interface ProgramListResponse extends PageResponse<Program> {}
 export interface ProjectListResponse extends PageResponse<Project> {}
 export interface IssueListResponse extends PageResponse<Issue> {}

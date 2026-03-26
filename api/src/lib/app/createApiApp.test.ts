@@ -128,6 +128,7 @@ const createPersonRecord = (
   fullName,
   title: null,
   roleLabel: null,
+  isDirectoryVisible: true,
   capacityHoursPerWeek: 40,
   reportsToPersonId: null,
   visibility: 'workspace',
@@ -428,18 +429,23 @@ test('people persistence remains workspace-scoped and keeps person records disti
     limit: 10,
     search: null,
     managerPersonId: null,
+    includeHidden: false,
+    userId: null,
   });
   assert.deepEqual(
     allPeople.items.map((person) => person.id),
     [personId, 'person-2', 'person-3'],
   );
   assert.equal(allPeople.nextCursor, null);
+  assert.equal(allPeople.totalCount, 3);
 
   const managedPeople = await persistence.listPeople(workspaceId, {
     cursor: null,
     limit: 10,
     search: null,
     managerPersonId: personId,
+    includeHidden: false,
+    userId: null,
   });
   assert.deepEqual(managedPeople.items.map((person) => person.id), ['person-2']);
 
@@ -448,6 +454,8 @@ test('people persistence remains workspace-scoped and keeps person records disti
     limit: 10,
     search: 'engineer',
     managerPersonId: null,
+    includeHidden: false,
+    userId: null,
   });
   assert.deepEqual(searchedPeople.items.map((person) => person.id), ['person-2']);
 
@@ -456,9 +464,54 @@ test('people persistence remains workspace-scoped and keeps person records disti
     limit: 2,
     search: null,
     managerPersonId: null,
+    includeHidden: false,
+    userId: null,
   });
   assert.deepEqual(pagedPeople.items.map((person) => person.id), [personId, 'person-2']);
   assert.equal(pagedPeople.nextCursor, '2');
+
+  const hiddenPerson = await persistence.createPerson(workspaceId, {
+    userId: null,
+    email: 'hidden.person@example.com',
+    fullName: 'Hidden Person',
+    title: null,
+    roleLabel: null,
+    isDirectoryVisible: false,
+    capacityHoursPerWeek: 20,
+    reportsToPersonId: null,
+    createdByPersonId: personId,
+  });
+
+  const visiblePeopleAfterHiddenCreate = await persistence.listPeople(workspaceId, {
+    cursor: null,
+    limit: 10,
+    search: null,
+    managerPersonId: null,
+    includeHidden: false,
+    userId: null,
+  });
+  assert.equal(visiblePeopleAfterHiddenCreate.totalCount, 3);
+
+  const allDirectoryPeople = await persistence.listPeople(workspaceId, {
+    cursor: null,
+    limit: 10,
+    search: null,
+    managerPersonId: null,
+    includeHidden: true,
+    userId: null,
+  });
+  assert.equal(allDirectoryPeople.totalCount, 4);
+  assert.equal(allDirectoryPeople.items.some((person) => person.id === hiddenPerson.id), true);
+
+  const linkedByUser = await persistence.listPeople(workspaceId, {
+    cursor: null,
+    limit: 10,
+    search: null,
+    managerPersonId: null,
+    includeHidden: true,
+    userId: 'user-2',
+  });
+  assert.deepEqual(linkedByUser.items.map((person) => person.id), ['person-2']);
 
   const linkedPerson = await persistence.getPerson(workspaceId, 'person-2');
   assert.equal(linkedPerson?.userId, 'user-2');
@@ -477,6 +530,7 @@ test('people persistence remains workspace-scoped and keeps person records disti
   });
   assert.equal(created.workspaceId, workspaceId);
   assert.equal(created.userId, null);
+  assert.equal(created.isDirectoryVisible, true);
   assert.equal(created.reportsToPersonId, personId);
 
   await assert.rejects(

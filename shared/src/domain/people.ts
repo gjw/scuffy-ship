@@ -10,6 +10,7 @@ export interface Person extends WorkspaceScopedEntity, AuditFields {
   fullName: string;
   title: string | null;
   roleLabel: string | null;
+  isDirectoryVisible: boolean;
   capacityHoursPerWeek: number;
   reportsToPersonId: EntityId | null;
 }
