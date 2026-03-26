@@ -55,6 +55,8 @@ export interface ProjectListQuery extends PageRequest {
   search: string | null;
 }
 
+export type IssueListScope = 'all' | 'backlog' | 'triage' | 'completed' | 'my-work';
+
 export interface IssueListQuery extends PageRequest {
   programId: EntityId | null;
   projectId: EntityId | null;
@@ -64,6 +66,8 @@ export interface IssueListQuery extends PageRequest {
   priority: IssuePriority | null;
   includeDeleted: boolean;
   backlogOnly: boolean;
+  scope: IssueListScope | null;
+  currentPersonId: EntityId | null;
   search: string | null;
 }
 

@@ -117,8 +117,37 @@ const isStandupInSprintWindow = (standup: Standup, sprint: Sprint): boolean => {
   return standupDate >= Date.parse(sprint.startsAt) && standupDate <= Date.parse(sprint.endsAt);
 };
 
+const isIssueBacklogItem = (issue: Issue): boolean => issue.sprintId === null && !issueTerminalStatuses.includes(issue.status);
+
+const matchesIssueScope = (issue: Issue, query: IssueListQuery): boolean => {
+  if (query.backlogOnly && !isIssueBacklogItem(issue)) {
+    return false;
+  }
+
+  switch (query.scope) {
+    case null:
+    case 'all':
+      return true;
+    case 'backlog':
+      return isIssueBacklogItem(issue);
+    case 'triage':
+      return issue.status === 'triage';
+    case 'completed':
+      return issueTerminalStatuses.includes(issue.status);
+    case 'my-work':
+      return query.currentPersonId !== null && issue.assigneePersonId === query.currentPersonId && !issueTerminalStatuses.includes(issue.status);
+    default: {
+      const exhaustiveCheck: never = query.scope;
+      return exhaustiveCheck;
+    }
+  }
+};
+
 const matchesIssueQuery = (issue: Issue, query: IssueListQuery): boolean => {
   if (!query.includeDeleted && issue.deletedAt !== null) {
+    return false;
+  }
+  if (!matchesIssueScope(issue, query)) {
     return false;
   }
   if (query.programId !== null && issue.programId !== query.programId) {
@@ -137,9 +166,6 @@ const matchesIssueQuery = (issue: Issue, query: IssueListQuery): boolean => {
     return false;
   }
   if (query.priority !== null && issue.priority !== query.priority) {
-    return false;
-  }
-  if (query.backlogOnly && (issue.sprintId !== null || issue.status === 'done' || issue.status === 'cancelled')) {
     return false;
   }
   if (query.search !== null) {
@@ -354,6 +380,10 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
 
     if (currentStatus !== null) {
       assertIssueStatusTransition(currentStatus, input.status);
+    }
+
+    if (currentStatus === 'cancelled' && input.status === 'cancelled') {
+      throw new Error('Cancelled issues cannot be updated.');
     }
 
     return rejectionReason.length > 0 ? rejectionReason : null;

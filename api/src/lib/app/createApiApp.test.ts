@@ -290,6 +290,9 @@ test('createApiApp exposes the registered route list', async () => {
   assert.deepEqual(app.routeRegistry, [
     { module: 'health', method: 'GET', path: '/health' },
     { module: 'issues', method: 'GET', path: '/issues' },
+    { module: 'issues', method: 'POST', path: '/issues' },
+    { module: 'issues', method: 'GET', path: '/issues/:issueId' },
+    { module: 'issues', method: 'PUT', path: '/issues/:issueId' },
     { module: 'programs', method: 'GET', path: '/programs' },
     { module: 'sprints', method: 'GET', path: '/sprints' },
     { module: 'sprints', method: 'POST', path: '/sprints' },

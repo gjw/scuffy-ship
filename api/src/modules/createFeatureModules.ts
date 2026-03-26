@@ -1,6 +1,8 @@
 import type {
   ApprovalActionRequest,
   IssueListQuery,
+  IssueListResponse,
+  IssueWriteInput,
   MyWeekResponse,
   PageRequest,
   SprintDetailResponse,
@@ -81,16 +83,73 @@ const readSprintListQuery = (url: URL): SprintListQuery => ({
   status: (url.searchParams.get('status') as SprintListQuery['status']) ?? null,
 });
 
+const issueStatuses = new Set<NonNullable<IssueListQuery['status']>>([
+  'triage',
+  'backlog',
+  'todo',
+  'in_progress',
+  'in_review',
+  'done',
+  'cancelled',
+]);
+
+const issuePriorities = new Set<NonNullable<IssueListQuery['priority']>>([
+  'low',
+  'medium',
+  'high',
+  'urgent',
+]);
+
+const issueScopes = new Set<NonNullable<IssueListQuery['scope']>>([
+  'all',
+  'backlog',
+  'triage',
+  'completed',
+  'my-work',
+]);
+
+const readIssueStatus = (value: string | null): IssueListQuery['status'] => {
+  if (value === null) {
+    return null;
+  }
+
+  return issueStatuses.has(value as NonNullable<IssueListQuery['status']>)
+    ? value as NonNullable<IssueListQuery['status']>
+    : null;
+};
+
+const readIssuePriority = (value: string | null): IssueListQuery['priority'] => {
+  if (value === null) {
+    return null;
+  }
+
+  return issuePriorities.has(value as NonNullable<IssueListQuery['priority']>)
+    ? value as NonNullable<IssueListQuery['priority']>
+    : null;
+};
+
+const readIssueScope = (value: string | null): IssueListQuery['scope'] => {
+  if (value === null) {
+    return null;
+  }
+
+  return issueScopes.has(value as NonNullable<IssueListQuery['scope']>)
+    ? value as NonNullable<IssueListQuery['scope']>
+    : null;
+};
+
 const readIssueListQuery = (url: URL): IssueListQuery => ({
   ...readPageRequest(url),
   programId: url.searchParams.get('programId'),
   projectId: url.searchParams.get('projectId'),
   sprintId: url.searchParams.get('sprintId'),
   assigneePersonId: url.searchParams.get('assigneePersonId'),
-  status: (url.searchParams.get('status') as IssueListQuery['status']) ?? null,
-  priority: (url.searchParams.get('priority') as IssueListQuery['priority']) ?? null,
+  status: readIssueStatus(url.searchParams.get('status')),
+  priority: readIssuePriority(url.searchParams.get('priority')),
   includeDeleted: url.searchParams.get('includeDeleted') === 'true',
   backlogOnly: url.searchParams.get('backlogOnly') === 'true',
+  scope: readIssueScope(url.searchParams.get('scope')),
+  currentPersonId: url.searchParams.get('currentPersonId'),
   search: url.searchParams.get('search'),
 });
 
@@ -181,9 +240,40 @@ const createIssuesModule = (dependencies: ApiAppDependencies): ModuleRegistratio
       handler: withErrorHandling(async (context) => {
         const workspaceId = getWorkspaceId(context);
         const items = await dependencies.persistence.listIssues(workspaceId, readIssueListQuery(context.url));
-        return ok({ items, nextCursor: null });
+        return ok({ items: [...items], nextCursor: null } satisfies IssueListResponse);
       }),
     },
+    {
+      method: 'POST',
+      path: '/issues',
+      handler: withErrorHandling(async (context) => {
+        const workspaceId = getWorkspaceId(context);
+        const issue = await dependencies.persistence.createIssue(workspaceId, parseJsonBody<IssueWriteInput>(context));
+        return ok(issue, 201);
+      }),
+    },
+    createParameterizedRoute('GET', '/issues/:issueId', async (context, params) => {
+      const workspaceId = getWorkspaceId(context);
+      const issueId = requireRouteParam(params, 'issueId');
+      const issue = await dependencies.persistence.getIssue(workspaceId, issueId);
+      if (issue === null) {
+        return errorResponse(404, 'Issue not found.');
+      }
+      return ok(issue);
+    }),
+    createParameterizedRoute('PUT', '/issues/:issueId', async (context, params) => {
+      const workspaceId = getWorkspaceId(context);
+      const issueId = requireRouteParam(params, 'issueId');
+      const issue = await dependencies.persistence.updateIssue(
+        workspaceId,
+        issueId,
+        parseJsonBody<IssueWriteInput>(context),
+      );
+      if (issue === null) {
+        return errorResponse(404, 'Issue not found.');
+      }
+      return ok(issue);
+    }),
   ],
 });
 
