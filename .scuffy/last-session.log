@@ -5,3 +5,4 @@ Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 
 Escalated (need_replan): Split oversized bead ship-rebuild-2u8 into three smaller beads and closed the original. New beads: ship-3lb (team directory route contract), ship-3fq (person detail route + workspace not-found), ship-vrf (person assigned-issues route filters). I also noted to Chair that partial implementation already exists on disk, so these follow-up beads are framed as verification/stabilization slices rather than greenfield work.
 [tokens: 137845in/1692out, cache: 33408r/0w, tools: 32, time: 37262ms]
+[committed WIP: WIP: session ended with exit 1]
