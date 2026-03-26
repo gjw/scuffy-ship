@@ -111,6 +111,7 @@ Recommended additions:
 - Screenshot or hosted proof that the API health endpoint and dashboard/frontend shell run in a real environment.
 - GitHub links for both the Scuffy agent repo/workspace and the Ship rebuild repo state used for submission.
 - A more careful interpretation of dashboard metrics, especially success, escalation, and audit-triggered follow-up work.
+- The operational handoff note in `docs/early-submission-ops-proof.md`, which packages the multi-agent proof trail and the exact GitHub publishing checklist for the Thursday submission snapshot.
 
 ## Appendix: cited repo evidence
 

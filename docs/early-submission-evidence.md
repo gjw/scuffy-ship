@@ -8,6 +8,8 @@ This note captures minimal, concrete evidence that the Ship rebuild is real, act
 - the backend has a working entrypoint and health endpoint
 - the frontend has a real app shell with seeded feature views covering core navigation
 
+For the adjacent workflow-proof and GitHub publication checklist, see `docs/early-submission-ops-proof.md`.
+
 ## Rebuild progress evidence
 
 ### Bead closure count
