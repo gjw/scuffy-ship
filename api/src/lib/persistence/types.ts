@@ -115,6 +115,13 @@ export interface WeeklyArtifactFilter {
   personId: WeeklyArtifactQuery['personId'];
 }
 
+/**
+ * Planning-domain records that can be imported independently from weekly artifacts.
+ *
+ * This module intentionally groups planner-owned entities (people through issues)
+ * so future import workflows can keep patient-style records separate from
+ * practitioner/insurance-style records without changing the seed envelope.
+ */
 export interface SeedPlanningCoreInput {
   people?: readonly Person[];
   programs?: readonly Program[];
@@ -123,11 +130,18 @@ export interface SeedPlanningCoreInput {
   issues?: readonly Issue[];
 }
 
+/** Canonical seed module for planning-core records. */
 export interface SeedPlanningCoreModule {
   readonly kind: 'planning-core';
   readonly data: SeedPlanningCoreInput;
 }
 
+/**
+ * Weekly artifact records that layer on top of planning-core entities.
+ *
+ * Keep these records in their own module so week-by-week artifacts can be seeded
+ * independently from structural planning data.
+ */
 export interface SeedWeeklyArtifactsInput {
   weeklyPlans?: readonly WeeklyPlan[];
   weeklyRetros?: readonly WeeklyRetro[];
@@ -135,6 +149,7 @@ export interface SeedWeeklyArtifactsInput {
   standups?: readonly Standup[];
 }
 
+/** Canonical seed module for weekly-artifact records. */
 export interface SeedWeeklyArtifactsModule {
   readonly kind: 'weekly-artifacts';
   readonly data: SeedWeeklyArtifactsInput;
@@ -150,8 +165,17 @@ export interface PersistenceHealthStatus {
   readonly adapter: PersistenceAdapterMetadata;
 }
 
+/**
+ * Canonical extension point for persistence seeding.
+ *
+ * Each property represents one additive seed module surface. New import domains
+ * should add a new typed module here instead of widening the legacy convenience
+ * fields on `SeedPlanningSnapshotInput`.
+ */
 export interface PersistenceSeedModules {
+  /** Structural planning data: people, programs, projects, sprints, and issues. */
   readonly core: SeedPlanningCoreModule;
+  /** Week-specific artifacts that reference planning-core records. */
   readonly weeklyArtifacts: SeedWeeklyArtifactsModule;
 }
 
@@ -220,9 +244,26 @@ export interface CreatePersonInput {
   createdByPersonId: EntityId | null;
 }
 
-export interface SeedPlanningSnapshotInput {
-  workspaceId: EntityId;
+export interface SeedPlanningSnapshotModulesInput {
+  /** Preferred modular seed contract for additive import workflows. */
   modules?: Partial<PersistenceSeedModules>;
+}
+
+export interface SeedPlanningSnapshotLegacyInput {
+  /** Backward-compatible convenience field for planning-core seeding. */
   core?: SeedPlanningCoreInput;
+  /** Backward-compatible convenience field for weekly-artifact seeding. */
   weeklyArtifacts?: SeedWeeklyArtifactsInput;
+}
+
+/**
+ * Seed envelope for persistence snapshots.
+ *
+ * Prefer `modules` for new import workflows. The legacy convenience fields remain
+ * supported so existing core/weekly-artifact callers can migrate incrementally.
+ */
+export interface SeedPlanningSnapshotInput
+  extends SeedPlanningSnapshotModulesInput,
+    SeedPlanningSnapshotLegacyInput {
+  workspaceId: EntityId;
 }
