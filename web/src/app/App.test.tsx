@@ -2,7 +2,15 @@ import { describe, expect, it } from 'vitest';
 
 import { issueTerminalStatuses } from '@ship/shared';
 
-import { filterIssues, getBacklogIssues, getTeamDirectoryResponse, programs } from '../features/work/workData.js';
+import {
+  filterIssues,
+  getBacklogIssues,
+  getIssueStatusCounts,
+  getProgramIssues,
+  getTeamDirectoryResponse,
+  getTeamMemberIssues,
+  programs,
+} from '../features/work/workData.js';
 
 describe('core work management data wiring', () => {
   it('derives backlog from unscheduled non-terminal issues only', () => {
@@ -46,5 +54,31 @@ describe('core work management data wiring', () => {
 
     expect(response.items.map((person) => person.fullName)).toEqual(['Omar Reyes']);
     expect(response.nextCursor).toBeNull();
+  });
+
+  it('returns non-terminal assigned work for team-member summaries', () => {
+    const omarIssues = getTeamMemberIssues('person-omar');
+
+    expect(omarIssues.length).toBeGreaterThan(0);
+    expect(omarIssues.every((issue) => issue.assigneePersonId === 'person-omar')).toBe(true);
+    expect(omarIssues.every((issue) => !issueTerminalStatuses.includes(issue.status))).toBe(true);
+  });
+
+  it('aggregates program issue status counts for shared summary cards', () => {
+    const atlasProgram = programs[0];
+
+    expect(atlasProgram).toBeDefined();
+
+    if (atlasProgram === undefined) {
+      throw new Error('Expected seeded program data');
+    }
+
+    const counts = getIssueStatusCounts(getProgramIssues(atlasProgram.id));
+
+    expect(counts.done).toBe(1);
+    expect(counts.in_progress).toBe(1);
+    expect(counts.todo).toBe(1);
+    expect(counts.backlog).toBe(1);
+    expect(counts.cancelled).toBe(0);
   });
 });

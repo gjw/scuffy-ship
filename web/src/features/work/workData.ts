@@ -29,6 +29,14 @@ function createPageRequest() {
   };
 }
 
+function isTerminalIssue(issue: Pick<Issue, 'status'>): boolean {
+  return issueTerminalStatuses.includes(issue.status);
+}
+
+function isBacklogIssue(issue: Pick<Issue, 'sprintId' | 'status'>): boolean {
+  return issue.sprintId === null && !isTerminalIssue(issue);
+}
+
 function createProgramListQuery(overrides: Partial<ProgramListQuery> = {}): ProgramListQuery {
   return {
     ...createPageRequest(),
@@ -515,13 +523,7 @@ export function filterIssues(query: IssueListQuery): Issue[] {
     .filter((issue) => (query.status === null ? true : issue.status === query.status))
     .filter((issue) => (query.priority === null ? true : issue.priority === query.priority))
     .filter((issue) => (query.includeDeleted === true ? true : issue.deletedAt === null))
-    .filter((issue) => {
-      if (query.backlogOnly !== true) {
-        return true;
-      }
-
-      return issue.sprintId === null && !issueTerminalStatuses.includes(issue.status);
-    })
+    .filter((issue) => (query.backlogOnly === true ? isBacklogIssue(issue) : true))
     .filter((issue) => matchesSearch(`${issue.title} ${issue.description}`, query.search))
     .sort(compareByUpdatedAtDescending);
 }
@@ -544,6 +546,10 @@ export function getProjectIssues(projectId: string): Issue[] {
 
 export function getPersonIssues(personId: string): Issue[] {
   return filterIssues(createIssueListQuery({ assigneePersonId: personId }));
+}
+
+export function getTeamMemberIssues(personId: string): Issue[] {
+  return filterIssues(createIssueListQuery({ assigneePersonId: personId })).filter((issue) => !isTerminalIssue(issue));
 }
 
 export function getIssueStatusCounts(scopeIssues: readonly Issue[]): Record<IssueStatus, number> {

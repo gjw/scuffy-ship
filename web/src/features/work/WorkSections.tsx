@@ -11,6 +11,7 @@ import {
   getProjectIssues,
   getProgramIssues,
   getProgramProjects,
+  getTeamMemberIssues,
 } from './workData.js';
 
 interface StatCardProps {
@@ -186,10 +187,7 @@ interface TeamMemberCardProps {
 
 export function TeamMemberCard({ person }: TeamMemberCardProps) {
   const manager = getPerson(person.reportsToPersonId);
-  const assignedIssues = getProjectIssues('project-routing')
-    .concat(getProjectIssues('project-work-ui'))
-    .concat(getProjectIssues('project-approvals'))
-    .filter((issue) => issue.assigneePersonId === person.id);
+  const assignedIssues = getTeamMemberIssues(person.id);
 
   return (
     <article style={workStyles.panel}>
