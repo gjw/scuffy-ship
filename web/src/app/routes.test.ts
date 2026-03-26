@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { appRoutes, defaultRoutePath, resolveRoute } from './routes';
+import { appRoutes, defaultRoutePath, resolveRoute } from './routes.js';
 
 describe('appRoutes', () => {
   it('covers the expected top-level route map', () => {

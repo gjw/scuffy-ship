@@ -12,7 +12,7 @@
     "forceConsistentCasingInFileNames": true,
     "baseUrl": ".",
     "paths": {
-      "@ship/shared": ["shared/src/index.ts"]
+      "@ship/shared": ["shared/dist/index.d.ts"]
     }
   }
 }

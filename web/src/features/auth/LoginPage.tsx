@@ -1,11 +1,11 @@
-import type { AppRoute } from '../../app/routes';
-import { PlaceholderScreen } from '../shared/PlaceholderScreen';
+import type { AppRoute } from '../../app/routes.js';
+import { PlaceholderScreen } from '../shared/PlaceholderScreen.js';
 
 interface LoginPageProps {
   route: AppRoute;
 }
 
-export function LoginPage({ route }: LoginPageProps): JSX.Element {
+export function LoginPage({ route }: LoginPageProps) {
   return (
     <PlaceholderScreen
       route={route}

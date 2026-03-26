@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 
-import type { AppRoute } from './routes';
-import { appRoutes } from './routes';
+import type { AppRoute } from './routes.js';
+import { appRoutes } from './routes.js';
 
 interface AppShellProps {
   activeRoute: AppRoute;
@@ -82,7 +82,7 @@ function buildNavLinkStyle(isActive: boolean): CSSProperties {
     : frameStyles.navLink;
 }
 
-export function AppShell({ activeRoute, children }: AppShellProps): JSX.Element {
+export function AppShell({ activeRoute, children }: AppShellProps) {
   return (
     <div style={frameStyles.app}>
       <aside style={frameStyles.sidebar}>

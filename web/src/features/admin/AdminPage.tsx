@@ -1,11 +1,11 @@
-import type { AppRoute } from '../../app/routes';
-import { PlaceholderScreen } from '../shared/PlaceholderScreen';
+import type { AppRoute } from '../../app/routes.js';
+import { PlaceholderScreen } from '../shared/PlaceholderScreen.js';
 
 interface AdminPageProps {
   route: AppRoute;
 }
 
-export function AdminPage({ route }: AdminPageProps): JSX.Element {
+export function AdminPage({ route }: AdminPageProps) {
   return (
     <PlaceholderScreen
       route={route}

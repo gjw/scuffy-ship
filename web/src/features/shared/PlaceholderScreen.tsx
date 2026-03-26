@@ -1,4 +1,4 @@
-import type { AppRoute } from '../../app/routes';
+import type { AppRoute } from '../../app/routes.js';
 
 interface PlaceholderScreenProps {
   route: AppRoute;
@@ -58,7 +58,7 @@ export function PlaceholderScreen({
   heading,
   summary,
   nextHooks,
-}: PlaceholderScreenProps): JSX.Element {
+}: PlaceholderScreenProps) {
   return (
     <section style={sectionStyles.card}>
       <h3 style={sectionStyles.heading}>{heading}</h3>

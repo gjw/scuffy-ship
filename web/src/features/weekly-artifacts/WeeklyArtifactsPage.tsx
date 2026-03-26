@@ -1,11 +1,11 @@
-import type { AppRoute } from '../../app/routes';
-import { PlaceholderScreen } from '../shared/PlaceholderScreen';
+import type { AppRoute } from '../../app/routes.js';
+import { PlaceholderScreen } from '../shared/PlaceholderScreen.js';
 
 interface WeeklyArtifactsPageProps {
   route: AppRoute;
 }
 
-export function WeeklyArtifactsPage({ route }: WeeklyArtifactsPageProps): JSX.Element {
+export function WeeklyArtifactsPage({ route }: WeeklyArtifactsPageProps) {
   return (
     <PlaceholderScreen
       route={route}

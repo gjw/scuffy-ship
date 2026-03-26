@@ -1,18 +1,18 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { AdminPage } from '../features/admin/AdminPage';
-import { LoginPage } from '../features/auth/LoginPage';
-import { DashboardPage } from '../features/dashboard/DashboardPage';
-import { IssuesPage } from '../features/issues/IssuesPage';
-import { MyWeekPage } from '../features/my-week/MyWeekPage';
-import { ProgramsPage } from '../features/programs/ProgramsPage';
-import { ProjectsPage } from '../features/projects/ProjectsPage';
-import { SearchPage } from '../features/search/SearchPage';
-import { SettingsPage } from '../features/settings/SettingsPage';
-import { TeamPage } from '../features/team/TeamPage';
-import { WeeklyArtifactsPage } from '../features/weekly-artifacts/WeeklyArtifactsPage';
-import { AppShell } from './AppShell';
-import { defaultRoutePath, resolveRoute } from './routes';
+import { AdminPage } from '../features/admin/AdminPage.js';
+import { LoginPage } from '../features/auth/LoginPage.js';
+import { DashboardPage } from '../features/dashboard/DashboardPage.js';
+import { IssuesPage } from '../features/issues/IssuesPage.js';
+import { MyWeekPage } from '../features/my-week/MyWeekPage.js';
+import { ProgramsPage } from '../features/programs/ProgramsPage.js';
+import { ProjectsPage } from '../features/projects/ProjectsPage.js';
+import { SearchPage } from '../features/search/SearchPage.js';
+import { SettingsPage } from '../features/settings/SettingsPage.js';
+import { TeamPage } from '../features/team/TeamPage.js';
+import { WeeklyArtifactsPage } from '../features/weekly-artifacts/WeeklyArtifactsPage.js';
+import { AppShell } from './AppShell.js';
+import { defaultRoutePath, resolveRoute } from './routes.js';
 
 function getHashPath(): string {
   if (typeof window === 'undefined') {
@@ -23,7 +23,8 @@ function getHashPath(): string {
   return hash.length > 0 ? hash : defaultRoutePath;
 }
 
-export function App(): JSX.Element {
+export function App() {
+
   const [currentPath, setCurrentPath] = useState<string>(getHashPath);
 
   useEffect(() => {

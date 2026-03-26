@@ -1,11 +1,11 @@
-import type { AppRoute } from '../../app/routes';
-import { PlaceholderScreen } from '../shared/PlaceholderScreen';
+import type { AppRoute } from '../../app/routes.js';
+import { PlaceholderScreen } from '../shared/PlaceholderScreen.js';
 
 interface DashboardPageProps {
   route: AppRoute;
 }
 
-export function DashboardPage({ route }: DashboardPageProps): JSX.Element {
+export function DashboardPage({ route }: DashboardPageProps) {
   return (
     <PlaceholderScreen
       route={route}

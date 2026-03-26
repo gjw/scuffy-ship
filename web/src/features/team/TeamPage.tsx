@@ -1,11 +1,11 @@
-import type { AppRoute } from '../../app/routes';
-import { PlaceholderScreen } from '../shared/PlaceholderScreen';
+import type { AppRoute } from '../../app/routes.js';
+import { PlaceholderScreen } from '../shared/PlaceholderScreen.js';
 
 interface TeamPageProps {
   route: AppRoute;
 }
 
-export function TeamPage({ route }: TeamPageProps): JSX.Element {
+export function TeamPage({ route }: TeamPageProps) {
   return (
     <PlaceholderScreen
       route={route}
