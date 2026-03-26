@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session aac23cb2-6d79-47da-a7d8-15f8bc2bca63
+Scuffy headless — session e4d1b70a-a13c-4967-bbd7-a10e90633804
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
-
-BUDGET_EXCEEDED tools=0 tokens=0/0. Agent self-reported: Reviewed ship-rebuild-k3a, inspected partial work on disk, and split it into smaller beads: ship-rebuild-3fq (sprint detail read model), ship-rebuild-3c4 (standups list endpoint filtering/order), and ship-rebuild-sfe (test/dependency reconciliation). Closed the original bead ship-rebuild-k3a as superseded by the split.
-[tokens: 290640in/2042out, cache: 51968r/0w, tools: 38, time: 49533ms]
+[CASS: injected 3 of 22 lesson(s)]
