@@ -1,6 +1,8 @@
 import type {
   ApprovalActionRequest,
   IssueListQuery,
+  IssueStatus,
+  IssueWriteInput,
   MyWeekResponse,
   PageRequest,
   SprintDetailResponse,
@@ -91,6 +93,9 @@ const readIssueListQuery = (url: URL): IssueListQuery => ({
   priority: (url.searchParams.get('priority') as IssueListQuery['priority']) ?? null,
   includeDeleted: url.searchParams.get('includeDeleted') === 'true',
   backlogOnly: url.searchParams.get('backlogOnly') === 'true',
+  triageOnly: url.searchParams.get('triageOnly') === 'true',
+  completedOnly: url.searchParams.get('completedOnly') === 'true',
+  myWorkOnly: url.searchParams.get('myWorkOnly') === 'true',
   search: url.searchParams.get('search'),
 });
 
@@ -184,6 +189,57 @@ const createIssuesModule = (dependencies: ApiAppDependencies): ModuleRegistratio
         return ok({ items, nextCursor: null });
       }),
     },
+    {
+      method: 'POST',
+      path: '/issues',
+      handler: withErrorHandling(async (context) => {
+        const workspaceId = getWorkspaceId(context);
+        const issue = await dependencies.persistence.createIssue(
+          workspaceId,
+          parseJsonBody<IssueWriteInput>(context),
+          context.auth?.personId ?? null,
+        );
+        return ok(issue, 201);
+      }),
+    },
+    createParameterizedRoute('GET', '/issues/:issueId', async (context, params) => {
+      const workspaceId = getWorkspaceId(context);
+      const issueId = requireRouteParam(params, 'issueId');
+      const issue = await dependencies.persistence.getIssue(workspaceId, issueId);
+      if (issue === null) {
+        return errorResponse(404, 'Issue not found.');
+      }
+      return ok(issue);
+    }),
+    createParameterizedRoute('PUT', '/issues/:issueId', async (context, params) => {
+      const workspaceId = getWorkspaceId(context);
+      const issueId = requireRouteParam(params, 'issueId');
+      const issue = await dependencies.persistence.updateIssue(
+        workspaceId,
+        issueId,
+        parseJsonBody<IssueWriteInput>(context),
+        context.auth?.personId ?? null,
+      );
+      if (issue === null) {
+        return errorResponse(404, 'Issue not found.');
+      }
+      return ok(issue);
+    }),
+    createParameterizedRoute('POST', '/issues/:issueId/status', async (context, params) => {
+      const workspaceId = getWorkspaceId(context);
+      const issueId = requireRouteParam(params, 'issueId');
+      const request = parseJsonBody<{ status: IssueStatus }>(context);
+      const issue = await dependencies.persistence.transitionIssueStatus(
+        workspaceId,
+        issueId,
+        request.status,
+        context.auth?.personId ?? null,
+      );
+      if (issue === null) {
+        return errorResponse(404, 'Issue not found.');
+      }
+      return ok(issue);
+    }),
   ],
 });
 

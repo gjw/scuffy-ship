@@ -3,11 +3,14 @@ import type {
   EntityId,
   Issue,
   IssueListQuery,
+  IssueStatus,
+  IssueWriteInput,
   MyWeekResponse,
   MyWeekSprintSummary,
   Person,
   PersonListQuery,
   Program,
+  Project,
   Sprint,
   SprintDetailResponse,
   SprintListQuery,
@@ -23,6 +26,8 @@ import type {
   Workspace,
   WorkspaceMembership,
   WorkspaceMembershipRole,
+  issueStateTransitions,
+  issueTerminalStatuses,
 } from '@ship/shared';
 
 import type {

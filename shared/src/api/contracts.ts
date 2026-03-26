@@ -64,6 +64,9 @@ export interface IssueListQuery extends PageRequest {
   priority: IssuePriority | null;
   includeDeleted: boolean;
   backlogOnly: boolean;
+  triageOnly: boolean;
+  completedOnly: boolean;
+  myWorkOnly: boolean;
   search: string | null;
 }
 

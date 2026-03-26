@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scuffy Factory Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0d1117; color: #c9d1d9; padding: 20px; max-width: 1200px; margin: 0 auto; }
+  h1 { color: #58a6ff; margin-bottom: 4px; }
+  h2 { color: #8b949e; margin: 24px 0 12px; border-bottom: 1px solid #21262d; padding-bottom: 8px; }
+  h3 { color: #8b949e; margin: 12px 0 8px; font-size: 14px; }
+  .generated { color: #484f58; font-size: 12px; margin-bottom: 20px; }
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stat { background: #161b22; border: 1px solid #21262d; border-radius: 8px; padding: 16px; text-align: center; }
+  .stat-value { display: block; font-size: 24px; font-weight: 700; color: #f0f6fc; }
+  .stat-label { display: block; font-size: 12px; color: #8b949e; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 13px; }
+  th { background: #161b22; color: #8b949e; text-align: left; padding: 8px 10px; border-bottom: 2px solid #21262d; cursor: pointer; user-select: none; }
+  th:hover { color: #58a6ff; }
+  td { padding: 6px 10px; border-bottom: 1px solid #21262d; vertical-align: top; }
+  tr:hover { background: #161b22; }
+  .error-count { color: #f85149; font-weight: 700; }
+  .outcome-success { color: #3fb950; }
+  .outcome-escalate { color: #d29922; }
+  .outcome-budget { color: #f85149; }
+  .outcome-running { color: #58a6ff; }
+  .outcome-crash { color: #f85149; }
+  .progress-bar { background: #21262d; border-radius: 4px; height: 16px; overflow: hidden; width: 100%; min-width: 120px; }
+  .progress-fill { background: #3fb950; height: 100%; transition: width 0.3s; }
+  .phase-table { max-width: 500px; }
+  .graph-container { background: #161b22; border: 1px solid #21262d; border-radius: 8px; padding: 20px; overflow-x: auto; }
+  .mermaid { text-align: center; }
+  .timeline-container { background: #161b22; border: 1px solid #21262d; border-radius: 8px; padding: 16px; overflow-x: auto; }
+  .timeline-legend { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: #8b949e; }
+  .legend-item { display: flex; align-items: center; gap: 4px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .role-badge { border: 1px solid; border-radius: 4px; padding: 1px 6px; font-size: 11px; }
+  .error-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+  .error-grid table { font-size: 12px; }
+  small { color: #8b949e; }
+  a { color: #58a6ff; }
+</style>
+</head>
+<body>
+<h1>Scuffy Factory Dashboard</h1>
+<p class="generated">Generated 2026-03-26T21:17:00.818Z</p>
+
+<h2>Cumulative Stats</h2>
+<div class="stats-grid">
+    <div class="stat"><span class="stat-value">50</span><span class="stat-label">Sessions</span></div>
+    <div class="stat"><span class="stat-value">12%</span><span class="stat-label">Success rate</span></div>
+    <div class="stat"><span class="stat-value">22.74M</span><span class="stat-label">Total tokens</span></div>
+    <div class="stat"><span class="stat-value">2.82M</span><span class="stat-label">Cache reads</span></div>
+    <div class="stat"><span class="stat-value">42</span><span class="stat-label">Avg tools/session</span></div>
+    <div class="stat"><span class="stat-value">58m 23s</span><span class="stat-label">Total runtime</span></div>
+    <div class="stat"><span class="stat-value">$54.96</span><span class="stat-label">Est. cost</span></div>
+  </div>
+
+<h2>Timeline</h2>
+<div class="timeline-container">
+    <svg width="100%" viewBox="0 0 900 891" xmlns="http://www.w3.org/2000/svg">
+      <text x="100" y="20" font-size="10" fill="#8b949e" text-anchor="middle">14:29</text>
+<text x="256" y="20" font-size="10" fill="#8b949e" text-anchor="middle">14:50</text>
+<text x="412" y="20" font-size="10" fill="#8b949e" text-anchor="middle">15:12</text>
+<text x="568" y="20" font-size="10" fill="#8b949e" text-anchor="middle">15:33</text>
+<text x="724" y="20" font-size="10" fill="#8b949e" text-anchor="middle">15:55</text>
+<text x="880" y="20" font-size="10" fill="#8b949e" text-anchor="middle">16:16</text>
+      <g>
+      <title>trench | ship-rebuild-fhu | 2m 43s | escalate</title>
+      <rect x="100" y="30" width="19.695291864099204" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="104" y="44" font-size="11" fill="#f0f6fc" pointer-events="none">fhu</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-9y8 | 1m 44s | success</title>
+      <rect x="162.9762274422825" y="53" width="12.601875189031153" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="166.9762274422825" y="67" font-size="11" fill="#f0f6fc" pointer-events="none">9y8</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-2k1 | 2m 42s | escalate</title>
+      <rect x="175.79332594011493" y="76" width="19.559310414356286" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="179.79332594011493" y="90" font-size="11" fill="#f0f6fc" pointer-events="none">2k1</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-3pq | 37s | escalate</title>
+      <rect x="195.44010484927918" y="99" width="4.486057062203852" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="199.44010484927918" y="113" font-size="11" fill="#f0f6fc" pointer-events="none">3pq</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-36w | 1m 58s | success</title>
+      <rect x="251.76122593003328" y="122" width="14.22760358907148" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="255.76122593003328" y="136" font-size="11" fill="#f0f6fc" pointer-events="none">36w</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-3jy | 4m 37s | escalate</title>
+      <rect x="266.1980038310314" y="145" width="33.56080250025204" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="270.1980038310314" y="159" font-size="11" fill="#f0f6fc" pointer-events="none">3jy</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-f00 | 38s | escalate</title>
+      <rect x="299.84736364552873" y="168" width="4.6450247000705716" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="303.84736364552873" y="182" font-size="11" fill="#f0f6fc" pointer-events="none">f00</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-1of | 1m 40s | escalate</title>
+      <rect x="315.33630406290956" y="191" width="12.097872769432403" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="319.33630406290956" y="205" font-size="11" fill="#f0f6fc" pointer-events="none">1of</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-2gz | 35s | escalate</title>
+      <rect x="327.51995160802505" y="214" width="4.221957858655107" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="331.51995160802505" y="228" font-size="11" fill="#f0f6fc" pointer-events="none">2gz</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-n6s | 4m 5s | escalate</title>
+      <rect x="331.9683839096683" y="237" width="29.65423933864301" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="335.9683839096683" y="251" font-size="11" fill="#f0f6fc" pointer-events="none">n6s</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-25f | 43s | escalate</title>
+      <rect x="361.6998084484323" y="260" width="5.241818731726989" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="365.6998084484323" y="274" font-size="11" fill="#f0f6fc" pointer-events="none">25f</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-1co | 1m 37s | escalate</title>
+      <rect x="409.93838088516986" y="283" width="11.749208589575563" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="413.93838088516986" y="297" font-size="11" fill="#f0f6fc" pointer-events="none">1co</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-su3 | 38s | escalate</title>
+      <rect x="421.76828309305375" y="306" width="4.549087609638068" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="425.76828309305375" y="320" font-size="11" fill="#f0f6fc" pointer-events="none">su3</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-4xt | 2m 10s | escalate</title>
+      <rect x="426.5633229156165" y="329" width="15.747595523742312" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="430.5633229156165" y="343" font-size="11" fill="#f0f6fc" pointer-events="none">4xt</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-2gt | 34s | escalate</title>
+      <rect x="442.402621231979" y="352" width="4.166670027220485" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="446.402621231979" y="366" font-size="11" fill="#f0f6fc" pointer-events="none">2gt</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-29d | 2m 1s | escalate</title>
+      <rect x="446.8274624458111" y="375" width="14.609658231676582" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="450.8274624458111" y="389" font-size="11" fill="#f0f6fc" pointer-events="none">29d</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-3lw | 47s | escalate</title>
+      <rect x="461.51587861679604" y="398" width="5.733360217763888" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="465.51587861679604" y="412" font-size="11" fill="#f0f6fc" pointer-events="none">3lw</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-2ft | 1m 47s | escalate</title>
+      <rect x="478.2380885169876" y="421" width="12.905292872265349" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="482.2380885169876" y="435" font-size="11" fill="#f0f6fc" pointer-events="none">2ft</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-21v | 44s | escalate</title>
+      <rect x="491.2264946063111" y="444" width="5.279685452162517" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="495.2264946063111" y="458" font-size="11" fill="#f0f6fc" pointer-events="none">21v</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-vxv | 3m 7s | escalate</title>
+      <rect x="527.8572840004033" y="467" width="22.672608125819135" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="531.8572840004033" y="481" font-size="11" fill="#f0f6fc" pointer-events="none">vxv</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-2gi | 42s | escalate</title>
+      <rect x="550.6088920254058" y="490" width="5.110797459421312" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="554.6088920254058" y="504" font-size="11" fill="#f0f6fc" pointer-events="none">2gi</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-srh | 3m 58s | escalate</title>
+      <rect x="582.7483012400444" y="513" width="28.789353765500554" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="586.7483012400444" y="527" font-size="11" fill="#f0f6fc" pointer-events="none">srh</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-29l | 43s | escalate</title>
+      <rect x="611.6172598044157" y="536" width="5.224034680915414" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="615.6172598044157" y="550" font-size="11" fill="#f0f6fc" pointer-events="none">29l</text>
+    </g>
+<g>
+      <title>trench-emergency | ship-rebuild-39p | 1m 40s | escalate</title>
+      <rect x="714.1360217763888" y="559" width="12.158362738179251" height="20" rx="3" fill="#f85149" opacity="0.8"/>
+      <text x="718.1360217763888" y="573" font-size="11" fill="#f0f6fc" pointer-events="none">39p</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-1nd | 43s | escalate</title>
+      <rect x="726.3745942131263" y="582" width="5.194999495916927" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="730.3745942131263" y="596" font-size="11" fill="#f0f6fc" pointer-events="none">1nd</text>
+    </g>
+<g>
+      <title>trench-emergency | ship-rebuild-8jo | 42s | success</title>
+      <rect x="731.9007157979635" y="605" width="5.084786772860167" height="20" rx="3" fill="#f85149" opacity="0.8"/>
+      <text x="735.9007157979635" y="619" font-size="11" fill="#f0f6fc" pointer-events="none">8jo</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-2ai | 2m 7s | escalate</title>
+      <rect x="737.1946768827503" y="628" width="15.337836475451155" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="741.1946768827503" y="642" font-size="11" fill="#f0f6fc" pointer-events="none">2ai</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-2c6 | 52s | escalate</title>
+      <rect x="752.6115132573849" y="651" width="6.255751587861679" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="756.6115132573849" y="665" font-size="11" fill="#f0f6fc" pointer-events="none">2c6</text>
+    </g>
+<g>
+      <title>trench-emergency | ship-rebuild-2w2 | 25s | success</title>
+      <rect x="759.2268172194778" y="674" width="3.056316160903317" height="20" rx="3" fill="#f85149" opacity="0.8"/>
+      <text x="763.2268172194778" y="688" font-size="11" fill="#f0f6fc" pointer-events="none">2w2</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-14f | 2m 24s | escalate</title>
+      <rect x="791.4944651678596" y="697" width="17.386026817219477" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="795.4944651678596" y="711" font-size="11" fill="#f0f6fc" pointer-events="none">14f</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-5mc | 31s | escalate</title>
+      <rect x="808.957919145075" y="720" width="3.7548543199919346" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="812.957919145075" y="734" font-size="11" fill="#f0f6fc" pointer-events="none">5mc</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-k3a | 1m 51s | escalate</title>
+      <rect x="819.848291158383" y="743" width="13.391269281177538" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="823.848291158383" y="757" font-size="11" fill="#f0f6fc" pointer-events="none">k3a</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-sfe | 50s | escalate</title>
+      <rect x="833.3168666196188" y="766" width="6.020203649561448" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="837.3168666196188" y="780" font-size="11" fill="#f0f6fc" pointer-events="none">sfe</text>
+    </g>
+<g>
+      <title>trench-emergency | ship-rebuild-2r7 | 52s | success</title>
+      <rect x="839.6747252747253" y="789" width="6.289988910172396" height="20" rx="3" fill="#f85149" opacity="0.8"/>
+      <text x="843.6747252747253" y="803" font-size="11" fill="#f0f6fc" pointer-events="none">2r7</text>
+    </g>
+<g>
+      <title>trench | ship-rebuild-4do | 2m 36s | escalate</title>
+      <rect x="846.1646940215747" y="812" width="18.890775279766107" height="20" rx="3" fill="#58a6ff" opacity="0.8"/>
+      <text x="850.1646940215747" y="826" font-size="11" fill="#f0f6fc" pointer-events="none">4do</text>
+    </g>
+<g>
+      <title>scout | ship-rebuild-2dk | 32s | escalate</title>
+      <rect x="865.127815303962" y="835" width="3.882851093860268" height="20" rx="3" fill="#3fb950" opacity="0.8"/>
+      <text x="869.127815303962" y="849" font-size="11" fill="#f0f6fc" pointer-events="none">2dk</text>
+    </g>
+<g>
+      <title>trench-emergency | ship-rebuild-2rx | 1m 28s | success</title>
+      <rect x="869.380623046678" y="858" width="10.619376953321908" height="20" rx="3" fill="#f85149" opacity="0.8"/>
+      <text x="873.380623046678" y="872" font-size="11" fill="#f0f6fc" pointer-events="none">2rx</text>
+    </g>
+    </svg>
+  </div>
+  <div class="timeline-legend">
+    <span class="legend-item"><span class="legend-dot" style="background:#58a6ff"></span>Trench</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#f85149"></span>Emergency</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#3fb950"></span>Scout</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#a371f7"></span>Tower</span>
+    <span class="legend-item"><span class="legend-dot" style="background:#d29922"></span>Warden</span>
+  </div>
+
+<h2>Bead Progress</h2>
+<div class="bead-summary">
+    <div class="stats-grid">
+      <div class="stat"><span class="stat-value">84</span><span class="stat-label">Total beads</span></div>
+      <div class="stat outcome-success"><span class="stat-value">34</span><span class="stat-label">Closed</span></div>
+      <div class="stat"><span class="stat-value">49</span><span class="stat-label">Open</span></div>
+      <div class="stat outcome-escalate"><span class="stat-value">1</span><span class="stat-label">In progress</span></div>
+    </div>
+    <table class="phase-table"><thead><tr><th>Phase</th><th>Progress</th><th></th></tr></thead><tbody><tr>
+      <td>phase:auth-and-admin</td>
+      <td>1/7</td>
+      <td><div class="progress-bar"><div class="progress-fill" style="width:14%"></div></div></td>
+    </tr>
+<tr>
+      <td>phase:collaboration-and-approvals</td>
+      <td>5/17</td>
+      <td><div class="progress-bar"><div class="progress-fill" style="width:29%"></div></div></td>
+    </tr>
+<tr>
+      <td>phase:core-work</td>
+      <td>8/28</td>
+      <td><div class="progress-bar"><div class="progress-fill" style="width:29%"></div></div></td>
+    </tr>
+<tr>
+      <td>phase:foundation</td>
+      <td>6/18</td>
+      <td><div class="progress-bar"><div class="progress-fill" style="width:33%"></div></div></td>
+    </tr></tbody></table>
+  </div>
+
+<h2>Dependency Graph</h2>
+<div class="graph-container">
+  <pre class="mermaid">
+graph TD
+    classDef open fill:#50FA7B,stroke:#333,color:#000
+    classDef inprogress fill:#8BE9FD,stroke:#333,color:#000
+    classDef blocked fill:#FF5555,stroke:#333,color:#000
+    classDef closed fill:#6272A4,stroke:#333,color:#fff
+    subgraph Phase: auth-and-admin
+    ship-rebuild-1zr["ship-rebuild-1zr<br/>Build web auth flow and protected app..."]
+    ship-rebuild-2e2["ship-rebuild-2e2<br/>Build workspace admin UI for members ..."]
+    ship-rebuild-2zt["ship-rebuild-2zt<br/>Implement workspace admin member and ..."]
+    ship-rebuild-35r["ship-rebuild-35r<br/>Implement memory auth boundary for re..."]
+    ship-rebuild-3c9["ship-rebuild-3c9<br/>Implement auth HTTP module routes and..."]
+    ship-rebuild-3pq["ship-rebuild-3pq<br/>Wire memory auth into default API dep..."]
+    class ship-rebuild-1zr open
+    class ship-rebuild-2e2 open
+    class ship-rebuild-2zt open
+    class ship-rebuild-35r open
+    class ship-rebuild-3c9 open
+    class ship-rebuild-3pq open
+    end
+    subgraph Phase: collaboration-and-approvals
+    ship-rebuild-1my["ship-rebuild-1my<br/>Align weekly artifact persistence con..."]
+    ship-rebuild-1t3["ship-rebuild-1t3<br/>Expose weekly artifact read routes an..."]
+    ship-rebuild-234["ship-rebuild-234<br/>Finish weekly retro review and my-wee..."]
+    ship-rebuild-29l["ship-rebuild-29l<br/>Add weekly artifact backend integrati..."]
+    ship-rebuild-2c6["ship-rebuild-2c6<br/>Finish weekly retro review and my-wee..."]
+    ship-rebuild-2dk["ship-rebuild-2dk<br/>Implement memory weekly artifact pers..."]
+    ship-rebuild-3d7["ship-rebuild-3d7<br/>Implement weekly plan persistence app..."]
+    ship-rebuild-3dd["ship-rebuild-3dd<br/>Finish standup detail route and weekl..."]
+    ship-rebuild-3hp["ship-rebuild-3hp<br/>Expose weekly artifact write and appr..."]
+    ship-rebuild-5mc["ship-rebuild-5mc<br/>Tighten weekly artifact route registr..."]
+    ship-rebuild-5yl["ship-rebuild-5yl<br/>Expose weekly plan backend routes and..."]
+    ship-rebuild-yc7["ship-rebuild-yc7<br/>Expose weekly retro and review backen..."]
+    class ship-rebuild-1my open
+    class ship-rebuild-1t3 open
+    class ship-rebuild-234 open
+    class ship-rebuild-29l open
+    class ship-rebuild-2c6 open
+    class ship-rebuild-2dk open
+    class ship-rebuild-3d7 open
+    class ship-rebuild-3dd open
+    class ship-rebuild-3hp open
+    class ship-rebuild-5mc open
+    class ship-rebuild-5yl open
+    class ship-rebuild-yc7 open
+    end
+    subgraph Phase: core-work
+    ship-rebuild-1ej["ship-rebuild-1ej<br/>Stabilize shared work fixture and que..."]
+    ship-rebuild-1g1["ship-rebuild-1g1<br/>Ship team directory API backed by peo..."]
+    ship-rebuild-25f["ship-rebuild-25f<br/>Ship my-week aggregation across activ..."]
+    ship-rebuild-25j["ship-rebuild-25j<br/>Stabilize in-memory sprint persistenc..."]
+    ship-rebuild-2gz["ship-rebuild-2gz<br/>Finish reusable work summary and team..."]
+    ship-rebuild-2ip["ship-rebuild-2ip<br/>Finalize shared people contracts and ..."]
+    ship-rebuild-2oe["ship-rebuild-2oe<br/>Implement person issue view and my-we..."]
+    ship-rebuild-2ov["ship-rebuild-2ov<br/>Complete programs and projects work-m..."]
+    ship-rebuild-2u8["ship-rebuild-2u8<br/>Expose team directory and person reso..."]
+    ship-rebuild-2zc["ship-rebuild-2zc<br/>Harden memory people persistence vali..."]
+    ship-rebuild-3bb["ship-rebuild-3bb<br/>Implement issue backend resources and..."]
+    ship-rebuild-3c4["ship-rebuild-3c4<br/>Finish sprint standups list endpoint ..."]
+    ship-rebuild-3fq["ship-rebuild-3fq<br/>Finish sprint detail read model enric..."]
+    ship-rebuild-3lz["ship-rebuild-3lz<br/>Build dashboard and my-week UI"]
+    ship-rebuild-3mb["ship-rebuild-3mb<br/>Implement program and project backend..."]
+    ship-rebuild-3uu["ship-rebuild-3uu<br/>Wire sprint CRUD and status routes fr..."]
+    ship-rebuild-f00["ship-rebuild-f00<br/>Complete issues and team work-managem..."]
+    ship-rebuild-sfe["ship-rebuild-sfe<br/>Reconcile sprint read-model tests and..."]
+    ship-rebuild-su3["ship-rebuild-su3<br/>Add backend tests for team directory ..."]
+    ship-rebuild-unv["ship-rebuild-unv<br/>Finalize person persistence adapter c..."]
+    class ship-rebuild-1ej open
+    class ship-rebuild-1g1 open
+    class ship-rebuild-25f open
+    class ship-rebuild-25j open
+    class ship-rebuild-2gz open
+    class ship-rebuild-2ip open
+    class ship-rebuild-2oe open
+    class ship-rebuild-2ov open
+    class ship-rebuild-2u8 open
+    class ship-rebuild-2zc open
+    class ship-rebuild-3bb inprogress
+    class ship-rebuild-3c4 open
+    class ship-rebuild-3fq open
+    class ship-rebuild-3lz open
+    class ship-rebuild-3mb open
+    class ship-rebuild-3uu open
+    class ship-rebuild-f00 open
+    class ship-rebuild-sfe open
+    class ship-rebuild-su3 open
+    class ship-rebuild-unv open
+    end
+    subgraph Phase: foundation
+    ship-rebuild-11b["ship-rebuild-11b<br/>Lock API package entrypoints and boot..."]
+    ship-rebuild-1f4["ship-rebuild-1f4<br/>Define API infrastructure boundary co..."]
+    ship-rebuild-1ll["ship-rebuild-1ll<br/>Finish API typecheck cleanup after pe..."]
+    ship-rebuild-1nd["ship-rebuild-1nd<br/>Finish root typecheck cleanup after a..."]
+    ship-rebuild-1qt["ship-rebuild-1qt<br/>Finish root typecheck cleanup after a..."]
+    ship-rebuild-294["ship-rebuild-294<br/>Update auth-memory tests and bootstra..."]
+    ship-rebuild-2gx["ship-rebuild-2gx<br/>Finish API typecheck cleanup after pe..."]
+    ship-rebuild-306["ship-rebuild-306<br/>Add placeholder API module seams for ..."]
+    ship-rebuild-3bw["ship-rebuild-3bw<br/>Stabilize API app factory and route r..."]
+    ship-rebuild-3vr["ship-rebuild-3vr<br/>Update auth-memory tests and bootstra..."]
+    ship-rebuild-84y["ship-rebuild-84y<br/>Document persistence and API conventi..."]
+    ship-rebuild-cm2["ship-rebuild-cm2<br/>Finalize health route dependency repo..."]
+    class ship-rebuild-11b open
+    class ship-rebuild-1f4 open
+    class ship-rebuild-1ll open
+    class ship-rebuild-1nd open
+    class ship-rebuild-1qt open
+    class ship-rebuild-294 open
+    class ship-rebuild-2gx open
+    class ship-rebuild-306 open
+    class ship-rebuild-3bw open
+    class ship-rebuild-3vr open
+    class ship-rebuild-84y open
+    class ship-rebuild-cm2 open
+    end
+    ship-rebuild-10s["ship-rebuild-10s<br/>Fix pre-existing typecheck failures o..."]
+    ship-rebuild-10y["ship-rebuild-10y<br/>Align memory persistence auth/workspa..."]
+    ship-rebuild-14f["ship-rebuild-14f<br/>Expose weekly artifact backend routes..."]
+    ship-rebuild-15y["ship-rebuild-15y<br/>Add cross-cutting tests for core inva..."]
+    ship-rebuild-160["ship-rebuild-160<br/>Fix pre-existing typecheck failures o..."]
+    ship-rebuild-1as["ship-rebuild-1as<br/>Fix pre-existing lint, test failures"]
+    ship-rebuild-1c4["ship-rebuild-1c4<br/>Polish weekly artifact route integrat..."]
+    ship-rebuild-1co["ship-rebuild-1co<br/>Implement team directory and people b..."]
+    ship-rebuild-1e7["ship-rebuild-1e7<br/>Fix pre-existing typecheck failures o..."]
+    ship-rebuild-1fm["ship-rebuild-1fm<br/>Implement search backend and shared q..."]
+    ship-rebuild-1mo["ship-rebuild-1mo<br/>Expose weekly artifact API routes and..."]
+    ship-rebuild-1of["ship-rebuild-1of<br/>Finish shared work fixture/query laye..."]
+    ship-rebuild-1oy["ship-rebuild-1oy<br/>Finish manager weekly artifact review..."]
+    ship-rebuild-1r7["ship-rebuild-1r7<br/>Complete My Week weekly artifact edit..."]
+    ship-rebuild-1uy["ship-rebuild-1uy<br/>Implement realtime notification backe..."]
+    ship-rebuild-1xe["ship-rebuild-1xe<br/>Fix pre-existing typecheck failures o..."]
+    ship-rebuild-1yw["ship-rebuild-1yw<br/>Polish my-week weekly artifact editor..."]
+    ship-rebuild-206["ship-rebuild-206<br/>Separate person/practitioner seed loa..."]
+    ship-rebuild-21v["ship-rebuild-21v<br/>Trim and rebalance sprint API tests a..."]
+    ship-rebuild-29d["ship-rebuild-29d<br/>Implement people persistence rules an..."]
+    ship-rebuild-2ai["ship-rebuild-2ai<br/>Implement weekly artifact persistence..."]
+    ship-rebuild-2cq["ship-rebuild-2cq<br/>Implement comments, activity, and his..."]
+    ship-rebuild-2d8["ship-rebuild-2d8<br/>Add weekly workflow integration tests..."]
+    ship-rebuild-2ft["ship-rebuild-2ft<br/>Ship sprint CRUD and lifecycle backen..."]
+    ship-rebuild-2gi["ship-rebuild-2gi<br/>Stabilize weekly artifact shared pres..."]
+    ship-rebuild-2gt["ship-rebuild-2gt<br/>Audit and document person persistence..."]
+    ship-rebuild-2ik["ship-rebuild-2ik<br/>Harden weekly artifact persistence in..."]
+    ship-rebuild-2iy["ship-rebuild-2iy<br/>Complete manager weekly approvals and..."]
+    ship-rebuild-2j5["ship-rebuild-2j5<br/>Fix pre-existing typecheck failures o..."]
+    ship-rebuild-2k1["ship-rebuild-2k1<br/>Implement authentication, session, an..."]
+    ship-rebuild-2r7["ship-rebuild-2r7<br/>Fix pre-existing typecheck failures o..."]
+    ship-rebuild-2rx["ship-rebuild-2rx<br/>Fix pre-existing typecheck failures o..."]
+    ship-rebuild-2w2["ship-rebuild-2w2<br/>Fix pre-existing typecheck failures o..."]
+    ship-rebuild-2wf["ship-rebuild-2wf<br/>Build search and settings UI surfaces"]
+    ship-rebuild-300["ship-rebuild-300<br/>Fix pre-existing typecheck, test fail..."]
+    ship-rebuild-302["ship-rebuild-302<br/>Define shared domain model and worksp..."]
+    ship-rebuild-36w["ship-rebuild-36w<br/>Finalize API bootstrap and route regi..."]
+    ship-rebuild-37m["ship-rebuild-37m<br/>Establish web app shell and route pla..."]
+    ship-rebuild-39p["ship-rebuild-39p<br/>Fix pre-existing typecheck failures o..."]
+    ship-rebuild-3e9["ship-rebuild-3e9<br/>Align memory persistence auth entitie..."]
+    ship-rebuild-3jb["ship-rebuild-3jb<br/>Fix pre-existing typecheck failures o..."]
+    ship-rebuild-3jy["ship-rebuild-3jy<br/>Build core work management UI for pro..."]
+    ship-rebuild-3lw["ship-rebuild-3lw<br/>Rewire people route/test dependencies..."]
+    ship-rebuild-3vv["ship-rebuild-3vv<br/>Fix pre-existing typecheck failures o..."]
+    ship-rebuild-4do["ship-rebuild-4do<br/>Lock weekly artifact persistence inte..."]
+    ship-rebuild-4xt["ship-rebuild-4xt<br/>Implement people persistence and work..."]
+    ship-rebuild-8jo["ship-rebuild-8jo<br/>Fix pre-existing typecheck failures o..."]
+    ship-rebuild-9y8["ship-rebuild-9y8<br/>Establish API app skeleton and infras..."]
+    ship-rebuild-fhu["ship-rebuild-fhu<br/>Document runbooks and phase-end integ..."]
+    ship-rebuild-k3a["ship-rebuild-k3a<br/>Ship sprint standup boundary and deta..."]
+    ship-rebuild-n6s["ship-rebuild-n6s<br/>Implement sprint backend resources an..."]
+    ship-rebuild-quf["ship-rebuild-quf<br/>Build comments, activity feed, and no..."]
+    ship-rebuild-srh["ship-rebuild-srh<br/>Implement weekly artifacts backend wi..."]
+    ship-rebuild-vxv["ship-rebuild-vxv<br/>Build weekly artifacts and approval UI"]
+    classDef open fill:#50FA7B,stroke:#333,color:#000
+    classDef inprogress fill:#8BE9FD,stroke:#333,color:#000
+    classDef blocked fill:#FF5555,stroke:#333,color:#000
+    classDef closed fill:#6272A4,stroke:#333,color:#fff
+    class ship-rebuild-10s closed
+    class ship-rebuild-10y closed
+    class ship-rebuild-14f closed
+    class ship-rebuild-15y open
+    class ship-rebuild-160 closed
+    class ship-rebuild-1as closed
+    class ship-rebuild-1c4 open
+    class ship-rebuild-1co closed
+    class ship-rebuild-1e7 closed
+    class ship-rebuild-1fm open
+    class ship-rebuild-1mo open
+    class ship-rebuild-1of closed
+    class ship-rebuild-1oy open
+    class ship-rebuild-1r7 open
+    class ship-rebuild-1uy open
+    class ship-rebuild-1xe closed
+    class ship-rebuild-1yw open
+    class ship-rebuild-206 open
+    class ship-rebuild-21v open
+    class ship-rebuild-29d closed
+    class ship-rebuild-2ai closed
+    class ship-rebuild-2cq open
+    class ship-rebuild-2d8 open
+    class ship-rebuild-2ft closed
+    class ship-rebuild-2gi open
+    class ship-rebuild-2gt open
+    class ship-rebuild-2ik open
+    class ship-rebuild-2iy open
+    class ship-rebuild-2j5 closed
+    class ship-rebuild-2k1 closed
+    class ship-rebuild-2r7 closed
+    class ship-rebuild-2rx closed
+    class ship-rebuild-2w2 closed
+    class ship-rebuild-2wf open
+    class ship-rebuild-300 closed
+    class ship-rebuild-302 closed
+    class ship-rebuild-36w closed
+    class ship-rebuild-37m closed
+    class ship-rebuild-39p closed
+    class ship-rebuild-3e9 closed
+    class ship-rebuild-3jb closed
+    class ship-rebuild-3jy closed
+    class ship-rebuild-3lw open
+    class ship-rebuild-3vv closed
+    class ship-rebuild-4do closed
+    class ship-rebuild-4xt closed
+    class ship-rebuild-8jo closed
+    class ship-rebuild-9y8 closed
+    class ship-rebuild-fhu open
+    class ship-rebuild-k3a closed
+    class ship-rebuild-n6s closed
+    class ship-rebuild-quf open
+    class ship-rebuild-srh closed
+    class ship-rebuild-vxv closed
+    ship-rebuild-14f ==> ship-rebuild-2ai
+    ship-rebuild-15y ==> ship-rebuild-3bb
+    ship-rebuild-15y ==> ship-rebuild-3jy
+    ship-rebuild-15y ==> ship-rebuild-n6s
+    ship-rebuild-15y ==> ship-rebuild-srh
+    ship-rebuild-15y ==> ship-rebuild-vxv
+    ship-rebuild-1c4 ==> ship-rebuild-37m
+    ship-rebuild-1co ==> ship-rebuild-2k1
+    ship-rebuild-1co ==> ship-rebuild-302
+    ship-rebuild-1co ==> ship-rebuild-9y8
+    ship-rebuild-1f4 ==> ship-rebuild-36w
+    ship-rebuild-1fm ==> ship-rebuild-2cq
+    ship-rebuild-1fm ==> ship-rebuild-2k1
+    ship-rebuild-1fm ==> ship-rebuild-302
+    ship-rebuild-1fm ==> ship-rebuild-3bb
+    ship-rebuild-1fm ==> ship-rebuild-3mb
+    ship-rebuild-1fm ==> ship-rebuild-9y8
+    ship-rebuild-1fm ==> ship-rebuild-srh
+    ship-rebuild-1g1 ==> ship-rebuild-4xt
+    ship-rebuild-1ll ==> ship-rebuild-10y
+    ship-rebuild-1mo ==> ship-rebuild-1co
+    ship-rebuild-1mo ==> ship-rebuild-2k1
+    ship-rebuild-1mo ==> ship-rebuild-302
+    ship-rebuild-1mo ==> ship-rebuild-9y8
+    ship-rebuild-1mo ==> ship-rebuild-n6s
+    ship-rebuild-1my ==> ship-rebuild-1co
+    ship-rebuild-1my ==> ship-rebuild-2k1
+    ship-rebuild-1my ==> ship-rebuild-302
+    ship-rebuild-1my ==> ship-rebuild-9y8
+    ship-rebuild-1my ==> ship-rebuild-n6s
+    ship-rebuild-1nd ==> ship-rebuild-3e9
+    ship-rebuild-1of ==> ship-rebuild-2k1
+    ship-rebuild-1of ==> ship-rebuild-302
+    ship-rebuild-1of ==> ship-rebuild-37m
+    ship-rebuild-1oy ==> ship-rebuild-1co
+    ship-rebuild-1oy ==> ship-rebuild-2k1
+    ship-rebuild-1oy ==> ship-rebuild-37m
+    ship-rebuild-1oy ==> ship-rebuild-n6s
+    ship-rebuild-1r7 ==> ship-rebuild-1co
+    ship-rebuild-1r7 ==> ship-rebuild-2k1
+    ship-rebuild-1r7 ==> ship-rebuild-37m
+    ship-rebuild-1r7 ==> ship-rebuild-n6s
+    ship-rebuild-1t3 ==> ship-rebuild-2ai
+    ship-rebuild-1uy ==> ship-rebuild-2k1
+    ship-rebuild-1uy ==> ship-rebuild-302
+    ship-rebuild-1uy ==> ship-rebuild-9y8
+    ship-rebuild-1yw ==> ship-rebuild-1co
+    ship-rebuild-1yw ==> ship-rebuild-2k1
+    ship-rebuild-1yw ==> ship-rebuild-37m
+    ship-rebuild-1yw ==> ship-rebuild-n6s
+    ship-rebuild-206 ==> ship-rebuild-302
+    ship-rebuild-206 ==> ship-rebuild-9y8
+    ship-rebuild-21v ==> ship-rebuild-302
+    ship-rebuild-25f ==> ship-rebuild-302
+    ship-rebuild-25f ==> ship-rebuild-k3a
+    ship-rebuild-25j ==> ship-rebuild-302
+    ship-rebuild-29d ==> ship-rebuild-2k1
+    ship-rebuild-29d ==> ship-rebuild-302
+    ship-rebuild-29d ==> ship-rebuild-9y8
+    ship-rebuild-2ai ==> ship-rebuild-1co
+    ship-rebuild-2ai ==> ship-rebuild-2k1
+    ship-rebuild-2ai ==> ship-rebuild-302
+    ship-rebuild-2ai ==> ship-rebuild-9y8
+    ship-rebuild-2ai ==> ship-rebuild-n6s
+    ship-rebuild-2c6 ==> ship-rebuild-1co
+    ship-rebuild-2c6 ==> ship-rebuild-2k1
+    ship-rebuild-2c6 ==> ship-rebuild-302
+    ship-rebuild-2c6 ==> ship-rebuild-4do
+    ship-rebuild-2c6 ==> ship-rebuild-9y8
+    ship-rebuild-2c6 ==> ship-rebuild-n6s
+    ship-rebuild-2cq ==> ship-rebuild-2k1
+    ship-rebuild-2cq ==> ship-rebuild-302
+    ship-rebuild-2cq ==> ship-rebuild-9y8
+    ship-rebuild-2d8 ==> ship-rebuild-14f
+    ship-rebuild-2dk ==> ship-rebuild-1co
+    ship-rebuild-2dk ==> ship-rebuild-2k1
+    ship-rebuild-2dk ==> ship-rebuild-302
+    ship-rebuild-2dk ==> ship-rebuild-9y8
+    ship-rebuild-2dk ==> ship-rebuild-n6s
+    ship-rebuild-2ft ==> ship-rebuild-302
+    ship-rebuild-2gi ==> ship-rebuild-1co
+    ship-rebuild-2gi ==> ship-rebuild-2k1
+    ship-rebuild-2gi ==> ship-rebuild-37m
+    ship-rebuild-2gi ==> ship-rebuild-n6s
+    ship-rebuild-2gt ==> ship-rebuild-302
+    ship-rebuild-2gx ==> ship-rebuild-10y
+    ship-rebuild-2gz ==> ship-rebuild-2k1
+    ship-rebuild-2gz ==> ship-rebuild-302
+    ship-rebuild-2gz ==> ship-rebuild-37m
+    ship-rebuild-2ik ==> ship-rebuild-1co
+    ship-rebuild-2ik ==> ship-rebuild-2k1
+    ship-rebuild-2ik ==> ship-rebuild-302
+    ship-rebuild-2ik ==> ship-rebuild-9y8
+    ship-rebuild-2ik ==> ship-rebuild-n6s
+    ship-rebuild-2ip ==> ship-rebuild-2k1
+    ship-rebuild-2ip ==> ship-rebuild-302
+    ship-rebuild-2ip ==> ship-rebuild-9y8
+    ship-rebuild-2iy ==> ship-rebuild-1co
+    ship-rebuild-2iy ==> ship-rebuild-2k1
+    ship-rebuild-2iy ==> ship-rebuild-37m
+    ship-rebuild-2iy ==> ship-rebuild-n6s
+    ship-rebuild-2k1 ==> ship-rebuild-302
+    ship-rebuild-2k1 ==> ship-rebuild-9y8
+    ship-rebuild-2oe ==> ship-rebuild-4xt
+    ship-rebuild-2ov ==> ship-rebuild-1of
+    ship-rebuild-2u8 ==> ship-rebuild-29d
+    ship-rebuild-2wf ==> ship-rebuild-2k1
+    ship-rebuild-2wf ==> ship-rebuild-37m
+    ship-rebuild-2zc ==> ship-rebuild-2k1
+    ship-rebuild-2zc ==> ship-rebuild-302
+    ship-rebuild-2zc ==> ship-rebuild-9y8
+    ship-rebuild-306 ==> ship-rebuild-36w
+    ship-rebuild-35r ==> ship-rebuild-302
+    ship-rebuild-35r ==> ship-rebuild-9y8
+    ship-rebuild-3bb ==> ship-rebuild-302
+    ship-rebuild-3c4 ==> ship-rebuild-2ft
+    ship-rebuild-3c4 ==> ship-rebuild-302
+    ship-rebuild-3c9 ==> ship-rebuild-302
+    ship-rebuild-3c9 ==> ship-rebuild-9y8
+    ship-rebuild-3d7 ==> ship-rebuild-1co
+    ship-rebuild-3d7 ==> ship-rebuild-2k1
+    ship-rebuild-3d7 ==> ship-rebuild-302
+    ship-rebuild-3d7 ==> ship-rebuild-9y8
+    ship-rebuild-3d7 ==> ship-rebuild-n6s
+    ship-rebuild-3dd ==> ship-rebuild-2ai
+    ship-rebuild-3fq ==> ship-rebuild-2ft
+    ship-rebuild-3fq ==> ship-rebuild-302
+    ship-rebuild-3hp ==> ship-rebuild-2ai
+    ship-rebuild-3jy ==> ship-rebuild-2k1
+    ship-rebuild-3jy ==> ship-rebuild-302
+    ship-rebuild-3jy ==> ship-rebuild-37m
+    ship-rebuild-3lz ==> ship-rebuild-2k1
+    ship-rebuild-3lz ==> ship-rebuild-302
+    ship-rebuild-3lz ==> ship-rebuild-37m
+    ship-rebuild-3pq ==> ship-rebuild-302
+    ship-rebuild-3pq ==> ship-rebuild-9y8
+    ship-rebuild-3uu ==> ship-rebuild-302
+    ship-rebuild-3vr ==> ship-rebuild-3e9
+    ship-rebuild-4do ==> ship-rebuild-1co
+    ship-rebuild-4do ==> ship-rebuild-2k1
+    ship-rebuild-4do ==> ship-rebuild-302
+    ship-rebuild-4do ==> ship-rebuild-9y8
+    ship-rebuild-4do ==> ship-rebuild-n6s
+    ship-rebuild-4xt ==> ship-rebuild-2k1
+    ship-rebuild-4xt ==> ship-rebuild-302
+    ship-rebuild-4xt ==> ship-rebuild-9y8
+    ship-rebuild-5mc ==> ship-rebuild-1t3
+    ship-rebuild-5mc ==> ship-rebuild-3hp
+    ship-rebuild-5yl ==> ship-rebuild-2ai
+    ship-rebuild-f00 ==> ship-rebuild-1of
+    ship-rebuild-fhu ==> ship-rebuild-3jy
+    ship-rebuild-fhu ==> ship-rebuild-84y
+    ship-rebuild-fhu ==> ship-rebuild-quf
+    ship-rebuild-fhu ==> ship-rebuild-vxv
+    ship-rebuild-k3a ==> ship-rebuild-2ft
+    ship-rebuild-k3a ==> ship-rebuild-302
+    ship-rebuild-n6s ==> ship-rebuild-302
+    ship-rebuild-quf ==> ship-rebuild-2k1
+    ship-rebuild-quf ==> ship-rebuild-37m
+    ship-rebuild-sfe ==> ship-rebuild-3c4
+    ship-rebuild-sfe ==> ship-rebuild-3fq
+    ship-rebuild-srh ==> ship-rebuild-1co
+    ship-rebuild-srh ==> ship-rebuild-2k1
+    ship-rebuild-srh ==> ship-rebuild-302
+    ship-rebuild-srh ==> ship-rebuild-9y8
+    ship-rebuild-srh ==> ship-rebuild-n6s
+    ship-rebuild-su3 ==> ship-rebuild-29d
+    ship-rebuild-su3 ==> ship-rebuild-2u8
+    ship-rebuild-unv ==> ship-rebuild-2k1
+    ship-rebuild-unv ==> ship-rebuild-302
+    ship-rebuild-unv ==> ship-rebuild-9y8
+    ship-rebuild-vxv ==> ship-rebuild-1co
+    ship-rebuild-vxv ==> ship-rebuild-2k1
+    ship-rebuild-vxv ==> ship-rebuild-37m
+    ship-rebuild-vxv ==> ship-rebuild-n6s
+    ship-rebuild-yc7 ==> ship-rebuild-2ai
+  </pre>
+</div>
+
+<h2>Cost Breakdown</h2>
+<table>
+    <thead><tr><th>Bead</th><th>Title</th><th>Sessions</th><th>Tokens</th><th>Est. cost</th></tr></thead>
+    <tbody><tr>
+    <td>(no bead)</td>
+    <td><small>(no bead)</small></td>
+    <td>7</td>
+    <td>2.79M</td>
+    <td>$6.61</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-n6s</td>
+    <td><small>Implement sprint backend resources and my-week aggregation</small></td>
+    <td>1</td>
+    <td>851.1K</td>
+    <td>$2.16</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-3jy</td>
+    <td><small>Build core work management UI for programs, projects, issues, and team</small></td>
+    <td>1</td>
+    <td>834.3K</td>
+    <td>$2.14</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-srh</td>
+    <td><small>Implement weekly artifacts backend with approval workflows</small></td>
+    <td>1</td>
+    <td>829.7K</td>
+    <td>$2.10</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-14f</td>
+    <td><small>Expose weekly artifact backend routes and detail responses</small></td>
+    <td>1</td>
+    <td>839.1K</td>
+    <td>$2.05</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-vxv</td>
+    <td><small>Build weekly artifacts and approval UI</small></td>
+    <td>1</td>
+    <td>824.3K</td>
+    <td>$2.05</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-4do</td>
+    <td><small>Lock weekly artifact persistence interfaces and seed snapshot inputs</small></td>
+    <td>1</td>
+    <td>832.9K</td>
+    <td>$2.04</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-2ai</td>
+    <td><small>Implement weekly artifact persistence and approval invariants</small></td>
+    <td>1</td>
+    <td>836.8K</td>
+    <td>$2.03</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-29d</td>
+    <td><small>Implement people persistence rules and shared contracts</small></td>
+    <td>1</td>
+    <td>827.7K</td>
+    <td>$2.01</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-2k1</td>
+    <td><small>Implement authentication, session, and workspace membership backend</small></td>
+    <td>1</td>
+    <td>819.8K</td>
+    <td>$2.01</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-1of</td>
+    <td><small>Finish shared work fixture/query layer for core work UI</small></td>
+    <td>1</td>
+    <td>832.9K</td>
+    <td>$2.00</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-4xt</td>
+    <td><small>Implement people persistence and workspace-scoped person records</small></td>
+    <td>1</td>
+    <td>813.5K</td>
+    <td>$1.96</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-2ft</td>
+    <td><small>Ship sprint CRUD and lifecycle backend resources</small></td>
+    <td>1</td>
+    <td>809.5K</td>
+    <td>$1.95</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-k3a</td>
+    <td><small>Ship sprint standup boundary and detail read models</small></td>
+    <td>1</td>
+    <td>811.3K</td>
+    <td>$1.95</td>
+  </tr>
+<tr>
+    <td>ship-rebuild-1co</td>
+    <td><small>Implement team directory and people backend resources</small></td>
+    <td>1</td>
+    <td>809.0K</td>
+    <td>$1.95</td>
+  </tr></tbody>
+  </table>
+  <p><small>Pricing: $2.50/M input, $1.25/M cached, $10.00/M output. Top 15 by cost.</small></p>
+
+<h2>Error Analysis</h2>
+<div class="error-grid">
+    <div>
+      <h3>Outcome Breakdown</h3>
+      <table><thead><tr><th>Outcome</th><th>Count</th><th>%</th></tr></thead>
+      <tbody><tr>
+      <td class="outcome-escalate">&#9888;&#65039; escalate</td>
+      <td>42</td>
+      <td>84%</td>
+    </tr>
+<tr>
+      <td class="outcome-success">&#9989; success</td>
+      <td>6</td>
+      <td>12%</td>
+    </tr>
+<tr>
+      <td class="outcome-crash">&#10060; crash</td>
+      <td>1</td>
+      <td>2%</td>
+    </tr>
+<tr>
+      <td class="outcome-running">&#9654;&#65039; running</td>
+      <td>1</td>
+      <td>2%</td>
+    </tr></tbody></table>
+    </div>
+    <div>
+      <h3>Escalation Reasons</h3>
+      <table><thead><tr><th>Reason</th><th>Count</th></tr></thead><tbody><tr><td>flag</td><td>32</td></tr>
+<tr><td>need_replan</td><td>14</td></tr>
+<tr><td>blocked</td><td>1</td></tr>
+<tr><td>bead_too_large</td><td>1</td></tr></tbody></table>
+    </div>
+    <div>
+      <h3>Most Retried Beads</h3>
+      <p>No retries.</p>
+    </div>
+  </div>
+
+<h2>Sessions (50)</h2>
+<table id="sessions-table">
+    <thead><tr>
+      <th>#</th><th>Time</th><th>Role</th><th>Bead</th>
+      <th>Tokens (in/out)</th><th>Cache</th><th>Tools</th>
+      <th>Errors</th><th>Duration</th><th>Outcome</th>
+    </tr></thead>
+    <tbody><tr>
+      <td>1</td>
+      <td>3/26/2026, 2:29:11 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-fhu<br><small>Document runbooks and phase-end integration checkpoints</small></td>
+      <td>525.3K / 7.4K</td>
+      <td>1%</td>
+      <td>58</td>
+      <td><span class="error-count">3</span></td>
+      <td>2m 43s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Bootstrap complete: 20 beads created across 5 phases. Ready for summoner.">blocked</small></td>
+    </tr>
+<tr>
+      <td>2</td>
+      <td>3/26/2026, 2:31:56 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>—</td>
+      <td>180.2K / 1.6K</td>
+      <td>21%</td>
+      <td>30</td>
+      <td><span class="error-count">1</span></td>
+      <td>0ms</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-3jb typecheck fix approach: I found TS6305 comes from api/web project references expecting shared/dist declaration outputs, while the repo-wide typecheck runs plain `tsc --noEmit` per workspace without first building shared. I’m fixing this by making api and web resolve `@ship/shared` directly to shared source via tsconfig path mapping and removing the project-reference dependency on built outputs, rather than adding a build step to typecheck scripts. Alternative would be changing workspace scripts to build shared before typecheck, but that changes task runner semantics and is heavier for this unblocker.">flag</small></td>
+    </tr>
+<tr>
+      <td>3</td>
+      <td>3/26/2026, 2:32:34 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-302<br><small>Define shared domain model and workspace invariants</small></td>
+      <td>380.6K / 5.5K</td>
+      <td>17%</td>
+      <td>35</td>
+      <td><span class="error-count">2</span></td>
+      <td>0ms</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Lint config is currently repo-broken outside this bead: Shared typecheck passes, but lint fails before evaluating my changes because root eslint.config.js uses ESM syntax while the repo root package.json is still `type: commonjs`. I did not modify shared code to work around this because it is a cross-repo tooling issue outside the bead’s scope. Alternative would be changing root lint config/package type here, but that would touch shared infrastructure and could conflict with parallel work.">flag</small></td>
+    </tr>
+<tr>
+      <td>4</td>
+      <td>3/26/2026, 2:37:51 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-9y8<br><small>Establish API app skeleton and infrastructure boundaries</small></td>
+      <td>417.3K / 5.1K</td>
+      <td>15%</td>
+      <td>59</td>
+      <td><span class="error-count">5</span></td>
+      <td>1m 44s</td>
+      <td class="outcome-success">&#9989; success<br><small title="Repo baseline tooling fails independent of this bead: The required quality checks exposed existing repo-level configuration issues beyond this task: api/web tsconfig rootDir settings reject workspace path imports from @ship/shared, root eslint.config.js is ESM but the repo root package.json is commonjs, and web test script fails when no tests exist. I will fix only the api/shared integration needed for this bead if possible, but I am avoiding broader shared/tooling refactors outside scope. Alternative would be to change repo-wide tooling in this bead, which seems lane-crossing.">flag</small></td>
+    </tr>
+<tr>
+      <td>5</td>
+      <td>3/26/2026, 2:39:37 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-2k1<br><small>Implement authentication, session, and workspace membership backend</small></td>
+      <td>809.7K / 10.2K</td>
+      <td>12%</td>
+      <td>56</td>
+      <td><span class="error-count">1</span></td>
+      <td>2m 42s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-2k1 auth implementation correction in progress: While implementing the auth boundary, I found the existing minimal persistence contract lacked lookup methods needed to rebuild AuthResponse on session refresh without unsafe hacks. I’m expanding only the persistence interface needed for auth (user/workspace lookup by id) rather than changing broader architecture. Alternative was to return a smaller refresh payload, but that would diverge from the shared DTO shape and weaken web readiness.">flag</small></td>
+    </tr>
+<tr>
+      <td>6</td>
+      <td>3/26/2026, 2:42:19 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-3pq<br><small>Wire memory auth into default API dependencies and cover with focused tests</small></td>
+      <td>235.1K / 1.6K</td>
+      <td>8%</td>
+      <td>30</td>
+      <td><span class="error-count">4</span></td>
+      <td>37s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Completed requested split of oversized bead ship-rebuild-2k1 after reviewing its description and partial disk work. Created ship-rebuild-35r (memory auth boundary), ship-rebuild-3c9 (auth HTTP module routes), and ship-rebuild-3pq (bootstrap wiring and focused tests), then closed the original bead as superseded by those smaller slices.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>7</td>
+      <td>3/26/2026, 2:42:59 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>—</td>
+      <td>153.6K / 1.3K</td>
+      <td>21%</td>
+      <td>24</td>
+      <td><span class="error-count">3</span></td>
+      <td>0ms</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-1xe scope narrower than expected: I found only one current typecheck failure despite the bead describing main as broadly blocked: createMemoryPersistence constructs UserAccount with audit timestamp fields, but UserAccount only includes id/email/displayName/lastActiveAt. I’m fixing just this concrete mismatch to unblock agents rather than broadening shared interfaces, because changing the shared contract would affect more modules and violate lane discipline. Alternative would be to add audit fields to UserAccount if the domain truly intends that.">flag</small></td>
+    </tr>
+<tr>
+      <td>8</td>
+      <td>3/26/2026, 2:43:36 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-37m<br><small>Establish web app shell and route placeholders</small></td>
+      <td>585.8K / 7.2K</td>
+      <td>6%</td>
+      <td>48</td>
+      <td>0</td>
+      <td>0ms</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-37m route implementation assumptions: I’m proceeding with a minimal React app shell built inside web/src without adding new runtime deps like react-router, because web/package.json currently only includes React types/runtime-adjacent packages and the bead says placeholders only. I’ll implement a lightweight hash/path-aware route map and feature placeholders to keep stable file locations. Alternative would be adding react-router now, but that expands scope and package surface for a foundation bead.">flag</small></td>
+    </tr>
+<tr>
+      <td>9</td>
+      <td>3/26/2026, 2:45:39 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>—</td>
+      <td>621.5K / 5.0K</td>
+      <td>11%</td>
+      <td>92</td>
+      <td><span class="error-count">6</span></td>
+      <td>0ms</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-300 plan: fix TS config/package boundary issues in web: I’m treating this bead as primarily a workspace/configuration repair rather than editing every feature file individually. The dominant failures are web importing @ship/shared source through a tsconfig path alias plus NodeNext extension errors and missing React DOM types. I’ll fix package/tsconfig wiring and add explicit .js extensions to web’s relative imports where needed, instead of changing shared interfaces. Alternative would be broad source refactors or introducing project references first, but that seems larger and unnecessary for unblocking typecheck.">flag</small></td>
+    </tr>
+<tr>
+      <td>10</td>
+      <td>3/26/2026, 2:50:05 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-36w<br><small>Finalize API bootstrap and route registry skeleton</small></td>
+      <td>572.6K / 6.3K</td>
+      <td>14%</td>
+      <td>60</td>
+      <td><span class="error-count">4</span></td>
+      <td>1m 58s</td>
+      <td class="outcome-success">&#9989; success<br><small title="Repo lint config is currently broken outside bead scope: During DoD checks for ship-rebuild-36w, `npm run lint -w api` fails before evaluating my changes because the repo root uses `eslint.config.js` with ESM syntax while the root package is CommonJS, so Node cannot load the config. I’m not changing it because the bead scope is limited to API bootstrap files and tests. Alternative would be renaming the config to `.mjs` or switching package type, but that is a repo-wide tooling change best handled in a dedicated bead.">flag</small></td>
+    </tr>
+<tr>
+      <td>11</td>
+      <td>3/26/2026, 2:52:04 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-3jy<br><small>Build core work management UI for programs, projects, issues, and team</small></td>
+      <td>814.7K / 19.6K</td>
+      <td>10%</td>
+      <td>59</td>
+      <td><span class="error-count">2</span></td>
+      <td>4m 37s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-3jy scope appears larger than current web scaffold: I found the web package currently contains only a routes manifest and one test, with no existing React app shell, components, data layer, or backend resource modules for programs/projects/issues/team. The bead asks for end-to-end UI and data wiring across multiple screens. I’m proceeding by building a self-contained typed React/Vite UI module set with in-memory/mock data aligned to shared contracts and route placeholders, because changing backend/shared interfaces would exceed lane/scope and the described backend filters are not yet present in api/src. Alternative would be to escalate as oversized or blocked on missing backend endpoints.">flag</small></td>
+    </tr>
+<tr>
+      <td>12</td>
+      <td>3/26/2026, 2:56:42 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-f00<br><small>Complete issues and team work-management screens</small></td>
+      <td>184.9K / 1.7K</td>
+      <td>16%</td>
+      <td>31</td>
+      <td>0</td>
+      <td>38s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Oversized bead ship-rebuild-3jy was inspected and split based on the partial web UI work already on disk. Created ship-rebuild-1of for shared work fixture/query layer, ship-rebuild-2ov for programs/projects screens, and ship-rebuild-f00 for issues/team screens, then closed ship-rebuild-3jy. Partial files observed: web/src/features/work/workData.ts, web/src/features/work/WorkSections.tsx, web/src/features/programs/ProgramsPage.tsx, web/src/features/projects/ProjectsPage.tsx, web/src/features/issues/IssuesPage.tsx, web/src/features/team/TeamPage.tsx, web/src/app/App.tsx, and web/src/app/App.test.tsx.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>13</td>
+      <td>3/26/2026, 2:57:24 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>—</td>
+      <td>539.4K / 4.1K</td>
+      <td>14%</td>
+      <td>44</td>
+      <td><span class="error-count">3</span></td>
+      <td>0ms</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-2j5 path assumption for web workspace: I found the repo uses top-level `web/`, `api/`, and `shared/` directories per CLAUDE/ARCHITECTURE, not `apps/web/`. I’m proceeding against `web/src` and related shared files. Alternative would be a nested apps layout, but that does not exist here.">flag</small></td>
+    </tr>
+<tr>
+      <td>14</td>
+      <td>3/26/2026, 2:58:51 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-1of<br><small>Finish shared work fixture/query layer for core work UI</small></td>
+      <td>829.0K / 3.9K</td>
+      <td>11%</td>
+      <td>58</td>
+      <td><span class="error-count">4</span></td>
+      <td>1m 40s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Lint configuration failure is pre-existing: While verifying ship-rebuild-1of, `npm run lint` fails before checking my changes because the repo root uses `eslint.config.js` with ESM imports but the root package is CommonJS. I left this untouched because it is a repo-wide tooling issue outside the bead scope. Alternative would be to fix root lint config/package type here, but that would modify shared infrastructure beyond the assigned shared work fixture/query layer.">flag</small></td>
+    </tr>
+<tr>
+      <td>15</td>
+      <td>3/26/2026, 3:00:31 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-2gz<br><small>Finish reusable work summary and team section components</small></td>
+      <td>161.7K / 1.3K</td>
+      <td>19%</td>
+      <td>25</td>
+      <td>0</td>
+      <td>35s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Completed requested bead split for ship-rebuild-1of. Created ship-rebuild-1ej (shared work fixture/query helpers) and ship-rebuild-2gz (reusable work summary/team components), then closed the original oversized bead. Partial work was identified in web/src/features/work/workData.ts, web/src/features/work/WorkSections.tsx, and web/src/app/App.test.tsx.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>16</td>
+      <td>3/26/2026, 3:01:08 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-n6s<br><small>Implement sprint backend resources and my-week aggregation</small></td>
+      <td>834.4K / 16.7K</td>
+      <td>9%</td>
+      <td>56</td>
+      <td><span class="error-count">5</span></td>
+      <td>4m 5s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-n6s scope requires extending shared/backend contracts: I’m proceeding by adding new shared API contract types and expanding the in-memory persistence boundary because this bead’s acceptance criteria require concrete sprint CRUD/lifecycle endpoints and my-week aggregation, but the current codebase only has placeholder routes and minimal auth/session persistence. Alternative would be to keep route stubs and defer contract additions to a separate shared-interface bead, but that would leave this feature bead unimplementable.">flag</small></td>
+    </tr>
+<tr>
+      <td>17</td>
+      <td>3/26/2026, 3:05:14 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-25f<br><small>Ship my-week aggregation across active and planning sprints</small></td>
+      <td>241.0K / 1.7K</td>
+      <td>17%</td>
+      <td>29</td>
+      <td><span class="error-count">1</span></td>
+      <td>43s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Completed replanning for ship-rebuild-n6s: reviewed the original bead plus partial work on disk, created replacement beads ship-rebuild-2ft (sprint CRUD/lifecycle), ship-rebuild-k3a (sprint standup/detail reads), and ship-rebuild-25f (my-week aggregation), then closed the original oversized bead.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>18</td>
+      <td>3/26/2026, 3:06:00 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>—</td>
+      <td>581.0K / 3.6K</td>
+      <td>12%</td>
+      <td>57</td>
+      <td><span class="error-count">5</span></td>
+      <td>0ms</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-1e7 scope includes API import/export drift plus route param typing: I found the main typecheck breakage is broader than the truncated bead description: shared contracts exist in shared/src/api/contracts.ts but are not re-exported from shared/src/index.ts, and api/src/modules/createFeatureModules.ts also has strict route-param and readonly-array issues. I’m treating this as part of the same blocking typecheck-fix bead because all failures are pre-existing on main and tightly coupled. Alternative would be to only patch the first file mentioned in the bead description and leave the remaining typecheck errors for a follow-up, but that would not unblock agents.">flag</small></td>
+    </tr>
+<tr>
+      <td>19</td>
+      <td>3/26/2026, 3:11:52 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-1co<br><small>Implement team directory and people backend resources</small></td>
+      <td>804.6K / 4.4K</td>
+      <td>10%</td>
+      <td>54</td>
+      <td><span class="error-count">1</span></td>
+      <td>1m 37s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-1co bead was already split; implementing backend slice in current branch: claimBead returned ship-rebuild-1co even though the bead metadata says it was previously split and has a close_reason. I decided to proceed by implementing the people/team backend resources described in the original acceptance criteria within the current codebase rather than escalating, because the bead remains assigned in progress and the requested capability is still absent. Alternative would have been to stop and ask for reassignment to one of the split beads.">flag</small></td>
+    </tr>
+<tr>
+      <td>20</td>
+      <td>3/26/2026, 3:13:30 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-su3<br><small>Add backend tests for team directory and person issue flows</small></td>
+      <td>186.7K / 1.7K</td>
+      <td>15%</td>
+      <td>31</td>
+      <td><span class="error-count">3</span></td>
+      <td>38s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Oversized bead ship-rebuild-1co was reviewed and split after inspecting the bead description and current partial state on disk. Existing partial work already includes Person domain/contracts plus memory-persistence support for list/create/get person, but no dedicated team/person HTTP routes beyond unrelated my-week support. I created ship-rebuild-29d for people persistence/contracts, ship-rebuild-2u8 for team directory and person resource routes, and ship-rebuild-su3 for backend tests, then closed ship-rebuild-1co.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>21</td>
+      <td>3/26/2026, 3:14:10 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-4xt<br><small>Implement people persistence and workspace-scoped person records</small></td>
+      <td>808.4K / 5.1K</td>
+      <td>11%</td>
+      <td>54</td>
+      <td><span class="error-count">1</span></td>
+      <td>2m 10s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-4xt scope appears partly pre-implemented in memory adapter: I found existing memory persistence methods for countPeopleInWorkspace, listPeople, getPerson, and createPerson already present. I’m proceeding by auditing invariants/docs/tests and tightening workspace-scoped person behavior where needed, rather than introducing new API surface. Alternative would be to treat the bead as already done, but current state lacks explicit tests/docs proving the person-vs-user distinction and person-specific filtering invariants.">flag</small></td>
+    </tr>
+<tr>
+      <td>22</td>
+      <td>3/26/2026, 3:16:21 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-2gt<br><small>Audit and document person persistence invariants for downstream API consumers</small></td>
+      <td>128.7K / 1.5K</td>
+      <td>19%</td>
+      <td>26</td>
+      <td><span class="error-count">3</span></td>
+      <td>34s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Split oversized bead ship-rebuild-4xt after reviewing `br show` and partial on-disk work. Created ship-rebuild-unv for core person persistence behavior, ship-rebuild-206 for seed-loading separation, and ship-rebuild-2gt for docs/invariant cleanup; then closed ship-rebuild-4xt as superseded.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>23</td>
+      <td>3/26/2026, 3:16:57 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-29d<br><small>Implement people persistence rules and shared contracts</small></td>
+      <td>822.0K / 5.7K</td>
+      <td>10%</td>
+      <td>61</td>
+      <td>0</td>
+      <td>2m 1s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-29d: interpreting pagination/query contract gap scope: I decided to keep the existing generic PageRequest/PageResponse shape and tighten people/team-specific query/response contracts rather than introducing a broader pagination redesign. Reason: acceptance mentions 'any pagination/query contract gaps needed for team resources', and current code only uses simple cursor+limit across modules; changing shared paging semantics would widen scope into route parsing and unrelated resources. Alternative would be a repo-wide pagination contract refactor with validated cursor handling for all list endpoints.">flag</small></td>
+    </tr>
+<tr>
+      <td>24</td>
+      <td>3/26/2026, 3:18:59 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-3lw<br><small>Rewire people route/test dependencies to split contract beads</small></td>
+      <td>205.1K / 1.9K</td>
+      <td>13%</td>
+      <td>33</td>
+      <td><span class="error-count">2</span></td>
+      <td>47s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Reviewed ship-rebuild-29d with `br show` and inspected partial implementation on disk. Existing partial work already includes a basic `Person` domain type, people/team query contracts, persistence adapter signatures, in-memory people list/create/get behavior, and focused persistence-oriented tests inside `api/src/lib/app/createApiApp.test.ts`. I split the oversized bead into ship-rebuild-2ip (finalize shared people contracts and persistence interfaces) and ship-rebuild-2zc (harden memory people persistence validation and adapter behavior), then closed ship-rebuild-29d. I also created ship-rebuild-3lw to clean up downstream dependencies because existing beads ship-rebuild-2u8 and ship-rebuild-su3 still depend on the closed parent.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>25</td>
+      <td>3/26/2026, 3:19:49 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>—</td>
+      <td>512.4K / 2.2K</td>
+      <td>16%</td>
+      <td>54</td>
+      <td><span class="error-count">7</span></td>
+      <td>0ms</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-3vv uses stale shared declarations during api typecheck: I found the reported type errors are caused by api/tsconfig resolving @ship/shared to shared/dist/index.d.ts via tsconfig.base.json, while the current shared source already includes Person.isDirectoryVisible, PersonListQuery.includeHidden/userId, and TeamDirectoryResponse.totalCount. I’m proceeding by updating the generated shared/dist declarations to match source so main typecheck can pass. Alternative would be changing tsconfig path mapping to point api at shared/src during typecheck, but that would be a broader interface/tooling change outside this urgent unblocker.">flag</small></td>
+    </tr>
+<tr>
+      <td>26</td>
+      <td>3/26/2026, 3:21:17 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-2ft<br><small>Ship sprint CRUD and lifecycle backend resources</small></td>
+      <td>804.5K / 5.0K</td>
+      <td>11%</td>
+      <td>50</td>
+      <td><span class="error-count">4</span></td>
+      <td>1m 47s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-2ft already partially implemented in current branch: I found sprint CRUD/lifecycle routes and matching memory persistence methods already present in api/src/modules/createFeatureModules.ts and api/src/lib/persistence/createMemoryPersistence.ts, with tests covering most requested behavior. I’m treating this bead as a polish/completeness pass to align remaining gaps with the bead description rather than rewriting existing code. Alternative would be to assume the bead is already done and only run verification, but I’ll add missing coverage/behavior if I find gaps.">flag</small></td>
+    </tr>
+<tr>
+      <td>27</td>
+      <td>3/26/2026, 3:23:04 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-21v<br><small>Trim and rebalance sprint API tests around CRUD/detail vs follow-up read models</small></td>
+      <td>179.3K / 1.8K</td>
+      <td>19%</td>
+      <td>29</td>
+      <td>0</td>
+      <td>44s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Completed replan for oversized bead ship-rebuild-2ft. Examined the bead description and partial on-disk work, created three smaller beads (ship-rebuild-3uu for sprint route wiring, ship-rebuild-25j for in-memory sprint persistence invariants/detail reads, and ship-rebuild-21v for test rebalancing), and closed the original bead.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>28</td>
+      <td>3/26/2026, 3:28:07 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-vxv<br><small>Build weekly artifacts and approval UI</small></td>
+      <td>813.8K / 10.5K</td>
+      <td>9%</td>
+      <td>56</td>
+      <td><span class="error-count">1</span></td>
+      <td>3m 7s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Claimed bead appears already split/closed in metadata: I claimed ship-rebuild-vxv because claimBead returned it as in_progress, but the bead payload also includes a close_reason saying it was split into ship-rebuild-1r7, ship-rebuild-2iy, and ship-rebuild-1c4, with partial work already on disk. I’m proceeding by inspecting the existing partial web UI and implementing only the missing parts needed to satisfy the original acceptance criteria, since the tooling explicitly assigned this bead. Alternative would be to escalate immediately for bead state inconsistency.">flag</small></td>
+    </tr>
+<tr>
+      <td>29</td>
+      <td>3/26/2026, 3:31:15 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-2gi<br><small>Stabilize weekly artifact shared presentation data and route wiring</small></td>
+      <td>219.1K / 2.0K</td>
+      <td>19%</td>
+      <td>33</td>
+      <td>0</td>
+      <td>42s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Oversized bead ship-rebuild-vxv has been split and closed. New beads: ship-rebuild-1yw (my-week weekly artifact editor flow), ship-rebuild-1oy (manager weekly artifact review queue/detail), and ship-rebuild-2gi (shared weekly artifact presentation data and route wiring). Partial work was found on disk in web/src/features/my-week/MyWeekPage.tsx, web/src/features/weekly-artifacts/WeeklyArtifactsPage.tsx, and web/src/features/work/weeklyArtifactSections.tsx; no application code was changed in this session.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>30</td>
+      <td>3/26/2026, 3:32:00 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>—</td>
+      <td>178.8K / 990</td>
+      <td>20%</td>
+      <td>18</td>
+      <td><span class="error-count">2</span></td>
+      <td>0ms</td>
+      <td class="outcome-crash">&#10060; crash</td>
+    </tr>
+<tr>
+      <td>31</td>
+      <td>3/26/2026, 3:35:41 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-srh<br><small>Implement weekly artifacts backend with approval workflows</small></td>
+      <td>813.9K / 15.8K</td>
+      <td>9%</td>
+      <td>52</td>
+      <td>0</td>
+      <td>3m 58s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-srh scope interpreted as persistence plus route exposure for weekly artifacts: I found the claimed bead already marked as previously split in its metadata, but the current instruction requires implementation on this branch. I decided to deliver the backend slice that fits the acceptance criteria directly: add weekly plan/retro/review persistence and approval transitions plus HTTP routes, without broader downstream workflow integration. Alternative would have been to escalate because the bead was already closed/split historically.">flag</small></td>
+    </tr>
+<tr>
+      <td>32</td>
+      <td>3/26/2026, 3:39:40 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-29l<br><small>Add weekly artifact backend integration coverage</small></td>
+      <td>202.8K / 2.1K</td>
+      <td>22%</td>
+      <td>38</td>
+      <td><span class="error-count">6</span></td>
+      <td>43s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Split oversized bead ship-rebuild-srh into ship-rebuild-2ik (weekly artifact persistence invariants), ship-rebuild-1mo (weekly artifact API routes and plan approval endpoint), and ship-rebuild-29l (weekly artifact backend integration coverage), then closed the original bead. Partial work appears to already exist in `api/src/lib/persistence/createMemoryPersistence.ts`, `api/src/modules/createFeatureModules.ts`, and `api/src/lib/app/createApiApp.test.ts`. Note: ship-rebuild-29l was created without dependencies on the two new implementation beads because the createBead call cannot add dependencies to beads created concurrently and my guessed IDs were invalid; this should be corrected in a follow-up planning pass.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>33</td>
+      <td>3/26/2026, 3:53:47 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>ship-rebuild-39p<br><small>(force-assigned)</small></td>
+      <td>813.8K / 3.4K</td>
+      <td>13%</td>
+      <td>58</td>
+      <td><span class="error-count">3</span></td>
+      <td>1m 40s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-39p memory persistence lagged shared model changes: I’m fixing the emergency typecheck by updating api/src/lib/persistence/createMemoryPersistence.ts to match current shared domain types (audit fields on UserAccount/Workspace, richer WorkspaceMembership/approval-capable weekly artifacts, mutable TeamDirectoryResponse items, SessionRecord ids from AuthSession). Alternative would be reverting shared type evolution, but the persistence adapter is clearly the stale side and this is the smallest lane-contained fix.">flag</small></td>
+    </tr>
+<tr>
+      <td>34</td>
+      <td>3/26/2026, 3:55:28 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-1nd<br><small>Finish root typecheck cleanup after auth/workspace blocker removal</small></td>
+      <td>147.6K / 1.9K</td>
+      <td>25%</td>
+      <td>29</td>
+      <td>0</td>
+      <td>43s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Completed the requested split of oversized bead ship-rebuild-39p. Created ship-rebuild-3e9 for the current memory-persistence auth/workspace contract mismatch cluster, plus follow-up beads ship-rebuild-3vr and ship-rebuild-1nd for test/bootstrap fallout and the next revealed typecheck cluster. Closed ship-rebuild-39p. Note: an initial dependency typo also created duplicate follow-up beads ship-rebuild-294 and ship-rebuild-1qt without dependencies; these are likely superseded and should be cleaned up separately.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>35</td>
+      <td>3/26/2026, 3:56:14 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>ship-rebuild-8jo<br><small>(force-assigned)</small></td>
+      <td>239.5K / 1.5K</td>
+      <td>20%</td>
+      <td>27</td>
+      <td><span class="error-count">2</span></td>
+      <td>42s</td>
+      <td class="outcome-success">&#9989; success<br><small title="Emergency fix uses generated shared types as source of truth: For bead ship-rebuild-8jo, I found shared/src/domain/weekly.ts already includes ApprovalCapable on WeeklyRetro and WeeklyReview, but api typecheck resolves @ship/shared via shared/dist/index.d.ts from tsconfig paths. The generated declaration file is stale and omits approval on those two interfaces, causing the main failure. I’m updating shared/dist/domain/weekly.d.ts directly as the narrow emergency fix because the bead is specifically to unblock main typecheck; alternative would be changing tsconfig/package build flow to stop depending on stale dist artifacts, which is broader than this emergency bead.">flag</small></td>
+    </tr>
+<tr>
+      <td>36</td>
+      <td>3/26/2026, 3:56:58 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-2ai<br><small>Implement weekly artifact persistence and approval invariants</small></td>
+      <td>829.9K / 6.9K</td>
+      <td>11%</td>
+      <td>50</td>
+      <td><span class="error-count">3</span></td>
+      <td>2m 7s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-2ai approval scope decision: I’m implementing persistence support for approval invariants on both weekly plans and weekly reviews, even though the current PersistenceAdapter only exposes approveWeeklyPlan. The bead description explicitly calls for approval metadata/state transitions for weekly plans and reviews, so I plan a small shared-contract expansion to add get/update/approve support for weekly reviews at the persistence boundary. Alternative would be to limit behavior to plans only and leave reviews for the route bead, but that would underdeliver against this bead’s scope.">flag</small></td>
+    </tr>
+<tr>
+      <td>37</td>
+      <td>3/26/2026, 3:59:05 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-2c6<br><small>Finish weekly retro review and my-week artifact persistence behavior</small></td>
+      <td>249.0K / 2.3K</td>
+      <td>21%</td>
+      <td>35</td>
+      <td>0</td>
+      <td>52s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Split oversized bead ship-rebuild-2ai after reviewing its description and partial on-disk weekly artifact persistence work. Created follow-up beads ship-rebuild-4do (contracts/seed inputs), ship-rebuild-3d7 (weekly plan approval lifecycle), and ship-rebuild-2c6 (retro/review/my-week behavior), then closed the original bead.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>38</td>
+      <td>3/26/2026, 4:00:00 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>ship-rebuild-2w2<br><small>(force-assigned)</small></td>
+      <td>99.1K / 875</td>
+      <td>25%</td>
+      <td>15</td>
+      <td>0</td>
+      <td>25s</td>
+      <td class="outcome-success">&#9989; success<br><small title="ship-rebuild-2w2 fix strategy: widen invalid test input via satisfies bypass: I’m fixing the main typecheck failure by changing the negative test in createMemoryPersistence.test.ts so it no longer statically assigns rating: 6 to WeeklyReviewCreateInput-typed data. Decision: construct the invalid payload from a valid base object and override rating with an untyped object spread/cast to unknown input for the runtime validation path. Why: the test’s purpose is to verify runtime rejection, but strict TS now blocks obviously invalid literals at compile time. Alternative would be widening WeeklyReviewCreateInput.rating to number | null, but that would weaken the production type contract.">flag</small></td>
+    </tr>
+<tr>
+      <td>39</td>
+      <td>3/26/2026, 4:00:27 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-10y<br><small>Align memory persistence auth/workspace entity shapes with shared contracts</small></td>
+      <td>302.7K / 1.6K</td>
+      <td>19%</td>
+      <td>32</td>
+      <td><span class="error-count">4</span></td>
+      <td>0ms</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-10y lint blocked by existing repo config issue: I completed the targeted persistence shape fix and `npm run typecheck -w api` passes. `npm run lint -w api` fails before evaluating my changes because the repo root has `eslint.config.js` using ESM `import` syntax without a module-enabled filename/package setting, so Node loads it as CommonJS. I am treating this as a pre-existing environment/config issue outside this bead rather than changing shared lint infrastructure. Alternative would be to rename or reconfigure ESLint setup in this bead, but that would exceed the requested scope.">flag</small></td>
+    </tr>
+<tr>
+      <td>40</td>
+      <td>3/26/2026, 4:01:26 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-3e9<br><small>Align memory persistence auth entities with shared workspace contracts</small></td>
+      <td>225.1K / 977</td>
+      <td>17%</td>
+      <td>28</td>
+      <td><span class="error-count">1</span></td>
+      <td>0ms</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-3e9 scope interpretation: I’m treating this bead as limited to the auth/workspace object literals and directly adjacent persistence typing in api/src/lib/persistence/createMemoryPersistence.ts/types.ts, per description. If root typecheck reveals unrelated failures after these fixes, I’ll stop at the next cluster rather than broad cleanup.">flag</small></td>
+    </tr>
+<tr>
+      <td>41</td>
+      <td>3/26/2026, 4:04:26 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-14f<br><small>Expose weekly artifact backend routes and detail responses</small></td>
+      <td>831.4K / 7.7K</td>
+      <td>10%</td>
+      <td>50</td>
+      <td><span class="error-count">2</span></td>
+      <td>2m 24s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-14f approval payload interpretation: I found the current weekly-plan approval route using ApprovalActionRequest.targetEntityId as the approver person id, even though the field name suggests target entity. For this bead I am correcting behavior by treating the route param as the target weekly plan id and the request body's targetEntityId as approverPersonId, because that matches the persistence contract and lets approval actions work without changing shared interfaces. Alternative would be introducing a new approval request contract with an explicit approverPersonId field, but that would broaden shared API surface beyond the bead's stated file scope.">flag</small></td>
+    </tr>
+<tr>
+      <td>42</td>
+      <td>3/26/2026, 4:06:51 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-5mc<br><small>Tighten weekly artifact route registration and integration coverage</small></td>
+      <td>160.3K / 1.4K</td>
+      <td>25%</td>
+      <td>18</td>
+      <td>0</td>
+      <td>31s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Oversized bead ship-rebuild-14f was reviewed, partial weekly artifact route work was found on disk in `api/src/modules/createFeatureModules.ts` and `api/src/lib/app/createApiApp.test.ts`, and the bead was split into: ship-rebuild-1t3 (read routes/detail responses), ship-rebuild-3hp (write/approval routes), and ship-rebuild-5mc (route registration/integration coverage). Original bead closed.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>43</td>
+      <td>3/26/2026, 4:07:24 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>ship-rebuild-1as<br><small>(force-assigned)</small></td>
+      <td>388.5K / 1.1K</td>
+      <td>17%</td>
+      <td>34</td>
+      <td><span class="error-count">3</span></td>
+      <td>0ms</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-1as scope differs from bead description: I claimed ship-rebuild-1as for an urgent typecheck fix. The bead description mentions pre-existing lint/test failures, but the current blocking failure is TypeScript compile errors in api/src/modules/createFeatureModules.ts from imports missing in @ship/shared. I’m prioritizing the actual current typecheck blocker first because the user explicitly asked to fix typecheck failures. Alternative would have been chasing the older lint/test errors from the bead text.">flag</small></td>
+    </tr>
+<tr>
+      <td>44</td>
+      <td>3/26/2026, 4:08:21 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-k3a<br><small>Ship sprint standup boundary and detail read models</small></td>
+      <td>806.6K / 4.7K</td>
+      <td>11%</td>
+      <td>55</td>
+      <td><span class="error-count">5</span></td>
+      <td>1m 51s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Kept explicit sprint-linked standups outside date window included: I preserved existing helper semantics where isStandupInSprintWindow includes standups whose sprintId explicitly matches the sprint even if standupForDate falls outside the sprint dates. This is consistent with current helper behavior and the bead’s reuse guidance, while null-sprint standups are constrained strictly by the date window. Alternative would be to exclude explicit sprint-linked out-of-window records too, but that would require changing the helper’s intended contract.">flag</small></td>
+    </tr>
+<tr>
+      <td>45</td>
+      <td>3/26/2026, 4:10:12 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-sfe<br><small>Reconcile sprint read-model tests and downstream dependency after k3a split</small></td>
+      <td>290.6K / 2.0K</td>
+      <td>18%</td>
+      <td>38</td>
+      <td><span class="error-count">3</span></td>
+      <td>50s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Reviewed ship-rebuild-k3a, inspected partial work on disk, and split it into smaller beads: ship-rebuild-3fq (sprint detail read model), ship-rebuild-3c4 (standups list endpoint filtering/order), and ship-rebuild-sfe (test/dependency reconciliation). Closed the original bead ship-rebuild-k3a as superseded by the split.">bead_too_large</small></td>
+    </tr>
+<tr>
+      <td>46</td>
+      <td>3/26/2026, 4:11:05 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>ship-rebuild-2r7<br><small>(force-assigned)</small></td>
+      <td>308.7K / 1.3K</td>
+      <td>18%</td>
+      <td>39</td>
+      <td><span class="error-count">4</span></td>
+      <td>52s</td>
+      <td class="outcome-success">&#9989; success<br><small title="Emergency typecheck fix depends on stale shared dist declarations: While fixing bead ship-rebuild-2r7, I found api typecheck resolves @ship/shared types from shared/dist/*.d.ts before shared/src, so stale declarations caused SprintDetailResponse to appear without standups even though shared/src/api/contracts.ts includes it. I’m updating the built declaration output to match source as the least-invasive unblock. Alternative would be changing workspace/package resolution or tsconfig paths, which is broader and riskier for an emergency fix.">flag</small></td>
+    </tr>
+<tr>
+      <td>47</td>
+      <td>3/26/2026, 4:11:58 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-4do<br><small>Lock weekly artifact persistence interfaces and seed snapshot inputs</small></td>
+      <td>824.1K / 8.8K</td>
+      <td>11%</td>
+      <td>59</td>
+      <td><span class="error-count">6</span></td>
+      <td>2m 36s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="ship-rebuild-4do choosing explicit weekly persistence methods and modular seed groups: I’m treating the bead as a contract-only change centered in api/src/lib/persistence/types.ts, with the minimal memory adapter alignment needed for typecheck. I will make weekly artifact persistence explicit by adding get/approve methods for retro and review alongside plan, and I will modularize SeedPlanningSnapshotInput into grouped seed payloads (people/programs/sprints/issues separate from weekly artifacts/standups) rather than keeping one flat optional bag. Alternative was to leave seed input flat and only tweak existing plan methods, but that would make follow-up weekly approval/my-week beads reshape the interface again.">flag</small></td>
+    </tr>
+<tr>
+      <td>48</td>
+      <td>3/26/2026, 4:14:35 PM</td>
+      <td><span class="role-badge" style="border-color:#3fb950">scout</span></td>
+      <td>ship-rebuild-2dk<br><small>Implement memory weekly artifact persistence and modular seed snapshot loading</small></td>
+      <td>149.9K / 1.4K</td>
+      <td>20%</td>
+      <td>23</td>
+      <td><span class="error-count">3</span></td>
+      <td>32s</td>
+      <td class="outcome-escalate">&#9888;&#65039; escalate<br><small title="Completed requested split of oversized bead ship-rebuild-4do after reviewing its description and partial on-disk work. Created ship-rebuild-1my for persistence contract and route call-site alignment, and ship-rebuild-2dk for memory persistence weekly artifact behavior plus modular seed snapshot loading. Closed original bead ship-rebuild-4do as superseded by the two smaller follow-ups.">need_replan</small></td>
+    </tr>
+<tr>
+      <td>49</td>
+      <td>3/26/2026, 4:15:10 PM</td>
+      <td><span class="role-badge" style="border-color:#f85149">trench-emergency</span></td>
+      <td>ship-rebuild-2rx<br><small>(force-assigned)</small></td>
+      <td>424.5K / 4.3K</td>
+      <td>14%</td>
+      <td>45</td>
+      <td><span class="error-count">3</span></td>
+      <td>1m 28s</td>
+      <td class="outcome-success">&#9989; success<br><small title="ship-rebuild-2rx compatibility fix choices: I’m fixing the emergency typecheck breakage by aligning call sites to the current typed interfaces instead of broadening shared contracts. Specifically: seedPlanningSnapshot now requires nested core.people, so I’ll update the test fixture rather than reintroducing a top-level people field; listWeeklyPlans/Retros/Reviews now take a WeeklyArtifactFilter object, so I’ll update module call sites instead of restoring the old 3-arg signature. Alternative would be to make the persistence API backward-compatible, but that would expand a shared interface during an emergency fix.">flag</small></td>
+    </tr>
+<tr>
+      <td>50</td>
+      <td>3/26/2026, 4:16:40 PM</td>
+      <td><span class="role-badge" style="border-color:#58a6ff">trench</span></td>
+      <td>ship-rebuild-3bb<br><small>Implement issue backend resources and workflow rules</small></td>
+      <td>81.1K / 667</td>
+      <td>23%</td>
+      <td>22</td>
+      <td>0</td>
+      <td>0ms</td>
+      <td class="outcome-running">&#9654;&#65039; running</td>
+    </tr></tbody>
+  </table>
+
+<script>
+mermaid.initialize({ startOnLoad: true, theme: 'dark' });
+
+document.querySelectorAll('#sessions-table th').forEach((th, i) => {
+  th.addEventListener('click', () => {
+    const table = th.closest('table');
+    const tbody = table.querySelector('tbody');
+    const rows = [...tbody.querySelectorAll('tr')];
+    const dir = th.dataset.sort === 'asc' ? 'desc' : 'asc';
+    th.dataset.sort = dir;
+    rows.sort((a, b) => {
+      const aVal = a.children[i].textContent;
+      const bVal = b.children[i].textContent;
+      const aNum = parseFloat(aVal.replace(/[^0-9.-]/g, ''));
+      const bNum = parseFloat(bVal.replace(/[^0-9.-]/g, ''));
+      if (!isNaN(aNum) && !isNaN(bNum)) return dir === 'asc' ? aNum - bNum : bNum - aNum;
+      return dir === 'asc' ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+    });
+    rows.forEach(r => tbody.appendChild(r));
+  });
+});
+</script>
+</body>
+</html>

@@ -4,10 +4,13 @@ import type {
   EntityId,
   Issue,
   IssueListQuery,
+  IssueStatus,
+  IssueWriteInput,
   MyWeekResponse,
   Person,
   PersonListQuery,
   Program,
+  Project,
   Sprint,
   SprintDetailResponse,
   SprintListQuery,
@@ -84,6 +87,7 @@ export interface WeeklyArtifactFilter {
 export interface SeedPlanningCoreInput {
   people?: readonly Person[];
   programs?: readonly Program[];
+  projects?: readonly Project[];
   sprints?: readonly Sprint[];
   issues?: readonly Issue[];
 }
@@ -125,6 +129,10 @@ export interface PersistenceAdapter {
   updateSprint(workspaceId: EntityId, sprintId: EntityId, input: SprintUpdateInput): Promise<Sprint | null>;
   updateSprintStatus(workspaceId: EntityId, sprintId: EntityId, status: SprintStatus): Promise<Sprint | null>;
   listIssues(workspaceId: EntityId, query: IssueListQuery): Promise<readonly Issue[]>;
+  getIssue(workspaceId: EntityId, issueId: EntityId): Promise<Issue | null>;
+  createIssue(workspaceId: EntityId, input: IssueWriteInput, actorPersonId: EntityId | null): Promise<Issue>;
+  updateIssue(workspaceId: EntityId, issueId: EntityId, input: IssueWriteInput, actorPersonId: EntityId | null): Promise<Issue | null>;
+  transitionIssueStatus(workspaceId: EntityId, issueId: EntityId, status: IssueStatus, actorPersonId: EntityId | null): Promise<Issue | null>;
   listIssuesForSprint(workspaceId: EntityId, sprintId: EntityId): Promise<readonly Issue[]>;
   listStandupsForSprint(workspaceId: EntityId, sprintId: EntityId): Promise<readonly Standup[]>;
   listWeeklyPlans(workspaceId: EntityId, filter: WeeklyArtifactFilter): Promise<readonly WeeklyPlan[]>;
