@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
+import { Readable } from 'node:stream';
+
 import {
   createApiApp,
   createDefaultDependencies,
@@ -11,10 +13,13 @@ import {
   NOOP_REALTIME_DESCRIPTION,
   NOOP_REALTIME_KIND,
   normalizeConfig,
+  normalizeHttpHeaders,
   toHttpResponse,
+  toNodeHttpRequest,
   toRequestContext,
   type ApiAppDependencies,
   type HttpRequest,
+  type NodeRequestInput,
 } from '../index.js';
 import { createMemoryAuth } from './auth/createMemoryAuth.js';
 import { createMemoryPersistence } from './persistence/createMemoryPersistence.js';
@@ -67,7 +72,10 @@ test('HTTP adapters translate requests through ApiApp.handle', async () => {
     method: 'GET',
     url: new URL('http://localhost/health'),
     requestId: 'req-health',
-    headers: {},
+    headers: {
+      accept: ['application/json', 'text/plain'],
+      authorization: 'Bearer token',
+    },
   };
 
   const response = await httpHandler.handle(request);
@@ -75,11 +83,18 @@ test('HTTP adapters translate requests through ApiApp.handle', async () => {
   assert.equal(response.status, 200);
   assert.equal(response.headers?.['content-type'], 'application/json; charset=utf-8');
   assert.match(response.body ?? '', /"status":"ok"/);
+  assert.deepEqual(normalizeHttpHeaders(request.headers), {
+    accept: 'application/json, text/plain',
+    authorization: 'Bearer token',
+  });
   assert.deepEqual(toRequestContext(request), {
     method: 'GET',
     url: request.url,
     requestId: 'req-health',
-    headers: {},
+    headers: {
+      accept: 'application/json, text/plain',
+      authorization: 'Bearer token',
+    },
   });
   assert.deepEqual(
     toHttpResponse({
@@ -93,4 +108,25 @@ test('HTTP adapters translate requests through ApiApp.handle', async () => {
       body: 'accepted',
     },
   );
+
+  const nodeRequest: NodeRequestInput = {
+    headers: {
+      host: 'localhost:3000',
+      'content-type': 'application/json',
+      'x-forwarded-for': ['10.0.0.1', '10.0.0.2'],
+    },
+    method: 'POST',
+    url: '/health?verbose=1',
+    [Symbol.asyncIterator](): AsyncIterator<string | Buffer> {
+      return Readable.from(['{"ping":true}'])[Symbol.asyncIterator]();
+    },
+  };
+
+  const translatedNodeRequest = await toNodeHttpRequest(nodeRequest);
+
+  assert.equal(translatedNodeRequest.method, 'POST');
+  assert.equal(translatedNodeRequest.url.toString(), 'http://localhost:3000/health?verbose=1');
+  assert.equal(translatedNodeRequest.headers['content-type'], 'application/json');
+  assert.deepEqual(translatedNodeRequest.headers['x-forwarded-for'], ['10.0.0.1', '10.0.0.2']);
+  assert.equal(translatedNodeRequest.body, '{"ping":true}');
 });

@@ -1,4 +1,6 @@
-export type HttpHeaders = Readonly<Record<string, string | undefined>>;
+export type HttpHeaderValue = string | readonly string[] | undefined;
+
+export type HttpHeaders = Readonly<Record<string, HttpHeaderValue>>;
 
 export interface HttpRequest {
   readonly method: string;
