@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 7904c1c3-fc16-4de1-90ba-55fd6c695e62
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Completed requested split of oversized bead ship-rebuild-160. Created ship-rebuild-10y for the concrete memory-persistence/shared-contract mismatch errors and ship-rebuild-1ll for the remaining typecheck cleanup after that fix; then closed ship-rebuild-160 as superseded. Partial work on disk appears limited to session logs, not code changes.
+[tokens: 127032in/1408out, cache: 29696r/0w, tools: 22, time: 30975ms]
