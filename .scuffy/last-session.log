@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 32665b69-1e3a-42a5-8b09-e08df8654000
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 50 lesson(s)]
+
+Escalated (need_replan): Oversized bead ship-rebuild-3jy was inspected and split based on the partial web UI work already on disk. Created ship-rebuild-1of for shared work fixture/query layer, ship-rebuild-2ov for programs/projects screens, and ship-rebuild-f00 for issues/team screens, then closed ship-rebuild-3jy. Partial files observed: web/src/features/work/workData.ts, web/src/features/work/WorkSections.tsx, web/src/features/programs/ProgramsPage.tsx, web/src/features/projects/ProjectsPage.tsx, web/src/features/issues/IssuesPage.tsx, web/src/features/team/TeamPage.tsx, web/src/app/App.tsx, and web/src/app/App.test.tsx.
+[tokens: 184912in/1703out, cache: 29568r/0w, tools: 31, time: 38138ms]
