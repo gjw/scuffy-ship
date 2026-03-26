@@ -346,6 +346,17 @@ test('health route degrades when persistence is unhealthy', async () => {
 test('sprint routes enforce lifecycle transitions and expose sprint detail resources', async () => {
   const app = createApiApp(await createDependencies(true));
 
+  const listResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/sprints?programId=${programEngineeringId}&status=active`),
+    requestId: 'req-sprint-list',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(listResponse.status, 200);
+  const listBody = JSON.parse(listResponse.body ?? '{}') as { items: Sprint[]; nextCursor: string | null };
+  assert.deepEqual(listBody.items.map((sprint) => sprint.id), [sprintActiveId]);
+  assert.equal(listBody.nextCursor, null);
+
   const createResponse = await app.handleRequest({
     method: 'POST',
     url: new URL('http://localhost/sprints'),
@@ -364,6 +375,58 @@ test('sprint routes enforce lifecycle transitions and expose sprint detail resou
   assert.equal(createResponse.status, 201);
   const createdSprint = JSON.parse(createResponse.body ?? '{}') as Sprint;
   assert.equal(createdSprint.status, 'planning');
+
+  const duplicateCreateResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/sprints'),
+    requestId: 'req-sprint-create-duplicate',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      programId: programEngineeringId,
+      name: 'Engineering Week 15 duplicate',
+      sprintNumber: 15,
+      startsAt: '2026-04-20T00:00:00.000Z',
+      endsAt: '2026-04-26T23:59:59.000Z',
+      visibility: 'workspace',
+    }),
+  });
+  assert.equal(duplicateCreateResponse.status, 400);
+  assert.match(duplicateCreateResponse.body ?? '', /unique within a program/i);
+
+  const updateResponse = await app.handleRequest({
+    method: 'PUT',
+    url: new URL(`http://localhost/sprints/${createdSprint.id}`),
+    requestId: 'req-sprint-update',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      name: 'Engineering Week 15 revised',
+      sprintNumber: 12,
+      startsAt: '2026-04-14T00:00:00.000Z',
+      endsAt: '2026-04-20T23:59:59.000Z',
+      visibility: 'private',
+    }),
+  });
+  assert.equal(updateResponse.status, 200);
+  const updatedSprint = JSON.parse(updateResponse.body ?? '{}') as Sprint;
+  assert.equal(updatedSprint.name, 'Engineering Week 15 revised');
+  assert.equal(updatedSprint.sprintNumber, 12);
+  assert.equal(updatedSprint.visibility, 'private');
+
+  const duplicateUpdateResponse = await app.handleRequest({
+    method: 'PUT',
+    url: new URL(`http://localhost/sprints/${createdSprint.id}`),
+    requestId: 'req-sprint-update-duplicate',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      name: 'Engineering Week 13 duplicate',
+      sprintNumber: 13,
+      startsAt: '2026-04-14T00:00:00.000Z',
+      endsAt: '2026-04-20T23:59:59.000Z',
+      visibility: 'workspace',
+    }),
+  });
+  assert.equal(duplicateUpdateResponse.status, 400);
+  assert.match(duplicateUpdateResponse.body ?? '', /unique within a program/i);
 
   const activateResponse = await app.handleRequest({
     method: 'POST',
@@ -406,6 +469,17 @@ test('sprint routes enforce lifecycle transitions and expose sprint detail resou
   const sprintDetail = JSON.parse(sprintDetailResponse.body ?? '{}') as { sprint: Sprint; issues: Issue[] };
   assert.equal(sprintDetail.sprint.id, sprintActiveId);
   assert.equal(sprintDetail.issues.length, 2);
+
+  const sprintIssuesResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/sprints/${sprintActiveId}/issues`),
+    requestId: 'req-sprint-issues',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(sprintIssuesResponse.status, 200);
+  const sprintIssuesBody = JSON.parse(sprintIssuesResponse.body ?? '{}') as { items: Issue[]; nextCursor: string | null };
+  assert.deepEqual(sprintIssuesBody.items.map((issue) => issue.id), ['issue-1', 'issue-2']);
+  assert.equal(sprintIssuesBody.nextCursor, null);
 
   const standupsResponse = await app.handleRequest({
     method: 'GET',

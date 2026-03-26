@@ -72,6 +72,10 @@ const compareByDateThenNumber = (left: Sprint, right: Sprint): number => {
 };
 
 const isStandupInSprintWindow = (standup: Standup, sprint: Sprint): boolean => {
+  if (standup.sprintId !== null) {
+    return standup.sprintId === sprint.id;
+  }
+
   const standupDate = Date.parse(standup.standupForDate);
   return standupDate >= Date.parse(sprint.startsAt) && standupDate <= Date.parse(sprint.endsAt);
 };
