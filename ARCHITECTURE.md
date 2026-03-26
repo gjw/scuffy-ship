@@ -57,5 +57,6 @@ Cross-cutting rules:
 - Sequence delivery by phases so each phase ends with an auditable integration checkpoint.
 
 ## Appendix references
-- `docs/backend-persistence.md` — persistence strategy, invariants, and backend module boundaries.
+- `docs/backend-persistence.md` — persistence strategy, schema conventions, invariants, and backend module boundaries.
+- `docs/api-conventions.md` — API DTO, mutation, error, and history conventions for implementers.
 - `docs/frontend-architecture.md` — route map, feature boundaries, and state/data flow.
