@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session cce5470b-1fdc-4971-8da5-654586b4d388
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 50 lesson(s)]
+
+Escalated (need_replan): Oversized bead ship-rebuild-1co was reviewed and split after inspecting the bead description and current partial state on disk. Existing partial work already includes Person domain/contracts plus memory-persistence support for list/create/get person, but no dedicated team/person HTTP routes beyond unrelated my-week support. I created ship-rebuild-29d for people persistence/contracts, ship-rebuild-2u8 for team directory and person resource routes, and ship-rebuild-su3 for backend tests, then closed ship-rebuild-1co.
+[tokens: 186670in/1698out, cache: 27648r/0w, tools: 31, time: 37359ms]
