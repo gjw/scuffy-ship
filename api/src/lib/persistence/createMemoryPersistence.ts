@@ -451,15 +451,38 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     .filter((sprint) => sprint.workspaceId === workspaceId && sprint.deletedAt === null)
     .sort(compareByDateThenNumber);
 
+  const listWeeklyPlansForSprint = (workspaceId: EntityId, sprintId: EntityId): WeeklyPlan[] => Array.from(weeklyPlansById.values())
+    .filter((plan) => plan.workspaceId === workspaceId && plan.sprintId === sprintId && plan.deletedAt === null)
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+
+  const listWeeklyRetrosForSprint = (workspaceId: EntityId, sprintId: EntityId): WeeklyRetro[] => Array.from(weeklyRetrosById.values())
+    .filter((retro) => retro.workspaceId === workspaceId && retro.sprintId === sprintId && retro.deletedAt === null)
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+
+  const listWeeklyReviewsForSprint = (workspaceId: EntityId, sprintId: EntityId): WeeklyReview[] => Array.from(weeklyReviewsById.values())
+    .filter((review) => review.workspaceId === workspaceId && review.sprintId === sprintId && review.deletedAt === null)
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+
+  const listWeeklyArtifacts = <TArtifact extends { workspaceId: EntityId; sprintId: EntityId; personId: EntityId; deletedAt: string | null; createdAt: string }>(
+    items: ReadonlyMap<string, TArtifact>,
+    workspaceId: EntityId,
+    filter: WeeklyArtifactFilter,
+  ): TArtifact[] => Array.from(items.values())
+    .filter((artifact) => artifact.workspaceId === workspaceId && artifact.deletedAt === null)
+    .filter((artifact) => matchesWeeklyArtifactFilter(artifact, filter))
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+
   const buildMyWeekSummary = (personId: EntityId, sprint: Sprint): MyWeekSprintSummary => {
     const program = programsById.get(sprint.programId);
     if (program === undefined) {
       throw new Error('Sprint program missing from in-memory persistence.');
     }
 
-    const weeklyPlan = Array.from(weeklyPlansById.values()).find(
-      (plan) => plan.workspaceId === sprint.workspaceId && plan.sprintId === sprint.id && plan.personId === personId && plan.deletedAt === null,
-    ) ?? null;
+    const weeklyPlan = listWeeklyPlansForSprint(sprint.workspaceId, sprint.id)
+      .find((plan) => plan.personId === personId) ?? null;
+
+    void listWeeklyRetrosForSprint(sprint.workspaceId, sprint.id);
+    void listWeeklyReviewsForSprint(sprint.workspaceId, sprint.id);
 
     const assignedIssues = Array.from(issuesById.values())
       .filter(
@@ -955,22 +978,13 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         });
     },
     async listWeeklyPlans(workspaceId, filter) {
-      return Array.from(weeklyPlansById.values())
-        .filter((plan) => plan.workspaceId === workspaceId && plan.deletedAt === null)
-        .filter((plan) => matchesWeeklyArtifactFilter(plan, filter))
-        .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+      return listWeeklyArtifacts(weeklyPlansById, workspaceId, filter);
     },
     async listWeeklyRetros(workspaceId, filter) {
-      return Array.from(weeklyRetrosById.values())
-        .filter((retro) => retro.workspaceId === workspaceId && retro.deletedAt === null)
-        .filter((retro) => matchesWeeklyArtifactFilter(retro, filter))
-        .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+      return listWeeklyArtifacts(weeklyRetrosById, workspaceId, filter);
     },
     async listWeeklyReviews(workspaceId, filter) {
-      return Array.from(weeklyReviewsById.values())
-        .filter((review) => review.workspaceId === workspaceId && review.deletedAt === null)
-        .filter((review) => matchesWeeklyArtifactFilter(review, filter))
-        .sort((left, right) => left.createdAt.localeCompare(right.createdAt));
+      return listWeeklyArtifacts(weeklyReviewsById, workspaceId, filter);
     },
     async getWeeklyPlan(workspaceId, weeklyPlanId) {
       const weeklyPlan = weeklyPlansById.get(weeklyPlanId);

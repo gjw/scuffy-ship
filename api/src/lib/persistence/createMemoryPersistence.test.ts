@@ -301,19 +301,30 @@ test('weekly review creation validates nullable booleans and ratings', async () 
   assert.equal(review.planValidated, null);
   assert.equal(review.rating, null);
 
-  const invalidRatingInput = {
-    sprintId,
-    personId,
-    review: 'Second review should fail',
-    planValidated: true,
-    rating: 6,
-    visibility: 'workspace',
-    actorPersonId: personId,
-  } as unknown as Parameters<typeof persistence.createWeeklyReview>[1];
+  await assert.rejects(
+    persistence.createWeeklyReview(workspaceId, {
+      sprintId,
+      personId: approverPersonId,
+      review: 'Invalid rating should fail',
+      planValidated: true,
+      rating: 6,
+      visibility: 'workspace',
+      actorPersonId: approverPersonId,
+    }),
+    /rating must be null or an integer between 1 and 5/i,
+  );
 
   await assert.rejects(
-    persistence.createWeeklyReview(workspaceId, invalidRatingInput),
-    /rating must be null or an integer between 1 and 5/i,
+    persistence.createWeeklyReview(workspaceId, {
+      sprintId,
+      personId: approverPersonId,
+      review: 'Invalid boolean should fail',
+      planValidated: 'yes' as unknown as boolean | null,
+      rating: 3,
+      visibility: 'workspace',
+      actorPersonId: approverPersonId,
+    }),
+    /planValidated must be null or a boolean/i,
   );
 });
 
@@ -330,7 +341,7 @@ test('weekly artifact lists filter by sprint and person while enforcing uniquene
     actorPersonId: personId,
   });
 
-  await persistence.createWeeklyRetro(workspaceId, {
+  const retro = await persistence.createWeeklyRetro(workspaceId, {
     sprintId,
     personId,
     retro: 'We coordinated well with design.',
@@ -338,7 +349,7 @@ test('weekly artifact lists filter by sprint and person while enforcing uniquene
     actorPersonId: personId,
   });
 
-  await persistence.createWeeklyReview(workspaceId, {
+  const review = await persistence.createWeeklyReview(workspaceId, {
     sprintId,
     personId,
     review: 'Delivered the core reporting flow.',
@@ -361,15 +372,38 @@ test('weekly artifact lists filter by sprint and person while enforcing uniquene
     /only one weekly plan is allowed per person per sprint/i,
   );
 
+  await assert.rejects(
+    persistence.createWeeklyRetro(workspaceId, {
+      sprintId,
+      personId,
+      retro: 'Duplicate retro',
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /only one weekly retro is allowed per person per sprint/i,
+  );
+
+  await assert.rejects(
+    persistence.createWeeklyReview(workspaceId, {
+      sprintId,
+      personId,
+      review: 'Duplicate review',
+      planValidated: false,
+      rating: 2,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /only one weekly review is allowed per person per sprint/i,
+  );
+
   const filter = { sprintId, personId };
   const listedPlans = await persistence.listWeeklyPlans(workspaceId, filter);
   const listedRetros = await persistence.listWeeklyRetros(workspaceId, filter);
   const listedReviews = await persistence.listWeeklyReviews(workspaceId, filter);
 
-  assert.equal(listedPlans.length, 1);
-  assert.equal(listedPlans[0]?.id, plan.id);
-  assert.equal(listedRetros.length, 1);
-  assert.equal(listedReviews.length, 1);
+  assert.deepEqual(listedPlans.map((entry) => entry.id), [plan.id]);
+  assert.deepEqual(listedRetros.map((entry) => entry.id), [retro.id]);
+  assert.deepEqual(listedReviews.map((entry) => entry.id), [review.id]);
 });
 
 test('seed planning snapshot seeds planning-core independently from weekly artifacts', async () => {
@@ -458,6 +492,50 @@ test('seed planning snapshot seeds planning-core independently from weekly artif
 test('seed planning snapshot seeds weekly artifacts independently from planning core', async () => {
   const persistence = createMemoryPersistence();
   const seededStandup = createStandup('standup-seeded', sprintId, '2026-03-11T00:00:00.000Z');
+  const seededRetro = {
+    id: 'retro-seeded',
+    workspaceId,
+    personId,
+    sprintId,
+    retro: 'Imported weekly retro',
+    visibility: 'workspace',
+    approval: {
+      state: 'pending',
+      currentVersion: 1,
+      lastApproved: null,
+      changesRequestedByPersonId: null,
+      changesRequestedAt: null,
+      changeRequestReason: null,
+    },
+    deletedAt: null,
+    createdAt: '2026-03-11T00:00:00.000Z',
+    updatedAt: '2026-03-11T00:00:00.000Z',
+    createdByPersonId: null,
+    updatedByPersonId: null,
+  } as const;
+  const seededReview = {
+    id: 'review-seeded',
+    workspaceId,
+    personId,
+    sprintId,
+    review: 'Imported weekly review',
+    planValidated: null,
+    rating: 5,
+    visibility: 'workspace',
+    approval: {
+      state: 'pending',
+      currentVersion: 1,
+      lastApproved: null,
+      changesRequestedByPersonId: null,
+      changesRequestedAt: null,
+      changeRequestReason: null,
+    },
+    deletedAt: null,
+    createdAt: '2026-03-12T00:00:00.000Z',
+    updatedAt: '2026-03-12T00:00:00.000Z',
+    createdByPersonId: null,
+    updatedByPersonId: null,
+  } as const;
 
   await persistence.seedPlanningSnapshot({
     workspaceId,
@@ -466,6 +544,8 @@ test('seed planning snapshot seeds weekly artifacts independently from planning 
         kind: 'weekly-artifacts',
         data: {
           standups: [seededStandup],
+          weeklyRetros: [seededRetro],
+          weeklyReviews: [seededReview],
         },
       },
     },
@@ -501,11 +581,15 @@ test('seed planning snapshot seeds weekly artifacts independently from planning 
     search: null,
   });
   const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
+  const listedRetros = await persistence.listWeeklyRetros(workspaceId, { sprintId, personId });
+  const listedReviews = await persistence.listWeeklyReviews(workspaceId, { sprintId, personId });
 
   assert.equal(listedPeople.items.length, 0);
   assert.equal(listedSprints.length, 0);
   assert.equal(listedIssues.length, 0);
   assert.deepEqual(listedStandups.map((standup) => standup.id), [seededStandup.id]);
+  assert.deepEqual(listedRetros.map((retro) => retro.id), [seededRetro.id]);
+  assert.deepEqual(listedReviews.map((review) => review.id), [seededReview.id]);
 });
 
 test('seed planning snapshot merges legacy and modular inputs additively across reseeds', async () => {
