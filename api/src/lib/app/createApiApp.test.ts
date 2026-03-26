@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { Issue, Program, Sprint, Standup, WeeklyPlan } from '@ship/shared';
+import type { Issue, Person, Program, Sprint, Standup, WeeklyPlan } from '@ship/shared';
 
 import { createApiApp } from './createApiApp.js';
 import type { ApiAppDependencies } from './types.js';
@@ -115,10 +115,54 @@ const createStandup = (id: string, sprintId: string | null, standupForDate: stri
   updatedByPersonId: null,
 });
 
+const createPersonRecord = (
+  id: string,
+  fullName: string,
+  email: string,
+  overrides: Partial<Person> = {},
+): Person => ({
+  id,
+  workspaceId,
+  userId: null,
+  email,
+  fullName,
+  title: null,
+  roleLabel: null,
+  capacityHoursPerWeek: 40,
+  reportsToPersonId: null,
+  visibility: 'workspace',
+  deletedAt: null,
+  createdAt: '2026-03-09T00:00:00.000Z',
+  updatedAt: '2026-03-09T00:00:00.000Z',
+  createdByPersonId: null,
+  updatedByPersonId: null,
+  ...overrides,
+});
+
 const createDependencies = async (isHealthy: boolean): Promise<ApiAppDependencies> => {
   const persistence = createMemoryPersistence();
   await persistence.seedPlanningSnapshot({
     workspaceId,
+    people: [
+      createPersonRecord(personId, 'Alex Captain', 'alex@example.com'),
+      createPersonRecord('person-2', 'Bailey Mate', 'bailey@example.com', {
+        userId: 'user-2',
+        title: 'Engineer',
+        roleLabel: 'IC',
+        reportsToPersonId: personId,
+      }),
+      createPersonRecord('person-3', 'Casey Anchor', 'casey@example.com', {
+        title: 'Manager',
+        roleLabel: 'Lead',
+      }),
+      createPersonRecord('person-deleted', 'Former Sailor', 'former@example.com', {
+        deletedAt: '2026-03-20T00:00:00.000Z',
+      }),
+      {
+        ...createPersonRecord('person-other-workspace', 'Other Workspace', 'other@example.com'),
+        workspaceId: 'workspace-2',
+      },
+    ],
     programs: [
       createBaseProgram(programEngineeringId, 'Engineering'),
       createBaseProgram(programOperationsId, 'Operations'),
@@ -130,8 +174,8 @@ const createDependencies = async (isHealthy: boolean): Promise<ApiAppDependencie
         name: 'Engineering Week 14',
         sprintNumber: 14,
         status: 'planning',
-        startsAt: '2026-04-06T00:00:00.000Z',
-        endsAt: '2026-04-12T23:59:59.000Z',
+        startsAt: '2026-04-07T00:00:00.000Z',
+        endsAt: '2026-04-13T23:59:59.000Z',
       }),
       createBaseSprint({
         id: sprintActiveId,
@@ -372,6 +416,96 @@ test('sprint routes enforce lifecycle transitions and expose sprint detail resou
   const standupsBody = JSON.parse(standupsResponse.body ?? '{}') as { items: Standup[] };
   assert.equal(standupsBody.items.length, 3);
   assert.ok(standupsBody.items.every((standup) => standup.standupForDate <= '2026-04-05T23:59:59.000Z'));
+});
+
+test('people persistence remains workspace-scoped and keeps person records distinct from users', async () => {
+  const { persistence } = await createDependencies(true);
+
+  assert.equal(await persistence.countPeopleInWorkspace(workspaceId), 3);
+
+  const allPeople = await persistence.listPeople(workspaceId, {
+    cursor: null,
+    limit: 10,
+    search: null,
+    managerPersonId: null,
+  });
+  assert.deepEqual(
+    allPeople.items.map((person) => person.id),
+    [personId, 'person-2', 'person-3'],
+  );
+  assert.equal(allPeople.nextCursor, null);
+
+  const managedPeople = await persistence.listPeople(workspaceId, {
+    cursor: null,
+    limit: 10,
+    search: null,
+    managerPersonId: personId,
+  });
+  assert.deepEqual(managedPeople.items.map((person) => person.id), ['person-2']);
+
+  const searchedPeople = await persistence.listPeople(workspaceId, {
+    cursor: null,
+    limit: 10,
+    search: 'engineer',
+    managerPersonId: null,
+  });
+  assert.deepEqual(searchedPeople.items.map((person) => person.id), ['person-2']);
+
+  const pagedPeople = await persistence.listPeople(workspaceId, {
+    cursor: null,
+    limit: 2,
+    search: null,
+    managerPersonId: null,
+  });
+  assert.deepEqual(pagedPeople.items.map((person) => person.id), [personId, 'person-2']);
+  assert.equal(pagedPeople.nextCursor, '2');
+
+  const linkedPerson = await persistence.getPerson(workspaceId, 'person-2');
+  assert.equal(linkedPerson?.userId, 'user-2');
+  assert.equal(await persistence.getPerson('workspace-2', 'person-2'), null);
+  assert.equal(await persistence.getPerson(workspaceId, 'person-deleted'), null);
+
+  const created = await persistence.createPerson(workspaceId, {
+    userId: null,
+    email: 'new.person@example.com',
+    fullName: 'New Person',
+    title: 'Designer',
+    roleLabel: 'IC',
+    capacityHoursPerWeek: 32,
+    reportsToPersonId: personId,
+    createdByPersonId: personId,
+  });
+  assert.equal(created.workspaceId, workspaceId);
+  assert.equal(created.userId, null);
+  assert.equal(created.reportsToPersonId, personId);
+
+  await assert.rejects(
+    persistence.createPerson(workspaceId, {
+      userId: null,
+      email: 'BAILEY@example.com',
+      fullName: 'Duplicate Email',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: 40,
+      reportsToPersonId: null,
+      createdByPersonId: null,
+    }),
+    /unique within a workspace/i,
+  );
+
+  await assert.rejects(
+    persistence.createPerson(workspaceId, {
+      userId: null,
+      email: 'wrong-manager@example.com',
+      fullName: 'Wrong Manager',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: 40,
+      reportsToPersonId: 'person-other-workspace',
+      createdByPersonId: null,
+    }),
+    /person not found for workspace/i,
+  );
 });
 
 test('my-week aggregates active and planning work across programs for a person', async () => {

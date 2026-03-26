@@ -39,6 +39,13 @@ export interface WorkspaceMembershipInvariant {
   canAdminWorkspace: boolean;
 }
 
+export interface PersonWorkspaceInvariant {
+  personWorkspaceId: EntityId;
+  managerWorkspaceId: EntityId | null;
+  linkedUserId: EntityId | null;
+  linkedUserMembershipWorkspaceIds: readonly EntityId[];
+}
+
 export interface ApprovalStateInvariant {
   state: ApprovalState;
   requiresApprovalSnapshot: boolean;

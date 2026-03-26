@@ -7,6 +7,8 @@ Implement a relational schema with strongly typed tables for core entities inste
 - Program is the required root for projects, issues, and sprints.
 - If an issue references a project, the issue program must equal the project program.
 - Weekly plan, retro, and review are unique per person-per-sprint.
+- Person records are workspace-scoped directory entries that remain distinct from global user accounts; a person may optionally link to a user, but person reads and uniqueness checks stay within one workspace.
+- Person directory filtering is limited to search text and direct manager relationship.
 - Visibility is stored per entity as `private` or `workspace`.
 - Deletes are soft deletes via `deleted_at`.
 - Approval metadata stores state, approver, approval time, approved version, and changed-since-approval semantics.
