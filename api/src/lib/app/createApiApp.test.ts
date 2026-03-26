@@ -312,11 +312,14 @@ test('createApiApp exposes the registered route list', async () => {
     { module: 'weekly-artifacts', method: 'POST', path: '/weekly-reviews' },
     { module: 'weekly-artifacts', method: 'GET', path: '/weekly-reviews/:weeklyReviewId' },
     { module: 'weekly-artifacts', method: 'GET', path: '/sprints/:sprintId/standups/:standupId' },
+    { module: 'people', method: 'GET', path: '/team' },
+    { module: 'people', method: 'GET', path: '/people/:personId' },
+    { module: 'people', method: 'GET', path: '/people/:personId/issues' },
     { module: 'my-week', method: 'GET', path: '/my-week' },
     { module: 'notifications', method: 'GET', path: '/notifications' },
   ]);
-  assert.equal(app.modules.length, 6);
-  assert.equal(app.routes.length, 21);
+  assert.equal(app.modules.length, 7);
+  assert.equal(app.routes.length, 29);
 });
 
 test('health route reports dependency presence and ok status when persistence is healthy', async () => {
@@ -847,6 +850,63 @@ test('people persistence remains workspace-scoped and keeps person records disti
     }),
     /person not found for workspace/i,
   );
+});
+
+test('team directory and person routes expose workspace-scoped people resources', async () => {
+  const app = createApiApp(await createDependencies(true));
+
+  const teamResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/team?search=bailey&managerPersonId=${personId}`),
+    requestId: 'req-team-directory',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+
+  assert.equal(teamResponse.status, 200);
+  const teamBody = JSON.parse(teamResponse.body ?? '{}') as {
+    items: Person[];
+    nextCursor: string | null;
+    totalCount: number;
+  };
+  assert.deepEqual(teamBody.items.map((person) => person.id), ['person-2']);
+  assert.equal(teamBody.totalCount, 1);
+  assert.equal(teamBody.nextCursor, null);
+
+  const personResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/people/${personId}`),
+    requestId: 'req-person-detail',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+
+  assert.equal(personResponse.status, 200);
+  const personBody = JSON.parse(personResponse.body ?? '{}') as Person;
+  assert.equal(personBody.id, personId);
+  assert.equal(personBody.fullName, 'Alex Captain');
+
+  const assignedIssuesResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/people/${personId}/issues?status=todo`),
+    requestId: 'req-person-issues',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+
+  assert.equal(assignedIssuesResponse.status, 200);
+  const assignedIssuesBody = JSON.parse(assignedIssuesResponse.body ?? '{}') as {
+    items: Issue[];
+    nextCursor: string | null;
+  };
+  assert.deepEqual(assignedIssuesBody.items.map((issue) => issue.id), ['issue-backlog-1']);
+  assert.equal(assignedIssuesBody.nextCursor, null);
+
+  const missingPersonResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/people/person-other-workspace'),
+    requestId: 'req-person-missing',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+
+  assert.equal(missingPersonResponse.status, 404);
 });
 
 test('my-week aggregates active and planning work across programs for a person', async () => {
