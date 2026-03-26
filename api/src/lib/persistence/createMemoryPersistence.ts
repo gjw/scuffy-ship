@@ -4,6 +4,8 @@ import type {
   IssueListQuery,
   MyWeekResponse,
   MyWeekSprintSummary,
+  Person,
+  PersonListQuery,
   Program,
   Sprint,
   SprintDetailResponse,
@@ -12,6 +14,7 @@ import type {
   SprintUpdateInput,
   SprintWriteInput,
   Standup,
+  TeamDirectoryResponse,
   UserAccount,
   WeeklyPlan,
   Workspace,
@@ -20,6 +23,7 @@ import type {
 } from '@ship/shared';
 
 import type {
+  CreatePersonInput,
   CreateUserInput,
   CreateWorkspaceInput,
   PersistenceAdapter,
@@ -109,6 +113,10 @@ const matchesIssueQuery = (issue: Issue, query: IssueListQuery): boolean => {
 
 const applyPage = <TItem>(items: readonly TItem[], limit: number): readonly TItem[] => items.slice(0, limit);
 
+const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+const normalizeSearch = (value: string): string => value.trim().toLowerCase();
+
 export const createMemoryPersistence = (): PersistenceAdapter => {
   const usersById = new Map<string, StoredUser>();
   const userIdsByEmail = new Map<string, string>();
@@ -117,6 +125,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   const membershipsByKey = new Map<string, WorkspaceMembership>();
   const sessionsById = new Map<string, SessionRecord>();
   const sessionIdsByToken = new Map<string, string>();
+  const peopleById = new Map<string, Person>();
   const programsById = new Map<string, Program>();
   const sprintsById = new Map<string, Sprint>();
   const issuesById = new Map<string, Issue>();
@@ -124,6 +133,19 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   const standupsById = new Map<string, Standup>();
 
   const membershipKey = (userId: string, workspaceId: string): string => `${userId}:${workspaceId}`;
+
+  const listWorkspacePeople = (workspaceId: EntityId): Person[] => Array.from(peopleById.values())
+    .filter((person) => person.workspaceId === workspaceId && person.deletedAt === null)
+    .sort((left, right) => left.fullName.localeCompare(right.fullName));
+
+  const assertPersonExists = (workspaceId: EntityId, personId: EntityId): Person => {
+    const person = peopleById.get(personId);
+    if (person === undefined || person.workspaceId !== workspaceId || person.deletedAt !== null) {
+      throw new Error('Person not found for workspace.');
+    }
+
+    return person;
+  };
 
   const assertProgramExists = (workspaceId: EntityId, programId: EntityId): Program => {
     const program = programsById.get(programId);
@@ -303,7 +325,75 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       });
     },
     async countPeopleInWorkspace(workspaceId) {
-      return Array.from(membershipsByKey.values()).filter((membership) => membership.workspaceId === workspaceId).length;
+      return listWorkspacePeople(workspaceId).length;
+    },
+    async listPeople(workspaceId, query: PersonListQuery) {
+      const filtered = listWorkspacePeople(workspaceId).filter((person) => {
+        if (query.managerPersonId !== null && person.reportsToPersonId !== query.managerPersonId) {
+          return false;
+        }
+        if (query.search !== null) {
+          const search = normalizeSearch(query.search);
+          const haystacks = [person.fullName, person.email, person.title ?? '', person.roleLabel ?? ''];
+          if (!haystacks.some((value) => value.toLowerCase().includes(search))) {
+            return false;
+          }
+        }
+        return true;
+      });
+      const items = applyPage(filtered, query.limit);
+      return {
+        items: [...items],
+        nextCursor: filtered.length > items.length ? String(items.length) : null,
+      } satisfies TeamDirectoryResponse;
+    },
+    async getPerson(workspaceId, personId) {
+      const person = peopleById.get(personId);
+      if (person === undefined || person.workspaceId !== workspaceId || person.deletedAt !== null) {
+        return null;
+      }
+      return person;
+    },
+    async createPerson(workspaceId, input: CreatePersonInput) {
+      if (input.capacityHoursPerWeek < 0) {
+        throw new Error('capacityHoursPerWeek must be zero or greater.');
+      }
+      if (input.reportsToPersonId !== null) {
+        assertPersonExists(workspaceId, input.reportsToPersonId);
+      }
+      if (input.userId !== null) {
+        const user = usersById.get(input.userId)?.account;
+        if (user === undefined) {
+          throw new Error('User not found for person mapping.');
+        }
+      }
+
+      const normalizedEmail = normalizeEmail(input.email);
+      const duplicate = listWorkspacePeople(workspaceId).find((person) => normalizeEmail(person.email) === normalizedEmail);
+      if (duplicate !== undefined) {
+        throw new Error('Person email must be unique within a workspace.');
+      }
+
+      const timestamp = now();
+      const person: Person = {
+        id: createId('person'),
+        workspaceId,
+        userId: input.userId,
+        email: normalizedEmail,
+        fullName: input.fullName,
+        title: input.title,
+        roleLabel: input.roleLabel,
+        capacityHoursPerWeek: input.capacityHoursPerWeek,
+        reportsToPersonId: input.reportsToPersonId,
+        visibility: 'workspace',
+        deletedAt: null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        createdByPersonId: input.createdByPersonId,
+        updatedByPersonId: input.createdByPersonId,
+      };
+      peopleById.set(person.id, person);
+      return person;
     },
     async countProgramsInWorkspace(workspaceId) {
       return Array.from(programsById.values()).filter((program) => program.workspaceId === workspaceId && program.deletedAt === null).length;
@@ -473,6 +563,9 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       } satisfies MyWeekResponse;
     },
     async seedPlanningSnapshot(input: SeedPlanningSnapshotInput) {
+      for (const person of input.people ?? []) {
+        peopleById.set(person.id, person);
+      }
       for (const program of input.programs ?? []) {
         programsById.set(program.id, program);
       }

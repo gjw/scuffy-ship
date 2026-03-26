@@ -4,6 +4,8 @@ import type {
   Issue,
   IssueListQuery,
   MyWeekResponse,
+  Person,
+  PersonListQuery,
   Program,
   Sprint,
   SprintDetailResponse,
@@ -12,6 +14,7 @@ import type {
   SprintUpdateInput,
   SprintWriteInput,
   Standup,
+  TeamDirectoryResponse,
   UserAccount,
   WeeklyPlan,
   Workspace,
@@ -55,6 +58,9 @@ export interface PersistenceAdapter {
   revokeSession(sessionId: EntityId, revokedAt: string): Promise<void>;
   countPeopleInWorkspace(workspaceId: EntityId): Promise<number>;
   countProgramsInWorkspace(workspaceId: EntityId): Promise<number>;
+  listPeople(workspaceId: EntityId, query: PersonListQuery): Promise<TeamDirectoryResponse>;
+  getPerson(workspaceId: EntityId, personId: EntityId): Promise<Person | null>;
+  createPerson(workspaceId: EntityId, input: CreatePersonInput): Promise<Person>;
   listPrograms(workspaceId: EntityId): Promise<readonly Program[]>;
   listSprints(workspaceId: EntityId, query: SprintListQuery): Promise<readonly Sprint[]>;
   getSprint(workspaceId: EntityId, sprintId: EntityId): Promise<Sprint | null>;
@@ -69,8 +75,20 @@ export interface PersistenceAdapter {
   seedPlanningSnapshot(input: SeedPlanningSnapshotInput): Promise<void>;
 }
 
+export interface CreatePersonInput {
+  userId: EntityId | null;
+  email: string;
+  fullName: string;
+  title: string | null;
+  roleLabel: string | null;
+  capacityHoursPerWeek: number;
+  reportsToPersonId: EntityId | null;
+  createdByPersonId: EntityId | null;
+}
+
 export interface SeedPlanningSnapshotInput {
   workspaceId: EntityId;
+  people?: readonly Person[];
   programs?: readonly Program[];
   sprints?: readonly Sprint[];
   issues?: readonly Issue[];
