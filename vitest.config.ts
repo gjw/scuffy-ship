@@ -3,6 +3,19 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['web/src/**/*.test.ts', 'web/src/**/*.test.tsx'],
   },
+  projects: [
+    {
+      test: {
+        name: 'web',
+        include: ['web/src/**/*.test.ts', 'web/src/**/*.test.tsx'],
+      },
+    },
+    {
+      test: {
+        name: 'api',
+        include: ['api/src/**/*.test.ts'],
+      },
+    },
+  ],
 });
