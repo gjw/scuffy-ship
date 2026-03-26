@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import type { AppRoute } from '../../app/routes.js';
-import { Badge, IssueSummaryTable, TeamMemberCard } from '../work/WorkSections.js';
+import { Badge, IssueSummaryTable, TeamMemberSummaryCard } from '../work/WorkSections.js';
 import { getPersonIssues, getTeamDirectoryResponse } from '../work/workData.js';
 import { workStyles } from '../work/workStyles.js';
 
@@ -83,7 +83,7 @@ export function TeamPage({ route }: TeamPageProps) {
               <p style={workStyles.panelText}>No people match the current search.</p>
             ) : (
               <>
-                <TeamMemberCard person={selectedPerson} />
+                <TeamMemberSummaryCard person={selectedPerson} />
                 <div style={workStyles.panelBody}>
                   <h3 style={workStyles.panelTitle}>Assigned issues</h3>
                   <IssueSummaryTable

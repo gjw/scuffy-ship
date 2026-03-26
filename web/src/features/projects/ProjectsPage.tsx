@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import type { AppRoute } from '../../app/routes.js';
-import { Badge, IssueSummaryTable, ProjectSummaryCards } from '../work/WorkSections.js';
+import { Badge, IssueSummaryTable, ProjectSummaryCard } from '../work/WorkSections.js';
 import { filterProjects, getProgram, getProjectIssues, getProgramProjects, programs } from '../work/workData.js';
 import { mergeStyles, workStyles } from '../work/workStyles.js';
 
@@ -118,7 +118,7 @@ export function ProjectsPage({ route }: ProjectsPageProps) {
                   <Badge>{selectedProgram?.name ?? 'Missing program'}</Badge>
                 </div>
                 <p style={workStyles.panelText}>{selectedProject.description}</p>
-                <ProjectSummaryCards project={selectedProject} />
+                <ProjectSummaryCard project={selectedProject} />
                 <div style={workStyles.keyValueGrid}>
                   <div style={workStyles.keyValue}>
                     <p style={workStyles.keyLabel}>Plan approval</p>

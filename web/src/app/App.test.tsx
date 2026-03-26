@@ -11,6 +11,7 @@ import {
   getTeamDirectoryResponse,
   getTeamMemberIssues,
   programs,
+  projects,
 } from '../features/work/workData.js';
 import { getCurrentWeeklyRecord, getWeeklyArtifactRecord, getWeeklyArtifactRecords } from '../features/work/weeklyArtifactsData.js';
 
@@ -84,6 +85,25 @@ describe('core work management data wiring', () => {
     expect(counts.todo).toBe(1);
     expect(counts.backlog).toBe(1);
     expect(counts.cancelled).toBe(0);
+  });
+
+  it('keeps project summary counts derived from linked issues only', () => {
+    const launchpadProject = projects.find((project) => project.id === 'project-work-ui');
+
+    expect(launchpadProject).toBeDefined();
+
+    if (launchpadProject === undefined) {
+      throw new Error('Expected seeded project data');
+    }
+
+    const counts = getIssueStatusCounts(
+      getProgramIssues(launchpadProject.programId).filter((issue) => issue.projectId === launchpadProject.id),
+    );
+
+    expect(counts.todo).toBe(1);
+    expect(counts.in_progress).toBe(1);
+    expect(counts.done).toBe(1);
+    expect(counts.backlog).toBe(0);
   });
 
   it('provides a current weekly record with changed-since-approved plan state', () => {

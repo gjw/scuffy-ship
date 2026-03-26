@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 
 import type { AppRoute } from '../../app/routes.js';
-import { Badge, IssueSummaryTable, ProgramSummaryCards } from '../work/WorkSections.js';
+import { Badge, IssueSummaryTable, ProgramSummaryCard } from '../work/WorkSections.js';
 import { filterPrograms, getBacklogIssues, getProgramIssues, getProgramProjects } from '../work/workData.js';
 import { mergeStyles, workStyles } from '../work/workStyles.js';
 
@@ -103,7 +103,7 @@ export function ProgramsPage({ route }: ProgramsPageProps) {
                   </Badge>
                 </div>
                 <p style={workStyles.panelText}>{selectedProgram.description}</p>
-                <ProgramSummaryCards program={selectedProgram} />
+                <ProgramSummaryCard program={selectedProgram} />
                 <div style={workStyles.keyValueGrid}>
                   <div style={workStyles.keyValue}>
                     <p style={workStyles.keyLabel}>Projects in program</p>
