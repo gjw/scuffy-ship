@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 
 import type { AppRoute } from '../../app/routes.js';
-import { IssueSummaryTable } from '../work/WorkSections.js';
+import { Badge, IssueSummaryTable, PersonName, StatCard } from '../work/WorkSections.js';
 import {
   ArtifactEditorCard,
   ApprovalStatusBadge,
   WeeklySummaryCards,
 } from '../work/weeklyArtifactSections.js';
-import { getCurrentWeeklyRecord } from '../work/weeklyArtifactsData.js';
+import { getCurrentSprint, getCurrentWeeklyRecord, getWeeklyArtifactRecords } from '../work/weeklyArtifactsData.js';
+import { currentPersonId, filterIssues, getIssueStatusCounts, programs } from '../work/workData.js';
 import { workStyles } from '../work/workStyles.js';
 
 interface MyWeekPageProps {
@@ -16,6 +17,29 @@ interface MyWeekPageProps {
 
 export function MyWeekPage({ route }: MyWeekPageProps) {
   const record = useMemo(() => getCurrentWeeklyRecord(), []);
+  const currentSprint = useMemo(() => getCurrentSprint(), []);
+  const weeklyRecords = useMemo(() => getWeeklyArtifactRecords(), []);
+  const sprintIssues = useMemo(
+    () =>
+      filterIssues({
+        cursor: null,
+        limit: 50,
+        programId: null,
+        projectId: null,
+        sprintId: currentSprint?.id ?? null,
+        assigneePersonId: currentPersonId,
+        status: null,
+        priority: null,
+        includeDeleted: false,
+        backlogOnly: false,
+        scope: 'my-work',
+        currentPersonId,
+        search: null,
+      }),
+    [currentSprint],
+  );
+  const sprintStatusCounts = getIssueStatusCounts(sprintIssues);
+  const programWeeklyRecords = record === null ? [] : weeklyRecords.filter((item) => item.program.id === record.program.id);
   const [planText, setPlanText] = useState(record?.plan.plan ?? '');
   const [successCriteria, setSuccessCriteria] = useState(record?.plan.successCriteria ?? '');
   const [retroText, setRetroText] = useState(record?.retro.retro ?? '');
@@ -38,14 +62,42 @@ export function MyWeekPage({ route }: MyWeekPageProps) {
         <div style={workStyles.titleRow}>
           <div>
             <p style={workStyles.sectionLabel}>{route.label}</p>
-            <h3 style={workStyles.heroTitle}>Edit your weekly plan, retro, and review in one flow</h3>
+            <h3 style={workStyles.heroTitle}>Plan, execute, and review your sprint in one weekly surface</h3>
           </div>
           <ApprovalStatusBadge approval={record.plan.approval} />
         </div>
         <p style={workStyles.heroText}>
-          This private surface is for personal weekly artifacts. You can update your own plan, retro, and review, see
-          approval status at a glance, and understand when edits have moved a plan into a changed-since-approved state.
+          This private route brings together the personal weekly artifact editor, the current sprint&apos;s assigned work,
+          and a lightweight team aggregation for the same program so the person can keep their own week grounded in the
+          broader operating cadence.
         </p>
+        <div style={workStyles.badgeRow}>
+          <Badge>{currentSprint?.name ?? 'No active sprint'}</Badge>
+          <Badge>{record.program.name}</Badge>
+          <Badge>{record.assignedIssues.length} assigned issues</Badge>
+        </div>
+        <div style={workStyles.statGrid}>
+          <StatCard
+            label="Sprint issues"
+            value={String(sprintIssues.length)}
+            hint="Your currently scheduled work in the active sprint."
+          />
+          <StatCard
+            label="In progress"
+            value={String(sprintStatusCounts.in_progress)}
+            hint="Work already underway this week."
+          />
+          <StatCard
+            label="Program peers"
+            value={String(programWeeklyRecords.length)}
+            hint="Weekly records visible for the same program sprint."
+          />
+          <StatCard
+            label="Confidence"
+            value={`${record.plan.confidencePercent}%`}
+            hint="Personal confidence signal carried into manager review."
+          />
+        </div>
         <WeeklySummaryCards record={record} />
       </section>
 
@@ -110,6 +162,12 @@ export function MyWeekPage({ route }: MyWeekPageProps) {
                   <p style={workStyles.keyLabel}>Review rating</p>
                   <p style={workStyles.keyValueText}>{record.review.rating}/5</p>
                 </div>
+                <div style={workStyles.keyValue}>
+                  <p style={workStyles.keyLabel}>Manager</p>
+                  <p style={workStyles.keyValueText}>
+                    <PersonName personId={record.manager?.id ?? null} fallback="Unassigned" />
+                  </p>
+                </div>
               </div>
               <p style={workStyles.panelText}>
                 Changed-since-approved is visible on the plan because the latest edits moved beyond the last approved
@@ -128,6 +186,47 @@ export function MyWeekPage({ route }: MyWeekPageProps) {
                 issues={record.assignedIssues}
                 emptyMessage="No active issues are tied to your current sprint yet."
               />
+            </div>
+          </article>
+
+          <article style={workStyles.panel}>
+            <div style={workStyles.panelBody}>
+              <div style={workStyles.titleRow}>
+                <div>
+                  <p style={workStyles.sectionLabel}>My sprint overview</p>
+                  <h3 style={workStyles.panelTitle}>Personal weekly aggregation in context</h3>
+                </div>
+                <Badge>{programs.find((program) => program.id === record.program.id)?.name ?? record.program.name}</Badge>
+              </div>
+              <div style={workStyles.keyValueGrid}>
+                <div style={workStyles.keyValue}>
+                  <p style={workStyles.keyLabel}>Todo</p>
+                  <p style={workStyles.keyValueText}>{sprintStatusCounts.todo}</p>
+                </div>
+                <div style={workStyles.keyValue}>
+                  <p style={workStyles.keyLabel}>In progress</p>
+                  <p style={workStyles.keyValueText}>{sprintStatusCounts.in_progress}</p>
+                </div>
+                <div style={workStyles.keyValue}>
+                  <p style={workStyles.keyLabel}>In review</p>
+                  <p style={workStyles.keyValueText}>{sprintStatusCounts.in_review}</p>
+                </div>
+              </div>
+              <div style={workStyles.list}>
+                {programWeeklyRecords.map((weeklyRecord) => (
+                  <article key={weeklyRecord.person.id} style={workStyles.keyValue}>
+                    <div style={workStyles.titleRow}>
+                      <div>
+                        <p style={workStyles.sectionLabel}>{weeklyRecord.sprint.name}</p>
+                        <h4 style={workStyles.listTitle}>{weeklyRecord.person.fullName}</h4>
+                      </div>
+                      <Badge>{weeklyRecord.plan.confidencePercent}%</Badge>
+                    </div>
+                    <p style={workStyles.panelText}>{weeklyRecord.plan.plan}</p>
+                    <p style={workStyles.muted}>{weeklyRecord.assignedIssues.length} active issues in this weekly record</p>
+                  </article>
+                ))}
+              </div>
             </div>
           </article>
         </div>
