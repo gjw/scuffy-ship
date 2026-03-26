@@ -4,7 +4,7 @@ export interface RealtimeEvent {
 }
 
 export interface RealtimeBoundary {
-  readonly kind: 'placeholder';
+  readonly kind: string;
   readonly description: string;
   publish(event: RealtimeEvent): Promise<void>;
 }

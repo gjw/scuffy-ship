@@ -1,7 +1,9 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 
-import type { ApiApp, RequestContext, RouteResponse } from '../app/types.js';
+import type { ApiApp } from '../app/types.js';
+import { createHttpHandler } from '../http/createHttpHandler.js';
+import type { HttpRequest, HttpResponse } from '../http/types.js';
 
 const getRequestUrl = (request: IncomingMessage, host: string): URL => new URL(request.url ?? '/', `http://${host}`);
 
@@ -14,7 +16,7 @@ const readRequestBody = async (request: IncomingMessage): Promise<string> => {
   return Buffer.concat(chunks).toString('utf8');
 };
 
-const buildContext = async (request: IncomingMessage): Promise<RequestContext> => ({
+const toHttpRequest = async (request: IncomingMessage): Promise<HttpRequest> => ({
   method: request.method ?? 'GET',
   url: getRequestUrl(request, request.headers.host ?? 'localhost'),
   requestId: randomUUID(),
@@ -25,7 +27,7 @@ const buildContext = async (request: IncomingMessage): Promise<RequestContext> =
   body: await readRequestBody(request),
 });
 
-const applyResponse = (response: ServerResponse<IncomingMessage>, routeResponse: RouteResponse): void => {
+const applyResponse = (response: ServerResponse<IncomingMessage>, routeResponse: HttpResponse): void => {
   response.statusCode = routeResponse.status;
 
   for (const [headerName, headerValue] of Object.entries(routeResponse.headers ?? {})) {
@@ -35,7 +37,10 @@ const applyResponse = (response: ServerResponse<IncomingMessage>, routeResponse:
   response.end(routeResponse.body ?? '');
 };
 
-export const createNodeServer = (app: ApiApp): Server => createServer(async (request, response) => {
-  const routeResponse = await app.handleRequest(await buildContext(request));
-  applyResponse(response, routeResponse);
-});
+export const createNodeServer = (app: ApiApp): Server => {
+  const httpHandler = createHttpHandler(app);
+
+  return createServer(async (request, response) => {
+    applyResponse(response, await httpHandler.handle(await toHttpRequest(request)));
+  });
+};

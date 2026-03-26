@@ -14,7 +14,7 @@ export interface SessionActor {
 }
 
 export interface AuthBoundary {
-  readonly kind: 'memory';
+  readonly kind: string;
   readonly description: string;
   getSessionActor(sessionToken: string): Promise<SessionActor | null>;
   register(request: RegisterRequest): Promise<AuthResponse>;

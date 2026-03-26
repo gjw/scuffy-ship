@@ -132,7 +132,7 @@ export interface SeedWeeklyArtifactsInput {
 }
 
 export interface PersistenceAdapter {
-  readonly kind: 'memory';
+  readonly kind: string;
   readonly description: string;
   isHealthy(): Promise<boolean>;
   findUserByEmail(email: string): Promise<UserAccount | null>;

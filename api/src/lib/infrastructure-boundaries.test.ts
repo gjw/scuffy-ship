@@ -1,0 +1,90 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  createApiApp,
+  createDefaultDependencies,
+  createHttpHandler,
+  createNoopRealtime,
+  normalizeConfig,
+  toHttpResponse,
+  toRequestContext,
+  type ApiAppDependencies,
+  type HttpRequest,
+} from '../index.js';
+import { createMemoryAuth } from './auth/createMemoryAuth.js';
+import { createMemoryPersistence } from './persistence/createMemoryPersistence.js';
+
+test('normalizeConfig applies defaults and parses explicit values', () => {
+  assert.deepEqual(normalizeConfig({}), {
+    host: '127.0.0.1',
+    port: 3000,
+    environment: 'development',
+  });
+
+  assert.deepEqual(
+    normalizeConfig({
+      HOST: '0.0.0.0',
+      PORT: '4310',
+      NODE_ENV: 'test',
+    }),
+    {
+      host: '0.0.0.0',
+      port: 4310,
+      environment: 'test',
+    },
+  );
+});
+
+test('createDefaultDependencies wires stable infrastructure adapters', async () => {
+  const dependencies = createDefaultDependencies(normalizeConfig({ NODE_ENV: 'test' }));
+
+  assert.equal(dependencies.persistence.kind, 'memory');
+  assert.equal(dependencies.auth.kind, 'memory');
+  assert.equal(dependencies.realtime.kind, 'noop');
+  await assert.doesNotReject(() => dependencies.realtime.publish({ topic: 'health', entityId: 'status' }));
+});
+
+test('HTTP adapters translate requests through ApiApp.handle', async () => {
+  const persistence = createMemoryPersistence();
+  const auth = createMemoryAuth(persistence);
+  const dependencies: ApiAppDependencies = {
+    config: normalizeConfig({ NODE_ENV: 'test' }),
+    persistence,
+    auth,
+    realtime: createNoopRealtime(),
+  };
+  const app = createApiApp(dependencies);
+  const httpHandler = createHttpHandler(app);
+  const request: HttpRequest = {
+    method: 'GET',
+    url: new URL('http://localhost/health'),
+    requestId: 'req-health',
+    headers: {},
+  };
+
+  const response = await httpHandler.handle(request);
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers?.['content-type'], 'application/json');
+  assert.match(response.body ?? '', /"status":"ok"/);
+  assert.deepEqual(toRequestContext(request), {
+    method: 'GET',
+    url: request.url,
+    requestId: 'req-health',
+    headers: {},
+    body: undefined,
+  });
+  assert.deepEqual(
+    toHttpResponse({
+      status: 202,
+      headers: { location: '/next' },
+      body: 'accepted',
+    }),
+    {
+      status: 202,
+      headers: { location: '/next' },
+      body: 'accepted',
+    },
+  );
+});

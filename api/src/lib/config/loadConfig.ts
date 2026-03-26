@@ -4,6 +4,12 @@ export interface ApiConfig {
   readonly environment: 'development' | 'test' | 'production';
 }
 
+export interface ConfigEnvironmentSource {
+  readonly HOST?: string;
+  readonly PORT?: string;
+  readonly NODE_ENV?: string;
+}
+
 const parsePort = (value: string | undefined): number => {
   if (value === undefined) {
     return 3000;
@@ -31,8 +37,10 @@ const parseEnvironment = (value: string | undefined): ApiConfig['environment'] =
   }
 };
 
-export const loadConfig = (env: NodeJS.ProcessEnv = process.env): ApiConfig => ({
+export const normalizeConfig = (env: ConfigEnvironmentSource): ApiConfig => ({
   host: env.HOST ?? '127.0.0.1',
   port: parsePort(env.PORT),
   environment: parseEnvironment(env.NODE_ENV),
 });
+
+export const loadConfig = (env: ConfigEnvironmentSource = process.env): ApiConfig => normalizeConfig(env);
