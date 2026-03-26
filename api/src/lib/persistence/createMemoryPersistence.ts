@@ -13,6 +13,7 @@ import type {
   Person,
   PersonListQuery,
   Program,
+  Project,
   Sprint,
   SprintDetailResponse,
   SprintListQuery,
@@ -225,6 +226,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   const sessionIdsByToken = new Map<string, string>();
   const peopleById = new Map<string, Person>();
   const programsById = new Map<string, Program>();
+  const projectsById = new Map<string, Project>();
   const sprintsById = new Map<string, Sprint>();
   const issuesById = new Map<string, Issue>();
   const weeklyPlansById = new Map<string, WeeklyPlan>();
@@ -256,6 +258,15 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     return program;
   };
 
+  const getProjectOrThrow = (workspaceId: EntityId, projectId: EntityId): Project => {
+    const project = projectsById.get(projectId);
+    if (project === undefined || project.workspaceId !== workspaceId || project.deletedAt !== null) {
+      throw new Error('Project not found for workspace.');
+    }
+
+    return project;
+  };
+
   const getSprintOrThrow = (workspaceId: EntityId, sprintId: EntityId): Sprint => {
     const sprint = sprintsById.get(sprintId);
     if (sprint === undefined || sprint.workspaceId !== workspaceId || sprint.deletedAt !== null) {
@@ -277,11 +288,15 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   const assertIssueRelationships = (
     workspaceId: EntityId,
     input: Pick<CreateIssueInput, 'programId' | 'projectId' | 'sprintId' | 'assigneePersonId' | 'parentIssueId'>,
+    existingIssueId: EntityId | null = null,
   ): void => {
     assertProgramExists(workspaceId, input.programId);
 
     if (input.projectId !== null) {
-      throw new Error('Projects are not yet supported for issue persistence.');
+      const project = getProjectOrThrow(workspaceId, input.projectId);
+      if (project.programId !== input.programId) {
+        throw new Error('Issue project must belong to the same program as the issue.');
+      }
     }
 
     if (input.sprintId !== null) {
@@ -297,8 +312,14 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
 
     if (input.parentIssueId !== null) {
       const parentIssue = getIssueOrThrow(workspaceId, input.parentIssueId);
+      if (parentIssue.id === existingIssueId) {
+        throw new Error('Issue cannot be its own parent.');
+      }
       if (parentIssue.programId !== input.programId) {
         throw new Error('Parent issue must belong to the same program as the issue.');
+      }
+      if (input.projectId !== null && parentIssue.projectId !== null && parentIssue.projectId !== input.projectId) {
+        throw new Error('Parent issue must belong to the same project as the issue when both are assigned to projects.');
       }
     }
   };
@@ -306,7 +327,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   const assertIssueFields = (
     currentStatus: IssueStatus | null,
     input: Pick<CreateIssueInput, 'title' | 'description' | 'status' | 'estimatePoints' | 'dueDate' | 'rejectionReason'>,
-  ): void => {
+  ): string | null => {
     if (input.title.trim().length === 0) {
       throw new Error('Issue title is required.');
     }
@@ -334,6 +355,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     if (currentStatus !== null) {
       assertIssueStatusTransition(currentStatus, input.status);
     }
+
+    return rejectionReason.length > 0 ? rejectionReason : null;
   };
 
   const assertWeeklyArtifactRelationships = (workspaceId: EntityId, sprintId: EntityId, personId: EntityId): void => {
@@ -811,7 +834,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     },
     async createIssue(workspaceId, input) {
       assertIssueRelationships(workspaceId, input);
-      assertIssueFields(null, input);
+      const normalizedRejectionReason = assertIssueFields(null, input);
 
       const timestamp = now();
       const issue: Issue = {
@@ -822,13 +845,13 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         sprintId: input.sprintId,
         assigneePersonId: input.assigneePersonId,
         parentIssueId: input.parentIssueId,
-        title: input.title,
-        description: input.description,
+        title: input.title.trim(),
+        description: input.description.trim(),
         status: input.status,
         priority: input.priority,
         estimatePoints: input.estimatePoints,
         dueDate: input.dueDate,
-        rejectionReason: input.rejectionReason,
+        rejectionReason: normalizedRejectionReason,
         visibility: input.visibility,
         deletedAt: null,
         createdAt: timestamp,
@@ -845,8 +868,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         return null;
       }
 
-      assertIssueRelationships(workspaceId, input);
-      assertIssueFields(existing.status, input);
+      assertIssueRelationships(workspaceId, input, issueId);
+      const normalizedRejectionReason = assertIssueFields(existing.status, input);
 
       const updated: Issue = {
         ...existing,
@@ -855,13 +878,13 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         sprintId: input.sprintId,
         assigneePersonId: input.assigneePersonId,
         parentIssueId: input.parentIssueId,
-        title: input.title,
-        description: input.description,
+        title: input.title.trim(),
+        description: input.description.trim(),
         status: input.status,
         priority: input.priority,
         estimatePoints: input.estimatePoints,
         dueDate: input.dueDate,
-        rejectionReason: input.rejectionReason,
+        rejectionReason: normalizedRejectionReason,
         visibility: input.visibility,
         updatedAt: now(),
         updatedByPersonId: input.actorPersonId,
@@ -1071,6 +1094,9 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
       for (const program of input.core?.programs ?? []) {
         programsById.set(program.id, program);
+      }
+      for (const project of input.core?.projects ?? []) {
+        projectsById.set(project.id, project);
       }
       for (const sprint of input.core?.sprints ?? []) {
         sprintsById.set(sprint.id, sprint);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { Person, Program, Sprint, Standup } from '@ship/shared';
+import type { Issue, Person, Program, Project, Sprint, Standup } from '@ship/shared';
 
 import { createMemoryPersistence } from './createMemoryPersistence.js';
 
@@ -30,6 +30,11 @@ const createProgram = (): Program => ({
   updatedByPersonId: null,
 });
 
+const projectId = 'project-1';
+const otherProgramId = 'program-2';
+const otherProjectId = 'project-2';
+const otherSprintId = 'sprint-2';
+
 const createSprint = (): Sprint => ({
   id: sprintId,
   workspaceId,
@@ -45,6 +50,67 @@ const createSprint = (): Sprint => ({
   updatedAt: '2026-03-02T00:00:00.000Z',
   createdByPersonId: null,
   updatedByPersonId: null,
+});
+
+const createOtherProgram = (): Program => ({
+  ...createProgram(),
+  id: otherProgramId,
+  name: 'Operations',
+});
+
+const createProject = (): Project => ({
+  id: projectId,
+  workspaceId,
+  programId,
+  ownerPersonId: personId,
+  name: 'Project Atlas',
+  description: 'Atlas rollout',
+  visibility: 'workspace',
+  iceScore: { impact: 4, confidence: 4, ease: 3 },
+  planDocument: 'Plan',
+  retroDocument: 'Retro',
+  approvals: {
+    plan: {
+      state: 'draft',
+      currentVersion: 1,
+      lastApproved: null,
+      changesRequestedByPersonId: null,
+      changesRequestedAt: null,
+      changeRequestReason: null,
+    },
+    retro: {
+      state: 'draft',
+      currentVersion: 1,
+      lastApproved: null,
+      changesRequestedByPersonId: null,
+      changesRequestedAt: null,
+      changeRequestReason: null,
+    },
+  },
+  deletedAt: null,
+  createdAt: '2026-03-02T00:00:00.000Z',
+  updatedAt: '2026-03-02T00:00:00.000Z',
+  createdByPersonId: null,
+  updatedByPersonId: null,
+  responsiblePersonId: null,
+  accountablePersonId: null,
+  consultedPersonIds: [],
+  informedPersonIds: [],
+});
+
+const createOtherProject = (): Project => ({
+  ...createProject(),
+  id: otherProjectId,
+  programId: otherProgramId,
+  name: 'Project Borealis',
+});
+
+const createOtherSprint = (): Sprint => ({
+  ...createSprint(),
+  id: otherSprintId,
+  programId: otherProgramId,
+  name: 'Sprint 2',
+  sprintNumber: 2,
 });
 
 const createPerson = (id: string, email: string, fullName: string): Person => ({

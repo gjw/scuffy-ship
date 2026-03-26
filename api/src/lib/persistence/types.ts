@@ -8,6 +8,7 @@ import type {
   Person,
   PersonListQuery,
   Program,
+  Project,
   Sprint,
   SprintDetailResponse,
   SprintListQuery,
@@ -118,6 +119,7 @@ export interface WeeklyArtifactFilter {
 export interface SeedPlanningCoreInput {
   people?: readonly Person[];
   programs?: readonly Program[];
+  projects?: readonly Project[];
   sprints?: readonly Sprint[];
   issues?: readonly Issue[];
 }
