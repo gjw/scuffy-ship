@@ -191,12 +191,12 @@ test('memory persistence exposes stable health metadata', async () => {
 
   const health = await persistence.getHealthStatus();
 
-  assert.deepEqual(health, {
-    ok: true,
-    adapter: {
-      kind: 'memory',
-      description: persistence.description,
-    },
+  assert.equal(health.ok, true);
+  assert.equal(health.adapter.kind, persistence.kind);
+  assert.equal(health.adapter.description, persistence.description);
+  assert.deepEqual(health.adapter, {
+    kind: 'memory',
+    description: 'In-memory auth/session/workspace/planning persistence for app integration.',
   });
 });
 

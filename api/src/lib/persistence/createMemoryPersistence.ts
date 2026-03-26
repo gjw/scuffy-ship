@@ -44,6 +44,11 @@ const createId = (prefix: string): string => `${prefix}_${crypto.randomUUID()}`;
 
 const now = (): string => new Date().toISOString();
 
+const memoryPersistenceMetadata = {
+  kind: 'memory',
+  description: 'In-memory auth/session/workspace/planning persistence for app integration.',
+} as const;
+
 const statusOrder: Record<SprintStatus, number> = {
   planning: 0,
   active: 1,
@@ -491,10 +496,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
 
   const getHealthStatus = async () => ({
     ok: true,
-    adapter: {
-      kind: 'memory',
-      description: 'In-memory auth/session/workspace/planning persistence for app integration.',
-    },
+    adapter: memoryPersistenceMetadata,
   });
 
   const getSeedModules = (input: SeedPlanningSnapshotInput) => ({
@@ -503,8 +505,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   });
 
   return {
-    kind: 'memory',
-    description: 'In-memory auth/session/workspace/planning persistence for app integration.',
+    ...memoryPersistenceMetadata,
     async isHealthy() {
       return (await getHealthStatus()).ok;
     },

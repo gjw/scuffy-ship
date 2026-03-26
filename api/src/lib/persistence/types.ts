@@ -130,12 +130,14 @@ export interface SeedWeeklyArtifactsInput {
   standups?: readonly Standup[];
 }
 
+export interface PersistenceAdapterMetadata {
+  readonly kind: string;
+  readonly description: string;
+}
+
 export interface PersistenceHealthStatus {
   readonly ok: boolean;
-  readonly adapter: {
-    readonly kind: string;
-    readonly description: string;
-  };
+  readonly adapter: PersistenceAdapterMetadata;
 }
 
 export interface PersistenceSeedModules {
@@ -144,8 +146,8 @@ export interface PersistenceSeedModules {
 }
 
 export interface PersistenceAdapter {
-  readonly kind: string;
-  readonly description: string;
+  readonly kind: PersistenceAdapterMetadata['kind'];
+  readonly description: PersistenceAdapterMetadata['description'];
   isHealthy(): Promise<boolean>;
   getHealthStatus(): Promise<PersistenceHealthStatus>;
   findUserByEmail(email: string): Promise<UserAccount | null>;
