@@ -1,36 +1,62 @@
-import type { EntityVisibility, IsoTimestamp } from '@ship/shared';
+import type { HealthDependencyStatus, HealthResponse } from '@ship/shared';
 
-import type { ApiAppDependencies, ApiRoute } from '../app/types.js';
+import type { ApiAppDependencies, ApiRoute, DependencyStatus } from '../app/types.js';
 
-interface HealthResponseBody {
-  readonly status: 'ok';
-  readonly visibility: EntityVisibility;
-  readonly checkedAt: IsoTimestamp;
-  readonly services: {
-    readonly persistence: 'ok' | 'degraded';
-    readonly auth: 'ok';
-    readonly realtime: 'ok';
-  };
-}
+const createServiceStatus = (
+  dependency: DependencyStatus,
+  status: HealthDependencyStatus['status'],
+): HealthDependencyStatus => ({
+  ...dependency,
+  status,
+});
 
 export const createHealthRoute = (dependencies: ApiAppDependencies): ApiRoute => ({
   method: 'GET',
   path: '/health',
   async handler() {
     const persistenceHealthy = await dependencies.persistence.isHealthy();
-    const body: HealthResponseBody = {
-      status: 'ok',
+    const persistenceStatus: HealthDependencyStatus['status'] = persistenceHealthy ? 'ok' : 'degraded';
+    const configDependency: DependencyStatus = {
+      kind: 'static-config',
+      description: `API config loaded for ${dependencies.config.host}:${String(dependencies.config.port)} (${dependencies.config.environment}).`,
+      present: true,
+    };
+    const body: HealthResponse = {
+      status: persistenceStatus,
       visibility: 'workspace',
       checkedAt: new Date().toISOString(),
+      environment: dependencies.config.environment,
       services: {
-        persistence: persistenceHealthy ? 'ok' : 'degraded',
-        auth: 'ok',
-        realtime: 'ok',
+        config: createServiceStatus(configDependency, 'ok'),
+        persistence: createServiceStatus(
+          {
+            kind: dependencies.persistence.kind,
+            description: dependencies.persistence.description,
+            present: true,
+          },
+          persistenceStatus,
+        ),
+        auth: createServiceStatus(
+          {
+            kind: dependencies.auth.kind,
+            description: dependencies.auth.description,
+            present: true,
+          },
+          'ok',
+        ),
+        realtime: createServiceStatus(
+          {
+            kind: dependencies.realtime.kind,
+            description: dependencies.realtime.description,
+            present: true,
+          },
+          'ok',
+        ),
       },
     };
 
     return {
-      status: 200,
+      status: persistenceHealthy ? 200 : 503,
       headers: {
         'content-type': 'application/json; charset=utf-8',
       },

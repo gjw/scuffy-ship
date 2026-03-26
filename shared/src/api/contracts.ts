@@ -168,6 +168,26 @@ export interface NotificationEnvelope {
   unreadCount: number;
 }
 
+export interface HealthDependencyStatus {
+  kind: string;
+  description: string;
+  present: boolean;
+  status: 'ok' | 'degraded';
+}
+
+export interface HealthResponse {
+  status: 'ok' | 'degraded';
+  visibility: EntityVisibility;
+  checkedAt: IsoTimestamp;
+  environment: string;
+  services: {
+    config: HealthDependencyStatus;
+    persistence: HealthDependencyStatus;
+    auth: HealthDependencyStatus;
+    realtime: HealthDependencyStatus;
+  };
+}
+
 export interface IssueDetailResponse {
   issue: Issue;
   comments: Comment[];

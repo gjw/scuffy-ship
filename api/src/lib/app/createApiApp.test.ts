@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import type {
+  HealthResponse,
   Issue,
   IssueDetailResponse,
   Person,
@@ -469,29 +470,20 @@ test('health route reports dependency presence and ok status when persistence is
   assert.equal(response.status, 200);
   assert.equal(response.headers?.['content-type'], 'application/json; charset=utf-8');
 
-  const body = JSON.parse(response.body ?? '{}') as {
-    status: string;
-    environment: string;
-    services?: {
-      config?: { present: boolean; kind: string; description: string; status: string };
-      persistence?: { present: boolean; kind: string; description: string; status: string };
-      auth?: { present: boolean; kind: string; description: string; status: string };
-      realtime?: { present: boolean; kind: string; description: string; status: string };
-    };
-  };
+  const body = JSON.parse(response.body ?? '{}') as HealthResponse;
 
   assert.equal(body.status, 'ok');
   assert.equal(body.environment, 'test');
-  assert.ok(body.services !== undefined);
-  assert.ok(body.services.config !== undefined);
-  assert.ok(body.services.persistence !== undefined);
-  assert.ok(body.services.auth !== undefined);
-  assert.ok(body.services.realtime !== undefined);
+  assert.equal(body.services.config.kind, 'static-config');
   assert.equal(body.services.config.present, true);
+  assert.match(body.services.config.description, /API config loaded for/);
   assert.equal(body.services.persistence.kind, 'memory');
+  assert.equal(body.services.persistence.present, true);
   assert.equal(body.services.persistence.status, 'ok');
   assert.equal(body.services.auth.present, true);
+  assert.notEqual(body.services.auth.description.length, 0);
   assert.equal(body.services.realtime.present, true);
+  assert.notEqual(body.services.realtime.description.length, 0);
 });
 
 test('health route degrades when persistence is unhealthy', async () => {
@@ -506,15 +498,12 @@ test('health route degrades when persistence is unhealthy', async () => {
 
   assert.equal(response.status, 503);
 
-  const body = JSON.parse(response.body ?? '{}') as {
-    status: string;
-    services: {
-      persistence: { status: string };
-    };
-  };
+  const body = JSON.parse(response.body ?? '{}') as HealthResponse;
 
   assert.equal(body.status, 'degraded');
   assert.equal(body.services.persistence.status, 'degraded');
+  assert.equal(body.services.persistence.present, true);
+  assert.equal(body.services.persistence.kind, 'memory');
 });
 
 test('issue routes expose filters, workflow validation, and project-program consistency', async () => {

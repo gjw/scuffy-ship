@@ -1,28 +1,11 @@
-import type { EntityVisibility, IsoTimestamp } from '@ship/shared';
+import type { HealthDependencyStatus, HealthResponse } from '@ship/shared';
 
 import type { ApiAppDependencies, ApiRoute, DependencyStatus } from '../../lib/app/types.js';
 
-interface HealthServiceStatus extends DependencyStatus {
-  readonly status: 'ok' | 'degraded';
-}
-
-interface HealthResponseBody {
-  readonly status: 'ok' | 'degraded';
-  readonly visibility: EntityVisibility;
-  readonly checkedAt: IsoTimestamp;
-  readonly environment: ApiAppDependencies['config']['environment'];
-  readonly services: {
-    readonly config: HealthServiceStatus;
-    readonly persistence: HealthServiceStatus;
-    readonly auth: HealthServiceStatus;
-    readonly realtime: HealthServiceStatus;
-  };
-}
-
 const createServiceStatus = (
   dependency: DependencyStatus,
-  status: HealthServiceStatus['status'],
-): HealthServiceStatus => ({
+  status: HealthDependencyStatus['status'],
+): HealthDependencyStatus => ({
   ...dependency,
   status,
 });
@@ -40,9 +23,9 @@ export const createHealthRoute = (
   path: '/health',
   async handler() {
     const persistenceHealthy = await dependencies.persistence.isHealthy();
-    const persistenceStatus = persistenceHealthy ? 'ok' : 'degraded';
-    const status: HealthResponseBody['status'] = persistenceStatus;
-    const body: HealthResponseBody = {
+    const persistenceStatus: HealthDependencyStatus['status'] = persistenceHealthy ? 'ok' : 'degraded';
+    const status: HealthResponse['status'] = persistenceStatus;
+    const body: HealthResponse = {
       status,
       visibility: 'workspace',
       checkedAt: new Date().toISOString(),
