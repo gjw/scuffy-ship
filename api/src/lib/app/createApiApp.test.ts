@@ -748,8 +748,10 @@ test('sprint routes enforce lifecycle transitions and expose sprint detail resou
 
   const sprintDetail = JSON.parse(sprintDetailResponse.body ?? '{}') as { sprint: Sprint; issues: Issue[]; standups: Standup[] };
   assert.equal(sprintDetail.sprint.id, sprintActiveId);
-  assert.equal(sprintDetail.issues.length, 2);
+  assert.deepEqual(sprintDetail.issues.map((issue) => issue.id), ['issue-1', 'issue-2']);
   assert.deepEqual(sprintDetail.standups.map((standup) => standup.id), ['standup-1', 'standup-5', 'standup-2a', 'standup-2b']);
+  assert.ok(sprintDetail.standups.every((standup) => standup.standupForDate >= sprintDetail.sprint.startsAt));
+  assert.ok(sprintDetail.standups.every((standup) => standup.standupForDate <= sprintDetail.sprint.endsAt));
 
   const sprintIssuesResponse = await app.handleRequest({
     method: 'GET',
