@@ -42,6 +42,8 @@ describe('core work management data wiring', () => {
       priority: null,
       includeDeleted: false,
       backlogOnly: false,
+      scope: 'all',
+      currentPersonId: null,
       search: null,
     });
 

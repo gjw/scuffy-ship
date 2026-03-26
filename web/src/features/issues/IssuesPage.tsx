@@ -57,6 +57,8 @@ export function IssuesPage({ route }: IssuesPageProps) {
     status,
     priority: null,
     includeDeleted: false,
+    scope: backlogOnly ? 'backlog' : 'all',
+    currentPersonId: null,
     search: null,
   };
 

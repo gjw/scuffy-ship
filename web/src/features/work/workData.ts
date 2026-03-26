@@ -67,6 +67,8 @@ function createIssueListQuery(overrides: Partial<IssueListQuery> = {}): IssueLis
     priority: null,
     includeDeleted: false,
     backlogOnly: false,
+    scope: null,
+    currentPersonId: null,
     search: null,
     ...overrides,
   };

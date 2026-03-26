@@ -112,6 +112,7 @@ export interface IssueWriteInput {
   dueDate: IsoTimestamp | null;
   rejectionReason: string | null;
   visibility: EntityVisibility;
+  actorPersonId: EntityId | null;
 }
 
 export interface ProjectWriteInput {
