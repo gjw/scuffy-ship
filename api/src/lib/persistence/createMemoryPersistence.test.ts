@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import type { Issue, Person, Program, Project, Sprint, Standup } from '@ship/shared';
 
 import { createMemoryPersistence } from './createMemoryPersistence.js';
+import type { WeeklyReviewCreateInput } from './types.js';
 
 const workspaceId = 'workspace-1';
 const personId = 'person-1';
@@ -301,29 +302,33 @@ test('weekly review creation validates nullable booleans and ratings', async () 
   assert.equal(review.planValidated, null);
   assert.equal(review.rating, null);
 
+  const invalidRatingInput: unknown = {
+    sprintId,
+    personId: approverPersonId,
+    review: 'Invalid rating should fail',
+    planValidated: true,
+    rating: 6,
+    visibility: 'workspace',
+    actorPersonId: approverPersonId,
+  };
+
   await assert.rejects(
-    persistence.createWeeklyReview(workspaceId, {
-      sprintId,
-      personId: approverPersonId,
-      review: 'Invalid rating should fail',
-      planValidated: true,
-      rating: 6,
-      visibility: 'workspace',
-      actorPersonId: approverPersonId,
-    }),
+    persistence.createWeeklyReview(workspaceId, invalidRatingInput as WeeklyReviewCreateInput),
     /rating must be null or an integer between 1 and 5/i,
   );
 
+  const invalidPlanValidatedInput: unknown = {
+    sprintId,
+    personId: approverPersonId,
+    review: 'Invalid boolean should fail',
+    planValidated: 'yes',
+    rating: 3,
+    visibility: 'workspace',
+    actorPersonId: approverPersonId,
+  };
+
   await assert.rejects(
-    persistence.createWeeklyReview(workspaceId, {
-      sprintId,
-      personId: approverPersonId,
-      review: 'Invalid boolean should fail',
-      planValidated: 'yes' as unknown as boolean | null,
-      rating: 3,
-      visibility: 'workspace',
-      actorPersonId: approverPersonId,
-    }),
+    persistence.createWeeklyReview(workspaceId, invalidPlanValidatedInput as WeeklyReviewCreateInput),
     /planValidated must be null or a boolean/i,
   );
 });
