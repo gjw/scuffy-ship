@@ -1,3 +1,7 @@
+import {
+  issueStateTransitions,
+  issueTerminalStatuses,
+} from '@ship/shared';
 import type {
   ApprovalCapable,
   EntityId,
@@ -24,8 +28,6 @@ import type {
   Workspace,
   WorkspaceMembership,
   WorkspaceMembershipRole,
-  issueStateTransitions,
-  issueTerminalStatuses,
 } from '@ship/shared';
 
 import type {
@@ -799,6 +801,73 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         (issue) => issue.workspaceId === workspaceId && matchesIssueQuery(issue, query),
       );
       return applyPage(items, query.cursor, query.limit);
+    },
+    async getIssue(workspaceId, issueId) {
+      const issue = issuesById.get(issueId);
+      if (issue === undefined || issue.workspaceId !== workspaceId || issue.deletedAt !== null) {
+        return null;
+      }
+      return issue;
+    },
+    async createIssue(workspaceId, input) {
+      assertIssueRelationships(workspaceId, input);
+      assertIssueFields(null, input);
+
+      const timestamp = now();
+      const issue: Issue = {
+        id: createId('issue'),
+        workspaceId,
+        programId: input.programId,
+        projectId: input.projectId,
+        sprintId: input.sprintId,
+        assigneePersonId: input.assigneePersonId,
+        parentIssueId: input.parentIssueId,
+        title: input.title,
+        description: input.description,
+        status: input.status,
+        priority: input.priority,
+        estimatePoints: input.estimatePoints,
+        dueDate: input.dueDate,
+        rejectionReason: input.rejectionReason,
+        visibility: input.visibility,
+        deletedAt: null,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        createdByPersonId: input.actorPersonId,
+        updatedByPersonId: input.actorPersonId,
+      };
+      issuesById.set(issue.id, issue);
+      return issue;
+    },
+    async updateIssue(workspaceId, issueId, input) {
+      const existing = await this.getIssue(workspaceId, issueId);
+      if (existing === null) {
+        return null;
+      }
+
+      assertIssueRelationships(workspaceId, input);
+      assertIssueFields(existing.status, input);
+
+      const updated: Issue = {
+        ...existing,
+        programId: input.programId,
+        projectId: input.projectId,
+        sprintId: input.sprintId,
+        assigneePersonId: input.assigneePersonId,
+        parentIssueId: input.parentIssueId,
+        title: input.title,
+        description: input.description,
+        status: input.status,
+        priority: input.priority,
+        estimatePoints: input.estimatePoints,
+        dueDate: input.dueDate,
+        rejectionReason: input.rejectionReason,
+        visibility: input.visibility,
+        updatedAt: now(),
+        updatedByPersonId: input.actorPersonId,
+      };
+      issuesById.set(updated.id, updated);
+      return updated;
     },
     async listIssuesForSprint(workspaceId, sprintId) {
       return Array.from(issuesById.values()).filter(
