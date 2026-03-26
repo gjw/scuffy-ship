@@ -2,6 +2,7 @@ import type {
   EntityId,
   Issue,
   IssueListQuery,
+  MyWeekResponse,
   MyWeekSprintSummary,
   Program,
   Sprint,
@@ -459,7 +460,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
 
       return {
         sprint,
-        issues: await this.listIssuesForSprint(workspaceId, sprintId),
+        issues: [...await this.listIssuesForSprint(workspaceId, sprintId)],
       } satisfies SprintDetailResponse;
     },
     async getMyWeek(workspaceId, personId) {

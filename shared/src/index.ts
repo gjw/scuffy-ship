@@ -6,5 +6,13 @@ export * from './domain/weekly.js';
 export * from './domain/collaboration.js';
 export * from './domain/notifications.js';
 export * from './domain/invariants.js';
+export type {
+  MyWeekResponse,
+  MyWeekSprintSummary,
+  SprintDetailResponse,
+  SprintStatusActionRequest,
+  SprintUpdateInput,
+  SprintWriteInput,
+} from './api/contracts.js';
 export * from './api/contracts.js';
 export * from './api/auth.js';

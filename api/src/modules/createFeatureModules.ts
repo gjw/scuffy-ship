@@ -1,6 +1,8 @@
 import type {
   IssueListQuery,
+  MyWeekResponse,
   PageRequest,
+  SprintDetailResponse,
   SprintListQuery,
   SprintListResponse,
   SprintStatusActionRequest,
@@ -100,10 +102,19 @@ const createPathMatcher = (template: string): ((path: string) => Record<string, 
   };
 };
 
+const requireRouteParam = (params: Readonly<Record<string, string | undefined>>, key: string): string => {
+  const value = params[key];
+  if (value === undefined || value.length === 0) {
+    throw new Error(`Route parameter ${key} is required.`);
+  }
+
+  return value;
+};
+
 const createParameterizedRoute = (
   method: string,
   path: string,
-  handler: (context: RequestContext, params: Record<string, string>) => Promise<RouteResponse>,
+  handler: (context: RequestContext, params: Readonly<Record<string, string | undefined>>) => Promise<RouteResponse>,
 ): ApiRoute => {
   const match = createPathMatcher(path);
 
@@ -185,17 +196,19 @@ const createSprintsModule = (dependencies: ApiAppDependencies): ModuleRegistrati
     },
     createParameterizedRoute('GET', '/sprints/:sprintId', async (context, params) => {
       const workspaceId = getWorkspaceId(context);
-      const detail = await dependencies.persistence.getSprintDetail(workspaceId, params.sprintId);
+      const sprintId = requireRouteParam(params, 'sprintId');
+      const detail = await dependencies.persistence.getSprintDetail(workspaceId, sprintId);
       if (detail === null) {
         return errorResponse(404, 'Sprint not found.');
       }
-        return ok(detail satisfies SprintDetailResponse);
+      return ok(detail satisfies SprintDetailResponse);
     }),
     createParameterizedRoute('PUT', '/sprints/:sprintId', async (context, params) => {
       const workspaceId = getWorkspaceId(context);
+      const sprintId = requireRouteParam(params, 'sprintId');
       const sprint = await dependencies.persistence.updateSprint(
         workspaceId,
-        params.sprintId,
+        sprintId,
         parseJsonBody<SprintUpdateInput>(context),
       );
       if (sprint === null) {
@@ -205,8 +218,9 @@ const createSprintsModule = (dependencies: ApiAppDependencies): ModuleRegistrati
     }),
     createParameterizedRoute('POST', '/sprints/:sprintId/status', async (context, params) => {
       const workspaceId = getWorkspaceId(context);
+      const sprintId = requireRouteParam(params, 'sprintId');
       const request = parseJsonBody<SprintStatusActionRequest>(context);
-      const sprint = await dependencies.persistence.updateSprintStatus(workspaceId, params.sprintId, request.status);
+      const sprint = await dependencies.persistence.updateSprintStatus(workspaceId, sprintId, request.status);
       if (sprint === null) {
         return errorResponse(404, 'Sprint not found.');
       }
@@ -214,21 +228,23 @@ const createSprintsModule = (dependencies: ApiAppDependencies): ModuleRegistrati
     }),
     createParameterizedRoute('GET', '/sprints/:sprintId/issues', async (context, params) => {
       const workspaceId = getWorkspaceId(context);
-      const sprint = await dependencies.persistence.getSprint(workspaceId, params.sprintId);
+      const sprintId = requireRouteParam(params, 'sprintId');
+      const sprint = await dependencies.persistence.getSprint(workspaceId, sprintId);
       if (sprint === null) {
         return errorResponse(404, 'Sprint not found.');
       }
       const items = await dependencies.persistence.listIssuesForSprint(workspaceId, sprint.id);
-      return ok({ items, nextCursor: null });
+      return ok({ items: [...items], nextCursor: null });
     }),
     createParameterizedRoute('GET', '/sprints/:sprintId/standups', async (context, params) => {
       const workspaceId = getWorkspaceId(context);
-      const sprint = await dependencies.persistence.getSprint(workspaceId, params.sprintId);
+      const sprintId = requireRouteParam(params, 'sprintId');
+      const sprint = await dependencies.persistence.getSprint(workspaceId, sprintId);
       if (sprint === null) {
         return errorResponse(404, 'Sprint not found.');
       }
       const items = await dependencies.persistence.listStandupsForSprint(workspaceId, sprint.id);
-      return ok({ items, nextCursor: null } satisfies StandupListResponse);
+      return ok({ items: [...items], nextCursor: null } satisfies StandupListResponse);
     }),
   ],
 });
