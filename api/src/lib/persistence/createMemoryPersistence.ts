@@ -1,4 +1,5 @@
 import type {
+  ApprovalCapable,
   EntityId,
   Issue,
   IssueListQuery,
@@ -195,6 +196,12 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     assertPersonExists(workspaceId, personId);
   };
 
+  const assertWeeklyArtifactDocument = (value: string, fieldName: string): void => {
+    if (value.trim().length === 0) {
+      throw new Error(`${fieldName} is required.`);
+    }
+  };
+
   const assertConfidencePercent = (confidencePercent: number): void => {
     if (!Number.isInteger(confidencePercent) || confidencePercent < 0 || confidencePercent > 100) {
       throw new Error('confidencePercent must be an integer between 0 and 100.');
@@ -209,6 +216,67 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     if (![1, 2, 3, 4, 5].includes(rating)) {
       throw new Error('rating must be null or an integer between 1 and 5.');
     }
+  };
+
+  const assertPlanValidated = (planValidated: WeeklyReview['planValidated']): void => {
+    if (planValidated !== null && typeof planValidated !== 'boolean') {
+      throw new Error('planValidated must be null or a boolean.');
+    }
+  };
+
+  const createPendingApproval = (): ApprovalCapable['approval'] => ({
+    state: 'pending',
+    currentVersion: 1,
+    lastApproved: null,
+    changesRequestedByPersonId: null,
+    changesRequestedAt: null,
+    changeRequestReason: null,
+  });
+
+  const applyApprovalAction = <TArtifact extends ApprovalCapable & { updatedAt: string; updatedByPersonId: EntityId | null }>(
+    artifact: TArtifact,
+    input: ApprovalActionInput,
+  ): TArtifact => {
+    const timestamp = now();
+
+    if (input.action === 'approve') {
+      return {
+        ...artifact,
+        approval: {
+          state: 'approved',
+          currentVersion: artifact.approval.currentVersion,
+          lastApproved: {
+            approverPersonId: input.approverPersonId,
+            approvedAt: timestamp,
+            approvedVersion: artifact.approval.currentVersion,
+          },
+          changesRequestedByPersonId: null,
+          changesRequestedAt: null,
+          changeRequestReason: null,
+        },
+        updatedAt: timestamp,
+        updatedByPersonId: input.approverPersonId,
+      };
+    }
+
+    const comment = input.comment?.trim() ?? '';
+    if (comment.length === 0) {
+      throw new Error('A comment is required when requesting changes.');
+    }
+
+    return {
+      ...artifact,
+      approval: {
+        state: 'changes_requested',
+        currentVersion: artifact.approval.currentVersion,
+        lastApproved: artifact.approval.lastApproved,
+        changesRequestedByPersonId: input.approverPersonId,
+        changesRequestedAt: timestamp,
+        changeRequestReason: comment,
+      },
+      updatedAt: timestamp,
+      updatedByPersonId: input.approverPersonId,
+    };
   };
 
   const assertUniqueWeeklyArtifact = <TArtifact extends { workspaceId: EntityId; sprintId: EntityId; personId: EntityId; deletedAt: string | null }>(
@@ -637,6 +705,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     },
     async createWeeklyPlan(workspaceId, input) {
       assertWeeklyArtifactRelationships(workspaceId, input.sprintId, input.personId);
+      assertWeeklyArtifactDocument(input.plan, 'plan');
+      assertWeeklyArtifactDocument(input.successCriteria, 'successCriteria');
       assertConfidencePercent(input.confidencePercent);
       assertUniqueWeeklyArtifact(Array.from(weeklyPlansById.values()), workspaceId, input.sprintId, input.personId, 'weekly plan');
 
@@ -649,14 +719,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         plan: input.plan,
         successCriteria: input.successCriteria,
         confidencePercent: input.confidencePercent,
-        approval: {
-          state: 'pending',
-          currentVersion: 1,
-          lastApproved: null,
-          changesRequestedByPersonId: null,
-          changesRequestedAt: null,
-          changeRequestReason: null,
-        },
+        approval: createPendingApproval(),
         visibility: input.visibility,
         deletedAt: null,
         createdAt: timestamp,
@@ -669,6 +732,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     },
     async createWeeklyRetro(workspaceId, input) {
       assertWeeklyArtifactRelationships(workspaceId, input.sprintId, input.personId);
+      assertWeeklyArtifactDocument(input.retro, 'retro');
       assertUniqueWeeklyArtifact(Array.from(weeklyRetrosById.values()), workspaceId, input.sprintId, input.personId, 'weekly retro');
 
       const timestamp = now();
@@ -679,14 +743,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         sprintId: input.sprintId,
         retro: input.retro,
         visibility: input.visibility,
-        approval: {
-          state: 'pending',
-          currentVersion: 1,
-          lastApproved: null,
-          changesRequestedByPersonId: null,
-          changesRequestedAt: null,
-          changeRequestReason: null,
-        },
+        approval: createPendingApproval(),
         deletedAt: null,
         createdAt: timestamp,
         updatedAt: timestamp,
@@ -698,6 +755,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     },
     async createWeeklyReview(workspaceId, input) {
       assertWeeklyArtifactRelationships(workspaceId, input.sprintId, input.personId);
+      assertWeeklyArtifactDocument(input.review, 'review');
+      assertPlanValidated(input.planValidated);
       assertReviewRating(input.rating);
       assertUniqueWeeklyArtifact(Array.from(weeklyReviewsById.values()), workspaceId, input.sprintId, input.personId, 'weekly review');
 
@@ -711,14 +770,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         planValidated: input.planValidated,
         rating: input.rating,
         visibility: input.visibility,
-        approval: {
-          state: 'pending',
-          currentVersion: 1,
-          lastApproved: null,
-          changesRequestedByPersonId: null,
-          changesRequestedAt: null,
-          changeRequestReason: null,
-        },
+        approval: createPendingApproval(),
         deletedAt: null,
         createdAt: timestamp,
         updatedAt: timestamp,

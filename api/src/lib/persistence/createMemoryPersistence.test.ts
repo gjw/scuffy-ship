@@ -1,0 +1,247 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import type { Person, Program, Sprint } from '@ship/shared';
+
+import { createMemoryPersistence } from './createMemoryPersistence.js';
+
+const workspaceId = 'workspace-1';
+const personId = 'person-1';
+const approverPersonId = 'person-2';
+const sprintId = 'sprint-1';
+const programId = 'program-1';
+
+const createProgram = (): Program => ({
+  id: programId,
+  workspaceId,
+  name: 'Engineering',
+  description: 'Platform work',
+  emoji: '🚢',
+  color: '#0055ff',
+  responsiblePersonId: null,
+  accountablePersonId: null,
+  consultedPersonIds: [],
+  informedPersonIds: [],
+  visibility: 'workspace',
+  deletedAt: null,
+  createdAt: '2026-03-01T00:00:00.000Z',
+  updatedAt: '2026-03-01T00:00:00.000Z',
+  createdByPersonId: null,
+  updatedByPersonId: null,
+});
+
+const createSprint = (): Sprint => ({
+  id: sprintId,
+  workspaceId,
+  programId,
+  name: 'Sprint 1',
+  sprintNumber: 1,
+  status: 'planning',
+  startsAt: '2026-03-10T00:00:00.000Z',
+  endsAt: '2026-03-17T00:00:00.000Z',
+  visibility: 'workspace',
+  deletedAt: null,
+  createdAt: '2026-03-02T00:00:00.000Z',
+  updatedAt: '2026-03-02T00:00:00.000Z',
+  createdByPersonId: null,
+  updatedByPersonId: null,
+});
+
+const createPerson = (id: string, email: string, fullName: string): Person => ({
+  id,
+  workspaceId,
+  userId: null,
+  email,
+  fullName,
+  title: null,
+  roleLabel: null,
+  isDirectoryVisible: true,
+  capacityHoursPerWeek: 40,
+  reportsToPersonId: null,
+  visibility: 'workspace',
+  deletedAt: null,
+  createdAt: '2026-03-02T00:00:00.000Z',
+  updatedAt: '2026-03-02T00:00:00.000Z',
+  createdByPersonId: null,
+  updatedByPersonId: null,
+});
+
+const seedPlanningContext = async () => {
+  const persistence = createMemoryPersistence();
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    people: [
+      createPerson(personId, 'person@example.com', 'Person One'),
+      createPerson(approverPersonId, 'approver@example.com', 'Approver Two'),
+    ],
+    programs: [createProgram()],
+    sprints: [createSprint()],
+  });
+  return persistence;
+};
+
+test('weekly plan approval moves to changed_since_approved after recreation and reseeding', async () => {
+  const persistence = await seedPlanningContext();
+
+  const created = await persistence.createWeeklyPlan(workspaceId, {
+    sprintId,
+    personId,
+    plan: 'Ship the reporting UI',
+    successCriteria: 'Stakeholders can export reports',
+    confidencePercent: 80,
+    visibility: 'workspace',
+    actorPersonId: personId,
+  });
+
+  const approved = await persistence.approveWeeklyPlan(workspaceId, created.id, {
+    approverPersonId,
+    action: 'approve',
+    comment: null,
+  });
+
+  assert.ok(approved);
+  assert.equal(approved.approval.state, 'approved');
+  assert.ok(approved.approval.lastApproved);
+
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    weeklyPlans: [
+      {
+        ...approved,
+        plan: 'Ship the reporting UI and alerting',
+        approval: {
+          ...approved.approval,
+          state: 'changed_since_approved',
+          currentVersion: approved.approval.currentVersion + 1,
+          changesRequestedByPersonId: null,
+          changesRequestedAt: null,
+          changeRequestReason: null,
+        },
+      },
+    ],
+  });
+
+  const stored = await persistence.getWeeklyPlan(workspaceId, created.id);
+  assert.ok(stored);
+  assert.equal(stored.plan, 'Ship the reporting UI and alerting');
+  assert.equal(stored.approval.state, 'changed_since_approved');
+  assert.equal(stored.approval.lastApproved?.approvedVersion, 1);
+});
+
+test('weekly plan approval request requires comment and preserves current version', async () => {
+  const persistence = await seedPlanningContext();
+
+  const created = await persistence.createWeeklyPlan(workspaceId, {
+    sprintId,
+    personId,
+    plan: 'Ship the reporting UI',
+    successCriteria: 'Stakeholders can export reports',
+    confidencePercent: 80,
+    visibility: 'workspace',
+    actorPersonId: personId,
+  });
+
+  await assert.rejects(
+    persistence.approveWeeklyPlan(workspaceId, created.id, {
+      approverPersonId,
+      action: 'request_changes',
+      comment: null,
+    }),
+    /comment is required/i,
+  );
+
+  const requested = await persistence.approveWeeklyPlan(workspaceId, created.id, {
+    approverPersonId,
+    action: 'request_changes',
+    comment: 'Please add rollback steps.',
+  });
+
+  assert.ok(requested);
+  assert.equal(requested.approval.state, 'changes_requested');
+  assert.equal(requested.approval.currentVersion, 1);
+  assert.equal(requested.approval.changeRequestReason, 'Please add rollback steps.');
+});
+
+test('weekly review creation validates nullable booleans and ratings', async () => {
+  const persistence = await seedPlanningContext();
+
+  const review = await persistence.createWeeklyReview(workspaceId, {
+    sprintId,
+    personId,
+    review: 'Delivered the core reporting flow.',
+    planValidated: null,
+    rating: null,
+    visibility: 'workspace',
+    actorPersonId: personId,
+  });
+
+  assert.equal(review.planValidated, null);
+  assert.equal(review.rating, null);
+
+  await assert.rejects(
+    persistence.createWeeklyReview(workspaceId, {
+      sprintId,
+      personId,
+      review: 'Second review should fail',
+      planValidated: true,
+      rating: 6,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /rating must be null or an integer between 1 and 5/i,
+  );
+});
+
+test('weekly artifact lists filter by sprint and person while enforcing uniqueness', async () => {
+  const persistence = await seedPlanningContext();
+
+  const plan = await persistence.createWeeklyPlan(workspaceId, {
+    sprintId,
+    personId,
+    plan: 'Ship the reporting UI',
+    successCriteria: 'Stakeholders can export reports',
+    confidencePercent: 80,
+    visibility: 'workspace',
+    actorPersonId: personId,
+  });
+
+  await persistence.createWeeklyRetro(workspaceId, {
+    sprintId,
+    personId,
+    retro: 'We coordinated well with design.',
+    visibility: 'workspace',
+    actorPersonId: personId,
+  });
+
+  await persistence.createWeeklyReview(workspaceId, {
+    sprintId,
+    personId,
+    review: 'Delivered the core reporting flow.',
+    planValidated: true,
+    rating: 4,
+    visibility: 'workspace',
+    actorPersonId: personId,
+  });
+
+  await assert.rejects(
+    persistence.createWeeklyPlan(workspaceId, {
+      sprintId,
+      personId,
+      plan: 'Duplicate plan',
+      successCriteria: 'This should fail',
+      confidencePercent: 50,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /only one weekly plan is allowed per person per sprint/i,
+  );
+
+  const listedPlans = await persistence.listWeeklyPlans(workspaceId, sprintId, personId);
+  const listedRetros = await persistence.listWeeklyRetros(workspaceId, sprintId, personId);
+  const listedReviews = await persistence.listWeeklyReviews(workspaceId, sprintId, personId);
+
+  assert.equal(listedPlans.length, 1);
+  assert.equal(listedPlans[0]?.id, plan.id);
+  assert.equal(listedRetros.length, 1);
+  assert.equal(listedReviews.length, 1);
+});
