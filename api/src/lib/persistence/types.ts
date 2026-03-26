@@ -26,6 +26,10 @@ import type {
   WorkspaceMembershipRole,
 } from '@ship/shared';
 
+interface SeedableEntity {
+  readonly id: EntityId;
+}
+
 export interface CreateUserInput {
   email: string;
   displayName: string;
@@ -52,6 +56,8 @@ export interface WeeklyPlanCreateInput {
   actorPersonId: EntityId | null;
 }
 
+export interface WeeklyPlanSeedInput extends SeedableEntity, WeeklyPlan {}
+
 export interface WeeklyRetroCreateInput {
   sprintId: EntityId;
   personId: EntityId;
@@ -59,6 +65,8 @@ export interface WeeklyRetroCreateInput {
   visibility: 'private' | 'workspace';
   actorPersonId: EntityId | null;
 }
+
+export interface WeeklyRetroSeedInput extends SeedableEntity, WeeklyRetro {}
 
 export interface WeeklyReviewCreateInput {
   sprintId: EntityId;
@@ -69,6 +77,10 @@ export interface WeeklyReviewCreateInput {
   visibility: 'private' | 'workspace';
   actorPersonId: EntityId | null;
 }
+
+export interface WeeklyReviewSeedInput extends SeedableEntity, WeeklyReview {}
+
+export interface StandupCreateInput extends SeedableEntity, Standup {}
 
 export interface ApprovalActionInput {
   approverPersonId: EntityId;
@@ -140,10 +152,10 @@ export interface SeedPlanningCoreModule {
  * independently from structural planning data.
  */
 export interface SeedWeeklyArtifactsInput {
-  weeklyPlans?: readonly WeeklyPlan[];
-  weeklyRetros?: readonly WeeklyRetro[];
-  weeklyReviews?: readonly WeeklyReview[];
-  standups?: readonly Standup[];
+  weeklyPlans?: readonly WeeklyPlanSeedInput[];
+  weeklyRetros?: readonly WeeklyRetroSeedInput[];
+  weeklyReviews?: readonly WeeklyReviewSeedInput[];
+  standups?: readonly StandupCreateInput[];
 }
 
 /** Canonical seed module for weekly-artifact records. */
@@ -222,6 +234,7 @@ export interface PersistenceAdapter {
   createWeeklyPlan(workspaceId: EntityId, input: WeeklyPlanCreateInput): Promise<WeeklyPlan>;
   createWeeklyRetro(workspaceId: EntityId, input: WeeklyRetroCreateInput): Promise<WeeklyRetro>;
   createWeeklyReview(workspaceId: EntityId, input: WeeklyReviewCreateInput): Promise<WeeklyReview>;
+  createStandup(workspaceId: EntityId, input: StandupCreateInput): Promise<Standup>;
   approveWeeklyPlan(workspaceId: EntityId, weeklyPlanId: EntityId, input: ApprovalActionInput): Promise<WeeklyPlan | null>;
   approveWeeklyRetro(workspaceId: EntityId, weeklyRetroId: EntityId, input: ApprovalActionInput): Promise<WeeklyRetro | null>;
   approveWeeklyReview(workspaceId: EntityId, weeklyReviewId: EntityId, input: ApprovalActionInput): Promise<WeeklyReview | null>;

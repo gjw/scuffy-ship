@@ -33,6 +33,7 @@ import type {
   PersistenceSeedModules,
   SeedPlanningSnapshotInput,
   SessionRecord,
+  StandupCreateInput,
   WeeklyArtifactFilter,
 } from './types.js';
 
@@ -391,16 +392,16 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   ): WeeklyPlan['approval'] => {
     const { approval } = weeklyPlan;
     const planChanged = approval.lastApproved !== null
+      && approval.state === 'approved'
+      && approval.currentVersion <= approval.lastApproved.approvedVersion
       && (
-        approval.lastApproved.snapshot.plan !== weeklyPlan.plan
-        || approval.lastApproved.snapshot.successCriteria !== weeklyPlan.successCriteria
-        || approval.lastApproved.snapshot.confidencePercent !== weeklyPlan.confidencePercent
+        weeklyPlan.updatedAt > approval.lastApproved.approvedAt
+        || weeklyPlan.updatedByPersonId !== approval.lastApproved.approverPersonId
       );
 
     if (approval.lastApproved === null) {
       return {
         ...approval,
-        state: approval.state === 'approved' && planChanged ? 'pending' : approval.state,
         currentVersion: 1,
       };
     }
@@ -1127,6 +1128,17 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       };
       weeklyReviewsById.set(weeklyReview.id, weeklyReview);
       return weeklyReview;
+    },
+    async createStandup(workspaceId, input: StandupCreateInput) {
+      assertPersonExists(workspaceId, input.personId);
+      if (input.sprintId !== null) {
+        getSprintOrThrow(workspaceId, input.sprintId);
+      }
+      assertWeeklyArtifactDocument(input.yesterday, 'yesterday');
+      assertWeeklyArtifactDocument(input.today, 'today');
+      assertWeeklyArtifactDocument(input.blockers, 'blockers');
+      standupsById.set(input.id, input);
+      return input;
     },
     async approveWeeklyPlan(workspaceId, weeklyPlanId, input: ApprovalActionInput) {
       const existing = await this.getWeeklyPlan(workspaceId, weeklyPlanId);

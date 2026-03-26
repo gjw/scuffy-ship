@@ -768,13 +768,8 @@ test('seed planning snapshot normalizes approved weekly plan reseeds from last a
       currentVersion: 1,
       lastApproved: {
         approvedAt: '2026-03-10T12:00:00.000Z',
-        approvedByPersonId: approverPersonId,
+        approverPersonId,
         approvedVersion: 1,
-        snapshot: {
-          plan: 'Imported weekly plan',
-          successCriteria: 'Imported weekly goal',
-          confidencePercent: 70,
-        },
       },
       changesRequestedByPersonId: null,
       changesRequestedAt: null,

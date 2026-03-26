@@ -1,7 +1,7 @@
 MCP server "mail" connected (http)
-Scuffy headless — session 87386ad2-b6f7-49da-8c7e-f07c0f2eed2d
+Scuffy headless — session b6355ea5-28a1-427b-b8f2-100f7c58377c
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
+[CASS: injected 3 of 16 lesson(s)]
 
-BUDGET_EXCEEDED tools=0 tokens=0/0. Agent self-reported: Read ship-2pj, checked partial on-disk state, and split the oversized bead into three smaller beads: ship-29y (Issue fixture contract cleanup), ship-z2o (supported snapshot-module seeding refactor), and ship-28r (final focused app-test stabilization). Closed original bead ship-2pj as superseded by the split.
-[tokens: 172418in/1691out, cache: 37120r/0w, tools: 29, time: 39518ms]
+BUDGET_EXCEEDED bead=ship-2id tools=64 tokens=805812/800000. Auto-escalating to prevent provider limit crash.
+[tokens: 805812in/4816out, cache: 81920r/0w, tools: 64, time: 106035ms]
