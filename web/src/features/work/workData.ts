@@ -15,11 +15,53 @@ const workspaceId = 'workspace-atlas';
 const baseTimestamp = '2026-03-20T09:00:00.000Z';
 
 function matchesSearch(value: string, search: string | null): boolean {
-  if (search === null) {
+  if (search === null || search.trim() === '') {
     return true;
   }
 
   return value.toLowerCase().includes(search.trim().toLowerCase());
+}
+
+function createPageRequest() {
+  return {
+    cursor: null,
+    limit: 50,
+  };
+}
+
+function createProgramListQuery(overrides: Partial<ProgramListQuery> = {}): ProgramListQuery {
+  return {
+    ...createPageRequest(),
+    search: null,
+    visibility: null,
+    ...overrides,
+  };
+}
+
+function createProjectListQuery(overrides: Partial<ProjectListQuery> = {}): ProjectListQuery {
+  return {
+    ...createPageRequest(),
+    programId: null,
+    ownerPersonId: null,
+    search: null,
+    ...overrides,
+  };
+}
+
+function createIssueListQuery(overrides: Partial<IssueListQuery> = {}): IssueListQuery {
+  return {
+    ...createPageRequest(),
+    programId: null,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    status: null,
+    priority: null,
+    includeDeleted: false,
+    backlogOnly: false,
+    search: null,
+    ...overrides,
+  };
 }
 
 function compareByUpdatedAtDescending<T extends { updatedAt: string }>(left: T, right: T): number {
@@ -466,14 +508,12 @@ export function filterProjects(query: ProjectListQuery): Project[] {
 
 export function filterIssues(query: IssueListQuery): Issue[] {
   return issues
-    .filter((issue) => (query.programId === undefined ? true : issue.programId === query.programId))
-    .filter((issue) => (query.projectId === undefined ? true : issue.projectId === query.projectId))
-    .filter((issue) => (query.sprintId === undefined ? true : issue.sprintId === query.sprintId))
-    .filter((issue) =>
-      query.assigneePersonId === undefined ? true : issue.assigneePersonId === query.assigneePersonId,
-    )
-    .filter((issue) => (query.status === undefined ? true : issue.status === query.status))
-    .filter((issue) => (query.priority === undefined ? true : issue.priority === query.priority))
+    .filter((issue) => (query.programId === null ? true : issue.programId === query.programId))
+    .filter((issue) => (query.projectId === null ? true : issue.projectId === query.projectId))
+    .filter((issue) => (query.sprintId === null ? true : issue.sprintId === query.sprintId))
+    .filter((issue) => (query.assigneePersonId === null ? true : issue.assigneePersonId === query.assigneePersonId))
+    .filter((issue) => (query.status === null ? true : issue.status === query.status))
+    .filter((issue) => (query.priority === null ? true : issue.priority === query.priority))
     .filter((issue) => (query.includeDeleted === true ? true : issue.deletedAt === null))
     .filter((issue) => {
       if (query.backlogOnly !== true) {
@@ -487,23 +527,23 @@ export function filterIssues(query: IssueListQuery): Issue[] {
 }
 
 export function getBacklogIssues(programId: string | undefined): Issue[] {
-  return filterIssues({ backlogOnly: true, programId });
+  return filterIssues(createIssueListQuery({ backlogOnly: true, programId: programId ?? null }));
 }
 
 export function getProgramProjects(programId: string): Project[] {
-  return filterProjects({ programId });
+  return filterProjects(createProjectListQuery({ programId }));
 }
 
 export function getProgramIssues(programId: string): Issue[] {
-  return filterIssues({ programId });
+  return filterIssues(createIssueListQuery({ programId }));
 }
 
 export function getProjectIssues(projectId: string): Issue[] {
-  return filterIssues({ projectId });
+  return filterIssues(createIssueListQuery({ projectId }));
 }
 
 export function getPersonIssues(personId: string): Issue[] {
-  return filterIssues({ assigneePersonId: personId });
+  return filterIssues(createIssueListQuery({ assigneePersonId: personId }));
 }
 
 export function getIssueStatusCounts(scopeIssues: readonly Issue[]): Record<IssueStatus, number> {
@@ -526,7 +566,7 @@ export function getIssueStatusCounts(scopeIssues: readonly Issue[]): Record<Issu
 
 export function getTeamDirectoryResponse(search: string | undefined): TeamDirectoryResponse {
   const filtered = people
-    .filter((person) => matchesSearch(`${person.fullName} ${person.title ?? ''} ${person.roleLabel ?? ''}`, search))
+    .filter((person) => matchesSearch(`${person.fullName} ${person.title ?? ''} ${person.roleLabel ?? ''}`, search ?? null))
     .sort(compareByName);
 
   return {

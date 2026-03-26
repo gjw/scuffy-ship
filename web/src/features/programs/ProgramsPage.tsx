@@ -10,7 +10,16 @@ interface ProgramsPageProps {
 }
 
 export function ProgramsPage({ route }: ProgramsPageProps) {
-  const programList = useMemo(() => filterPrograms({ visibility: route.visibility }), [route.visibility]);
+  const programList = useMemo(
+    () =>
+      filterPrograms({
+        cursor: null,
+        limit: 50,
+        search: null,
+        visibility: route.visibility,
+      }),
+    [route.visibility],
+  );
   const [selectedProgramId, setSelectedProgramId] = useState<string>(programList[0]?.id ?? '');
 
   const selectedProgram =

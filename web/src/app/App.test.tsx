@@ -15,7 +15,26 @@ describe('core work management data wiring', () => {
 
   it('applies program and assignee filters consistently', () => {
     const atlasProgram = programs[0];
-    const filtered = filterIssues({ programId: atlasProgram.id, assigneePersonId: 'person-omar' });
+
+    expect(atlasProgram).toBeDefined();
+
+    if (atlasProgram === undefined) {
+      throw new Error('Expected seeded program data');
+    }
+
+    const filtered = filterIssues({
+      cursor: null,
+      limit: 50,
+      programId: atlasProgram.id,
+      projectId: null,
+      sprintId: null,
+      assigneePersonId: 'person-omar',
+      status: null,
+      priority: null,
+      includeDeleted: false,
+      backlogOnly: false,
+      search: null,
+    });
 
     expect(filtered.length).toBeGreaterThan(0);
     expect(filtered.every((issue) => issue.programId === atlasProgram.id)).toBe(true);

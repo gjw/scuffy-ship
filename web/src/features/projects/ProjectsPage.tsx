@@ -16,7 +16,14 @@ export function ProjectsPage({ route }: ProjectsPageProps) {
   );
   const [selectedProgramId, setSelectedProgramId] = useState<string>('all');
   const projectList = useMemo(
-    () => filterProjects(selectedProgramId === 'all' ? {} : { programId: selectedProgramId }),
+    () =>
+      filterProjects({
+        cursor: null,
+        limit: 50,
+        programId: selectedProgramId === 'all' ? null : selectedProgramId,
+        ownerPersonId: null,
+        search: null,
+      }),
     [selectedProgramId],
   );
   const [selectedProjectId, setSelectedProjectId] = useState<string>(projectList[0]?.id ?? '');

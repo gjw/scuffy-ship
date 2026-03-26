@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import type { IssueListQuery } from '@ship/shared';
+import type { IssueListQuery, IssueStatus } from '@ship/shared';
 
 import type { AppRoute } from '../../app/routes.js';
 import { Badge, IssueStatusBadge, PersonName } from '../work/WorkSections.js';
@@ -11,8 +11,8 @@ interface IssuesPageProps {
   route: AppRoute;
 }
 
-const issueStatuses: readonly Array<IssueListQuery['status']> = [
-  undefined,
+const issueStatuses: ReadonlyArray<IssueListQuery['status']> = [
+  null,
   'triage',
   'backlog',
   'todo',
@@ -30,7 +30,7 @@ export function IssuesPage({ route }: IssuesPageProps) {
   const [programId, setProgramId] = useState<string>('all');
   const [projectId, setProjectId] = useState<string>('all');
   const [assigneePersonId, setAssigneePersonId] = useState<string>('all');
-  const [status, setStatus] = useState<IssueListQuery['status']>(undefined);
+  const [status, setStatus] = useState<IssueListQuery['status']>(null);
   const [backlogOnly, setBacklogOnly] = useState<boolean>(true);
   const [selectedIssueId, setSelectedIssueId] = useState<string>('');
 
@@ -47,11 +47,17 @@ export function IssuesPage({ route }: IssuesPageProps) {
   );
 
   const query: IssueListQuery = {
+    cursor: null,
+    limit: 50,
     backlogOnly,
-    programId: programId === 'all' ? undefined : programId,
-    projectId: projectId === 'all' ? undefined : projectId,
-    assigneePersonId: assigneePersonId === 'all' ? undefined : assigneePersonId,
+    programId: programId === 'all' ? null : programId,
+    projectId: projectId === 'all' ? null : projectId,
+    sprintId: null,
+    assigneePersonId: assigneePersonId === 'all' ? null : assigneePersonId,
     status,
+    priority: null,
+    includeDeleted: false,
+    search: null,
   };
 
   const filteredIssues = useMemo(() => filterIssues(query), [assigneePersonId, backlogOnly, programId, projectId, query, status]);
@@ -132,7 +138,7 @@ export function IssuesPage({ route }: IssuesPageProps) {
               style={workStyles.input}
               onChange={(event) => {
                 const nextValue = event.target.value;
-                setStatus(nextValue === 'all' ? undefined : (nextValue as NonNullable<IssueListQuery['status']>));
+                setStatus(nextValue === 'all' ? null : (nextValue as IssueStatus));
                 setSelectedIssueId('');
               }}
             >
