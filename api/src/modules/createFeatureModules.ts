@@ -306,7 +306,10 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
       handler: withErrorHandling(async (context) => {
         const workspaceId = getWorkspaceId(context);
         const query = readWeeklyArtifactQuery(context.url);
-        const items = await dependencies.persistence.listWeeklyPlans(workspaceId, query.sprintId, query.personId);
+        const items = await dependencies.persistence.listWeeklyPlans(workspaceId, {
+          sprintId: query.sprintId,
+          personId: query.personId,
+        });
         return ok({ items: [...items], nextCursor: null } satisfies WeeklyPlanListResponse);
       }),
     },
@@ -352,7 +355,10 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
       handler: withErrorHandling(async (context) => {
         const workspaceId = getWorkspaceId(context);
         const query = readWeeklyArtifactQuery(context.url);
-        const items = await dependencies.persistence.listWeeklyRetros(workspaceId, query.sprintId, query.personId);
+        const items = await dependencies.persistence.listWeeklyRetros(workspaceId, {
+          sprintId: query.sprintId,
+          personId: query.personId,
+        });
         return ok({ items: [...items], nextCursor: null } satisfies WeeklyRetroListResponse);
       }),
     },
@@ -372,7 +378,10 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
     createParameterizedRoute('GET', '/weekly-retros/:weeklyRetroId', async (context, params) => {
       const workspaceId = getWorkspaceId(context);
       const weeklyRetroId = requireRouteParam(params, 'weeklyRetroId');
-      const retros = await dependencies.persistence.listWeeklyRetros(workspaceId, null, null);
+      const retros = await dependencies.persistence.listWeeklyRetros(workspaceId, {
+        sprintId: null,
+        personId: null,
+      });
       const weeklyRetro = findMatchingArtifact(retros, weeklyRetroId);
       if (weeklyRetro === null) {
         return errorResponse(404, 'Weekly retro not found.');
@@ -385,7 +394,10 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
       handler: withErrorHandling(async (context) => {
         const workspaceId = getWorkspaceId(context);
         const query = readWeeklyArtifactQuery(context.url);
-        const items = await dependencies.persistence.listWeeklyReviews(workspaceId, query.sprintId, query.personId);
+        const items = await dependencies.persistence.listWeeklyReviews(workspaceId, {
+          sprintId: query.sprintId,
+          personId: query.personId,
+        });
         return ok({ items: [...items], nextCursor: null } satisfies WeeklyReviewListResponse);
       }),
     },
@@ -405,7 +417,10 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
     createParameterizedRoute('GET', '/weekly-reviews/:weeklyReviewId', async (context, params) => {
       const workspaceId = getWorkspaceId(context);
       const weeklyReviewId = requireRouteParam(params, 'weeklyReviewId');
-      const reviews = await dependencies.persistence.listWeeklyReviews(workspaceId, null, null);
+      const reviews = await dependencies.persistence.listWeeklyReviews(workspaceId, {
+        sprintId: null,
+        personId: null,
+      });
       const weeklyReview = findMatchingArtifact(reviews, weeklyReviewId);
       if (weeklyReview === null) {
         return errorResponse(404, 'Weekly review not found.');

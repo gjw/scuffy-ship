@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session 9f7a437d-8747-4434-b89f-c71f28d825bb
+Scuffy headless — session 04b76c9f-8496-4e0a-bba9-5885203e9de8
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
-
-Escalated (need_replan): Completed requested split of oversized bead ship-rebuild-4do after reviewing its description and partial on-disk work. Created ship-rebuild-1my for persistence contract and route call-site alignment, and ship-rebuild-2dk for memory persistence weekly artifact behavior plus modular seed snapshot loading. Closed original bead ship-rebuild-4do as superseded by the two smaller follow-ups.
-[tokens: 149923in/1367out, cache: 29696r/0w, tools: 23, time: 31854ms]
+[CASS: injected 3 of 22 lesson(s)]

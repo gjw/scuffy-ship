@@ -144,93 +144,97 @@ const createDependencies = async (isHealthy: boolean): Promise<ApiAppDependencie
   const persistence = createMemoryPersistence();
   await persistence.seedPlanningSnapshot({
     workspaceId,
-    people: [
-      createPersonRecord(personId, 'Alex Captain', 'alex@example.com'),
-      createPersonRecord('person-2', 'Bailey Mate', 'bailey@example.com', {
-        userId: 'user-2',
-        title: 'Engineer',
-        roleLabel: 'IC',
-        reportsToPersonId: personId,
-      }),
-      createPersonRecord('person-3', 'Casey Anchor', 'casey@example.com', {
-        title: 'Manager',
-        roleLabel: 'Lead',
-      }),
-      createPersonRecord('person-deleted', 'Former Sailor', 'former@example.com', {
-        deletedAt: '2026-03-20T00:00:00.000Z',
-      }),
-      {
-        ...createPersonRecord('person-other-workspace', 'Other Workspace', 'other@example.com'),
-        workspaceId: 'workspace-2',
-      },
-    ],
-    programs: [
-      createBaseProgram(programEngineeringId, 'Engineering'),
-      createBaseProgram(programOperationsId, 'Operations'),
-    ],
-    sprints: [
-      createBaseSprint({
-        id: sprintPlanningId,
-        programId: programEngineeringId,
-        name: 'Engineering Week 14',
-        sprintNumber: 14,
-        status: 'planning',
-        startsAt: '2026-04-07T00:00:00.000Z',
-        endsAt: '2026-04-13T23:59:59.000Z',
-      }),
-      createBaseSprint({
-        id: sprintActiveId,
-        programId: programEngineeringId,
-        name: 'Engineering Week 13',
-        sprintNumber: 13,
-        status: 'active',
-        startsAt: '2026-03-30T00:00:00.000Z',
-        endsAt: '2026-04-05T23:59:59.000Z',
-      }),
-      createBaseSprint({
-        id: sprintOpsId,
-        programId: programOperationsId,
-        name: 'Operations Week 8',
-        sprintNumber: 8,
-        status: 'active',
-        startsAt: '2026-03-30T00:00:00.000Z',
-        endsAt: '2026-04-05T23:59:59.000Z',
-      }),
-    ],
-    issues: [
-      createIssue('issue-1', sprintActiveId, personId, 'Ship sprint API'),
-      createIssue('issue-2', sprintActiveId, 'person-2', 'Someone else issue'),
-      createIssue('issue-3', sprintOpsId, personId, 'Prepare operations brief'),
-    ],
-    weeklyPlans: [
-      createWeeklyPlan('plan-1', sprintPlanningId),
-      createWeeklyPlan('plan-2', sprintActiveId),
-    ],
-    weeklyRetros: [
-      {
-        ...createWeeklyPlan('retro-seed', sprintActiveId),
-        id: 'retro-seed',
-        retro: 'Retro seed',
-      } as unknown as WeeklyRetro,
-    ],
-    weeklyReviews: [
-      {
-        ...createWeeklyPlan('review-seed', sprintActiveId),
-        id: 'review-seed',
-        review: 'Review seed',
-        planValidated: true,
-        rating: 4,
-      } as unknown as WeeklyReview,
-    ],
-    standups: [
-      createStandup('standup-1', sprintActiveId, '2026-03-31T00:00:00.000Z'),
-      createStandup('standup-2b', sprintActiveId, '2026-04-03T00:00:00.000Z'),
-      createStandup('standup-2a', sprintActiveId, '2026-04-03T00:00:00.000Z'),
-      createStandup('standup-3', sprintActiveId, '2026-04-09T00:00:00.000Z'),
-      createStandup('standup-4', sprintOpsId, '2026-04-01T00:00:00.000Z'),
-      createStandup('standup-5', null, '2026-04-02T00:00:00.000Z'),
-      createStandup('standup-6', null, '2026-04-07T00:00:00.000Z'),
-    ],
+    core: {
+      people: [
+        createPersonRecord(personId, 'Alex Captain', 'alex@example.com'),
+        createPersonRecord('person-2', 'Bailey Mate', 'bailey@example.com', {
+          userId: 'user-2',
+          title: 'Engineer',
+          roleLabel: 'IC',
+          reportsToPersonId: personId,
+        }),
+        createPersonRecord('person-3', 'Casey Anchor', 'casey@example.com', {
+          title: 'Manager',
+          roleLabel: 'Lead',
+        }),
+        createPersonRecord('person-deleted', 'Former Sailor', 'former@example.com', {
+          deletedAt: '2026-03-20T00:00:00.000Z',
+        }),
+        {
+          ...createPersonRecord('person-other-workspace', 'Other Workspace', 'other@example.com'),
+          workspaceId: 'workspace-2',
+        },
+      ],
+      programs: [
+        createBaseProgram(programEngineeringId, 'Engineering'),
+        createBaseProgram(programOperationsId, 'Operations'),
+      ],
+      sprints: [
+        createBaseSprint({
+          id: sprintPlanningId,
+          programId: programEngineeringId,
+          name: 'Engineering Week 14',
+          sprintNumber: 14,
+          status: 'planning',
+          startsAt: '2026-04-07T00:00:00.000Z',
+          endsAt: '2026-04-13T23:59:59.000Z',
+        }),
+        createBaseSprint({
+          id: sprintActiveId,
+          programId: programEngineeringId,
+          name: 'Engineering Week 13',
+          sprintNumber: 13,
+          status: 'active',
+          startsAt: '2026-03-30T00:00:00.000Z',
+          endsAt: '2026-04-05T23:59:59.000Z',
+        }),
+        createBaseSprint({
+          id: sprintOpsId,
+          programId: programOperationsId,
+          name: 'Operations Week 8',
+          sprintNumber: 8,
+          status: 'active',
+          startsAt: '2026-03-30T00:00:00.000Z',
+          endsAt: '2026-04-05T23:59:59.000Z',
+        }),
+      ],
+      issues: [
+        createIssue('issue-1', sprintActiveId, personId, 'Ship sprint API'),
+        createIssue('issue-2', sprintActiveId, 'person-2', 'Someone else issue'),
+        createIssue('issue-3', sprintOpsId, personId, 'Prepare operations brief'),
+      ],
+    },
+    weeklyArtifacts: {
+      weeklyPlans: [
+        createWeeklyPlan('plan-1', sprintPlanningId),
+        createWeeklyPlan('plan-2', sprintActiveId),
+      ],
+      weeklyRetros: [
+        {
+          ...createWeeklyPlan('retro-seed', sprintActiveId),
+          id: 'retro-seed',
+          retro: 'Retro seed',
+        } as unknown as WeeklyRetro,
+      ],
+      weeklyReviews: [
+        {
+          ...createWeeklyPlan('review-seed', sprintActiveId),
+          id: 'review-seed',
+          review: 'Review seed',
+          planValidated: true,
+          rating: 4,
+        } as unknown as WeeklyReview,
+      ],
+      standups: [
+        createStandup('standup-1', sprintActiveId, '2026-03-31T00:00:00.000Z'),
+        createStandup('standup-2b', sprintActiveId, '2026-04-03T00:00:00.000Z'),
+        createStandup('standup-2a', sprintActiveId, '2026-04-03T00:00:00.000Z'),
+        createStandup('standup-3', sprintActiveId, '2026-04-09T00:00:00.000Z'),
+        createStandup('standup-4', sprintOpsId, '2026-04-01T00:00:00.000Z'),
+        createStandup('standup-5', null, '2026-04-02T00:00:00.000Z'),
+        createStandup('standup-6', null, '2026-04-07T00:00:00.000Z'),
+      ],
+    },
   });
 
   return {

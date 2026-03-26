@@ -852,7 +852,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
 
       assertPersonExists(workspaceId, input.approverPersonId);
-      const updated = applyApprovalAction(existing, input, now());
+      const updated = applyApprovalAction(existing, input);
       weeklyPlansById.set(updated.id, updated);
       return updated;
     },
@@ -863,7 +863,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
 
       assertPersonExists(workspaceId, input.approverPersonId);
-      const updated = applyApprovalAction(existing, input, now());
+      const updated = applyApprovalAction(existing, input);
       weeklyRetrosById.set(updated.id, updated);
       return updated;
     },
@@ -874,7 +874,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
 
       assertPersonExists(workspaceId, input.approverPersonId);
-      const updated = applyApprovalAction(existing, input, now());
+      const updated = applyApprovalAction(existing, input);
       weeklyReviewsById.set(updated.id, updated);
       return updated;
     },
