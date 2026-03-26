@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session 1e98e004-67f4-40e9-ba21-368baa336af8
+Scuffy headless — session 7b8df917-1f23-468b-ad8d-35b30b0dfe5a
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
-
-BUDGET_EXCEEDED tools=0 tokens=0/0. Agent self-reported: Reviewed ship-3fng, inspected partial work on disk, and split the oversized bug into three smaller beads: ship-14ug (independent planning-core/weekly-artifact modular seeding), ship-dty0 (approved weekly-plan reseed normalization), and ship-we3t (additive legacy+modular reseeds). Closed ship-3fng as superseded by those beads.
-[tokens: 147419in/1701out, cache: 33408r/0w, tools: 29, time: 41621ms]
+[CASS: injected 3 of 16 lesson(s)]
