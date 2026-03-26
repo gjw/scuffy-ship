@@ -291,11 +291,22 @@ test('createApiApp exposes the registered route list', async () => {
     { module: 'sprints', method: 'POST', path: '/sprints/:sprintId/status' },
     { module: 'sprints', method: 'GET', path: '/sprints/:sprintId/issues' },
     { module: 'sprints', method: 'GET', path: '/sprints/:sprintId/standups' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-plans' },
+    { module: 'weekly-artifacts', method: 'POST', path: '/weekly-plans' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-plans/:weeklyPlanId' },
+    { module: 'weekly-artifacts', method: 'POST', path: '/weekly-plans/:weeklyPlanId/approval' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-retros' },
+    { module: 'weekly-artifacts', method: 'POST', path: '/weekly-retros' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-retros/:weeklyRetroId' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-reviews' },
+    { module: 'weekly-artifacts', method: 'POST', path: '/weekly-reviews' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/weekly-reviews/:weeklyReviewId' },
+    { module: 'weekly-artifacts', method: 'GET', path: '/sprints/:sprintId/standups/:standupId' },
     { module: 'my-week', method: 'GET', path: '/my-week' },
     { module: 'notifications', method: 'GET', path: '/notifications' },
   ]);
-  assert.equal(app.modules.length, 5);
-  assert.equal(app.routes.length, 12);
+  assert.equal(app.modules.length, 6);
+  assert.equal(app.routes.length, 21);
 });
 
 test('health route reports dependency presence and ok status when persistence is healthy', async () => {
@@ -507,6 +518,179 @@ test('sprint routes enforce lifecycle transitions and expose sprint detail resou
   const standupsBody = JSON.parse(standupsResponse.body ?? '{}') as { items: Standup[] };
   assert.equal(standupsBody.items.length, 3);
   assert.ok(standupsBody.items.every((standup) => standup.standupForDate <= '2026-04-05T23:59:59.000Z'));
+});
+
+test('weekly artifact routes expose filtered lists, detail responses, writes, and approvals', async () => {
+  const app = createApiApp(await createDependencies(true));
+
+  const planListResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/weekly-plans?sprintId=${sprintActiveId}&personId=${personId}`),
+    requestId: 'req-weekly-plan-list',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(planListResponse.status, 200);
+  const planListBody = JSON.parse(planListResponse.body ?? '{}') as { items: WeeklyPlan[]; nextCursor: string | null };
+  assert.deepEqual(planListBody.items.map((plan) => plan.id), ['plan-2']);
+  assert.equal(planListBody.nextCursor, null);
+
+  const planDetailResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/weekly-plans/plan-1'),
+    requestId: 'req-weekly-plan-detail',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(planDetailResponse.status, 200);
+  const planDetailBody = JSON.parse(planDetailResponse.body ?? '{}') as {
+    weeklyPlan: WeeklyPlan;
+    approval: WeeklyPlan['approval'];
+    comments: unknown[];
+  };
+  assert.equal(planDetailBody.weeklyPlan.id, 'plan-1');
+  assert.equal(planDetailBody.approval.state, 'pending');
+  assert.deepEqual(planDetailBody.comments, []);
+
+  const createPlanResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/weekly-plans'),
+    requestId: 'req-weekly-plan-create',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      sprintId: sprintOpsId,
+      personId: personId,
+      plan: 'Coordinate operations planning',
+      successCriteria: 'Ops work aligned',
+      confidencePercent: 72,
+      visibility: 'workspace',
+    }),
+  });
+  assert.equal(createPlanResponse.status, 201);
+  const createdPlan = JSON.parse(createPlanResponse.body ?? '{}') as WeeklyPlan;
+  assert.equal(createdPlan.sprintId, sprintOpsId);
+  assert.equal(createdPlan.personId, personId);
+
+  const approvalResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/weekly-plans/plan-1/approval'),
+    requestId: 'req-weekly-plan-approval',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      targetEntityId: 'person-2',
+      targetEntityType: 'weekly_plan',
+      action: 'approve',
+      comment: 'Looks ready',
+    }),
+  });
+  assert.equal(approvalResponse.status, 200);
+  const approvalBody = JSON.parse(approvalResponse.body ?? '{}') as {
+    weeklyPlan: WeeklyPlan;
+    approval: WeeklyPlan['approval'];
+  };
+  assert.equal(approvalBody.weeklyPlan.id, 'plan-1');
+  assert.equal(approvalBody.approval.state, 'approved');
+  assert.equal(approvalBody.approval.lastApproved?.approverPersonId, 'person-2');
+
+  const retroListResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/weekly-retros?sprintId=${sprintActiveId}&personId=${personId}`),
+    requestId: 'req-weekly-retro-list',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(retroListResponse.status, 200);
+  const retroListBody = JSON.parse(retroListResponse.body ?? '{}') as { items: WeeklyRetro[] };
+  assert.deepEqual(retroListBody.items.map((retro) => retro.id), ['retro-seed']);
+
+  const createRetroResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/weekly-retros'),
+    requestId: 'req-weekly-retro-create',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      sprintId: sprintPlanningId,
+      personId: personId,
+      retro: 'Planning retro notes',
+      visibility: 'workspace',
+    }),
+  });
+  assert.equal(createRetroResponse.status, 201);
+  const createdRetro = JSON.parse(createRetroResponse.body ?? '{}') as WeeklyRetro;
+  assert.equal(createdRetro.sprintId, sprintPlanningId);
+
+  const retroDetailResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/weekly-retros/retro-seed'),
+    requestId: 'req-weekly-retro-detail',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(retroDetailResponse.status, 200);
+  const retroDetailBody = JSON.parse(retroDetailResponse.body ?? '{}') as {
+    artifact: WeeklyRetro;
+    comments: unknown[];
+  };
+  assert.equal(retroDetailBody.artifact.id, 'retro-seed');
+  assert.deepEqual(retroDetailBody.comments, []);
+
+  const reviewListResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/weekly-reviews?sprintId=${sprintActiveId}&personId=${personId}`),
+    requestId: 'req-weekly-review-list',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(reviewListResponse.status, 200);
+  const reviewListBody = JSON.parse(reviewListResponse.body ?? '{}') as { items: WeeklyReview[] };
+  assert.deepEqual(reviewListBody.items.map((review) => review.id), ['review-seed']);
+
+  const createReviewResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/weekly-reviews'),
+    requestId: 'req-weekly-review-create',
+    headers: { 'x-workspace-id': workspaceId },
+    body: JSON.stringify({
+      sprintId: sprintPlanningId,
+      personId: personId,
+      review: 'Planning review notes',
+      planValidated: null,
+      rating: 3,
+      visibility: 'private',
+    }),
+  });
+  assert.equal(createReviewResponse.status, 201);
+  const createdReview = JSON.parse(createReviewResponse.body ?? '{}') as WeeklyReview;
+  assert.equal(createdReview.rating, 3);
+  assert.equal(createdReview.visibility, 'private');
+
+  const reviewDetailResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/weekly-reviews/review-seed'),
+    requestId: 'req-weekly-review-detail',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(reviewDetailResponse.status, 200);
+  const reviewDetailBody = JSON.parse(reviewDetailResponse.body ?? '{}') as {
+    artifact: WeeklyReview;
+    approval: WeeklyReview['approval'];
+  };
+  assert.equal(reviewDetailBody.artifact.id, 'review-seed');
+  assert.equal(reviewDetailBody.approval.state, 'pending');
+
+  const standupDetailResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/sprints/${sprintActiveId}/standups/standup-2`),
+    requestId: 'req-standup-detail',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(standupDetailResponse.status, 200);
+  const standupDetailBody = JSON.parse(standupDetailResponse.body ?? '{}') as { standup: Standup };
+  assert.equal(standupDetailBody.standup.id, 'standup-2');
+  assert.equal(standupDetailBody.standup.sprintId, sprintActiveId);
+
+  const missingReviewResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/weekly-reviews/missing-review'),
+    requestId: 'req-weekly-review-missing',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(missingReviewResponse.status, 404);
 });
 
 test('people persistence remains workspace-scoped and keeps person records distinct from users', async () => {

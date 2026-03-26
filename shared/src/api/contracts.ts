@@ -176,6 +176,36 @@ export interface WeeklyPlanDetailResponse {
   comments: Comment[];
 }
 
+export interface WeeklyRetroWriteInput {
+  sprintId: EntityId;
+  personId: EntityId;
+  retro: string;
+  visibility: EntityVisibility;
+}
+
+export interface WeeklyReviewWriteInput {
+  sprintId: EntityId;
+  personId: EntityId;
+  review: string;
+  planValidated: boolean | null;
+  rating: 1 | 2 | 3 | 4 | 5 | null;
+  visibility: EntityVisibility;
+}
+
+export interface WeeklyArtifactDetailResponse<TArtifact> {
+  artifact: TArtifact;
+  approval: ApprovalMetadata;
+  comments: Comment[];
+}
+
+export interface WeeklyRetroDetailResponse extends WeeklyArtifactDetailResponse<WeeklyRetro> {}
+
+export interface WeeklyReviewDetailResponse extends WeeklyArtifactDetailResponse<WeeklyReview> {}
+
+export interface StandupDetailResponse {
+  standup: Standup;
+}
+
 export interface DashboardResponse {
   assignedIssues: Issue[];
   activeSprints: Sprint[];

@@ -9,15 +9,23 @@ import type {
   SprintStatusActionRequest,
   SprintUpdateInput,
   SprintWriteInput,
+  Standup,
+  StandupDetailResponse,
   StandupListResponse,
+  WeeklyArtifactDetailResponse,
   WeeklyArtifactQuery,
   WeeklyPlan,
+  WeeklyPlanDetailResponse,
   WeeklyPlanListResponse,
   WeeklyPlanWriteInput,
   WeeklyRetro,
+  WeeklyRetroDetailResponse,
   WeeklyRetroListResponse,
+  WeeklyRetroWriteInput,
   WeeklyReview,
+  WeeklyReviewDetailResponse,
   WeeklyReviewListResponse,
+  WeeklyReviewWriteInput,
 } from '@ship/shared';
 
 import type {
@@ -270,6 +278,25 @@ const createSprintsModule = (dependencies: ApiAppDependencies): ModuleRegistrati
   ],
 });
 
+const findMatchingArtifact = <TArtifact extends { id: string }>(
+  items: readonly TArtifact[],
+  artifactId: string,
+): TArtifact | null => items.find((item) => item.id === artifactId) ?? null;
+
+const toWeeklyPlanDetailResponse = (weeklyPlan: WeeklyPlan): WeeklyPlanDetailResponse => ({
+  weeklyPlan,
+  approval: weeklyPlan.approval,
+  comments: [],
+});
+
+const toWeeklyArtifactDetailResponse = <TArtifact extends WeeklyRetro | WeeklyReview>(artifact: TArtifact): WeeklyArtifactDetailResponse<TArtifact> => ({
+  artifact,
+  approval: artifact.approval,
+  comments: [],
+});
+
+const toStandupDetailResponse = (standup: Standup): StandupDetailResponse => ({ standup });
+
 const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRegistration => ({
   name: 'weekly-artifacts',
   routes: [
@@ -303,7 +330,7 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
       if (weeklyPlan === null) {
         return errorResponse(404, 'Weekly plan not found.');
       }
-      return ok(weeklyPlan satisfies WeeklyPlan);
+      return ok(toWeeklyPlanDetailResponse(weeklyPlan));
     }),
     createParameterizedRoute('POST', '/weekly-plans/:weeklyPlanId/approval', async (context, params) => {
       const workspaceId = getWorkspaceId(context);
@@ -317,7 +344,7 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
       if (weeklyPlan === null) {
         return errorResponse(404, 'Weekly plan not found.');
       }
-      return ok(weeklyPlan);
+      return ok(toWeeklyPlanDetailResponse(weeklyPlan));
     }),
     {
       method: 'GET',
@@ -334,7 +361,7 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
       path: '/weekly-retros',
       handler: withErrorHandling(async (context) => {
         const workspaceId = getWorkspaceId(context);
-        const body = parseJsonBody<Pick<WeeklyRetro, 'sprintId' | 'personId' | 'retro' | 'visibility'>>(context);
+        const body = parseJsonBody<WeeklyRetroWriteInput>(context);
         const weeklyRetro = await dependencies.persistence.createWeeklyRetro(workspaceId, {
           ...body,
           actorPersonId: body.personId,
@@ -342,6 +369,16 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
         return ok(weeklyRetro, 201);
       }),
     },
+    createParameterizedRoute('GET', '/weekly-retros/:weeklyRetroId', async (context, params) => {
+      const workspaceId = getWorkspaceId(context);
+      const weeklyRetroId = requireRouteParam(params, 'weeklyRetroId');
+      const retros = await dependencies.persistence.listWeeklyRetros(workspaceId, null, null);
+      const weeklyRetro = findMatchingArtifact(retros, weeklyRetroId);
+      if (weeklyRetro === null) {
+        return errorResponse(404, 'Weekly retro not found.');
+      }
+      return ok(toWeeklyArtifactDetailResponse(weeklyRetro) satisfies WeeklyRetroDetailResponse);
+    }),
     {
       method: 'GET',
       path: '/weekly-reviews',
@@ -357,7 +394,7 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
       path: '/weekly-reviews',
       handler: withErrorHandling(async (context) => {
         const workspaceId = getWorkspaceId(context);
-        const body = parseJsonBody<Pick<WeeklyReview, 'sprintId' | 'personId' | 'review' | 'planValidated' | 'rating' | 'visibility'>>(context);
+        const body = parseJsonBody<WeeklyReviewWriteInput>(context);
         const weeklyReview = await dependencies.persistence.createWeeklyReview(workspaceId, {
           ...body,
           actorPersonId: body.personId,
@@ -365,6 +402,31 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
         return ok(weeklyReview, 201);
       }),
     },
+    createParameterizedRoute('GET', '/weekly-reviews/:weeklyReviewId', async (context, params) => {
+      const workspaceId = getWorkspaceId(context);
+      const weeklyReviewId = requireRouteParam(params, 'weeklyReviewId');
+      const reviews = await dependencies.persistence.listWeeklyReviews(workspaceId, null, null);
+      const weeklyReview = findMatchingArtifact(reviews, weeklyReviewId);
+      if (weeklyReview === null) {
+        return errorResponse(404, 'Weekly review not found.');
+      }
+      return ok(toWeeklyArtifactDetailResponse(weeklyReview) satisfies WeeklyReviewDetailResponse);
+    }),
+    createParameterizedRoute('GET', '/sprints/:sprintId/standups/:standupId', async (context, params) => {
+      const workspaceId = getWorkspaceId(context);
+      const sprintId = requireRouteParam(params, 'sprintId');
+      const standupId = requireRouteParam(params, 'standupId');
+      const sprint = await dependencies.persistence.getSprint(workspaceId, sprintId);
+      if (sprint === null) {
+        return errorResponse(404, 'Sprint not found.');
+      }
+      const standups = await dependencies.persistence.listStandupsForSprint(workspaceId, sprint.id);
+      const standup = findMatchingArtifact(standups, standupId);
+      if (standup === null) {
+        return errorResponse(404, 'Standup not found.');
+      }
+      return ok(toStandupDetailResponse(standup));
+    }),
   ],
 });
 
