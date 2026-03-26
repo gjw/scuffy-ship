@@ -324,6 +324,19 @@ test('weekly plan creation and approval enforce lifecycle invariants', async () 
   assert.equal(approved.approval.state, 'approved');
   assert.equal(approved.approval.currentVersion, 1);
   assert.equal(approved.approval.lastApproved?.approvedVersion, 1);
+  assert.equal(approved.approval.lastApproved?.approverPersonId, approverPersonId);
+  assert.equal(approved.approval.changesRequestedByPersonId, null);
+  assert.equal(approved.approval.changeRequestReason, null);
+
+  const listedAfterApproval = await persistence.listWeeklyPlans(workspaceId, { sprintId, personId });
+  assert.equal(listedAfterApproval.length, 1);
+  assert.equal(listedAfterApproval[0]?.approval.state, 'approved');
+  assert.equal(listedAfterApproval[0]?.approval.lastApproved?.approvedVersion, 1);
+
+  const fetchedAfterApproval = await persistence.getWeeklyPlan(workspaceId, created.id);
+  assert.ok(fetchedAfterApproval);
+  assert.equal(fetchedAfterApproval.approval.state, 'approved');
+  assert.equal(fetchedAfterApproval.approval.lastApproved?.approvedVersion, 1);
 
   await assert.rejects(
     persistence.approveWeeklyPlan(workspaceId, created.id, {
@@ -344,7 +357,22 @@ test('weekly plan creation and approval enforce lifecycle invariants', async () 
   assert.equal(requested.approval.state, 'changes_requested');
   assert.equal(requested.approval.currentVersion, 1);
   assert.equal(requested.approval.lastApproved?.approvedVersion, 1);
+  assert.equal(requested.approval.lastApproved?.approverPersonId, approverPersonId);
+  assert.equal(requested.approval.changesRequestedByPersonId, approverPersonId);
   assert.equal(requested.approval.changeRequestReason, 'Please add rollback steps.');
+
+  const listedAfterRequestChanges = await persistence.listWeeklyPlans(workspaceId, { sprintId, personId });
+  assert.equal(listedAfterRequestChanges.length, 1);
+  assert.equal(listedAfterRequestChanges[0]?.approval.state, 'changes_requested');
+  assert.equal(listedAfterRequestChanges[0]?.approval.lastApproved?.approvedVersion, 1);
+  assert.equal(listedAfterRequestChanges[0]?.approval.changeRequestReason, 'Please add rollback steps.');
+
+  const fetchedAfterRequestChanges = await persistence.getWeeklyPlan(workspaceId, created.id);
+  assert.ok(fetchedAfterRequestChanges);
+  assert.equal(fetchedAfterRequestChanges.approval.state, 'changes_requested');
+  assert.equal(fetchedAfterRequestChanges.approval.currentVersion, 1);
+  assert.equal(fetchedAfterRequestChanges.approval.lastApproved?.approvedVersion, 1);
+  assert.equal(fetchedAfterRequestChanges.approval.changeRequestReason, 'Please add rollback steps.');
 });
 
 test('weekly review creation validates nullable booleans and ratings', async () => {
