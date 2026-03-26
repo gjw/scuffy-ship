@@ -190,6 +190,7 @@ export interface PersistenceAdapter {
   createWorkspace(input: CreateWorkspaceInput): Promise<Workspace>;
   createMembership(userId: EntityId, workspaceId: EntityId, role: WorkspaceMembershipRole): Promise<WorkspaceMembership>;
   findMembership(userId: EntityId, workspaceId: EntityId): Promise<WorkspaceMembership | null>;
+  updateMembership(membership: WorkspaceMembership): Promise<WorkspaceMembership>;
   listMembershipsForUser(userId: EntityId): Promise<readonly WorkspaceMembership[]>;
   createSession(session: SessionRecord): Promise<SessionRecord>;
   findSessionByToken(sessionToken: string): Promise<SessionRecord | null>;

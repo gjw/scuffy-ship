@@ -704,6 +704,10 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     async findMembership(userId, workspaceId) {
       return membershipsByKey.get(membershipKey(userId, workspaceId)) ?? null;
     },
+    async updateMembership(membership) {
+      membershipsByKey.set(membershipKey(membership.userId, membership.workspaceId), membership);
+      return membership;
+    },
     async listMembershipsForUser(userId) {
       return Array.from(membershipsByKey.values()).filter((membership) => membership.userId === userId && membership.deletedAt === null);
     },

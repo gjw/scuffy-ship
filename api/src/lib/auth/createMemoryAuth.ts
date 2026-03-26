@@ -35,6 +35,8 @@ const createHash = async (value: string): Promise<string> => {
 
 const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 const normalizeSlug = (slug: string): string => slug.trim().toLowerCase();
+const normalizeDisplayName = (displayName: string): string => displayName.trim();
+const normalizeWorkspaceName = (workspaceName: string): string => workspaceName.trim();
 
 const hasRequiredRole = (actual: WorkspaceMembershipRole, minimum: WorkspaceMembershipRole): boolean => {
   if (minimum === 'member') {
@@ -127,6 +129,21 @@ const evaluateSessionStatus = (
   };
 };
 
+const loadActiveSession = async (persistence: PersistenceAdapter, sessionToken: string): Promise<SessionRecord> => {
+  const session = await persistence.findSessionByToken(sessionToken);
+  if (session === null) {
+    throw new Error('Session not found');
+  }
+
+  const sessionStatus = evaluateSessionStatus(session, null);
+  if (!sessionStatus.active) {
+    await persistence.revokeSession(session.sessionId, now().toISOString());
+    throw new Error(`Session is not active: ${sessionStatus.reason}`);
+  }
+
+  return session;
+};
+
 export const createMemoryAuth = ({ persistence }: MemoryAuthOptions): AuthBoundary => ({
   kind: MEMORY_AUTH_KIND,
   description: MEMORY_AUTH_DESCRIPTION,
@@ -136,9 +153,13 @@ export const createMemoryAuth = ({ persistence }: MemoryAuthOptions): AuthBounda
       return null;
     }
 
+    const sessionStatus = evaluateSessionStatus(session, null);
+    if (!sessionStatus.active) {
+      return null;
+    }
+
     const membership = await persistence.findMembership(session.userId, session.workspaceId);
-    const sessionStatus = evaluateSessionStatus(session, membership);
-    if (!sessionStatus.active || membership === null || membership.status !== 'active') {
+    if (membership === null || membership.status !== 'active') {
       return null;
     }
 
@@ -151,6 +172,8 @@ export const createMemoryAuth = ({ persistence }: MemoryAuthOptions): AuthBounda
   async register(request: RegisterRequest): Promise<AuthResponse> {
     const email = normalizeEmail(request.email);
     const slug = normalizeSlug(request.workspaceSlug);
+    const displayName = normalizeDisplayName(request.displayName);
+    const workspaceName = normalizeWorkspaceName(request.workspaceName);
     const existingUser = await persistence.findUserByEmail(email);
     if (existingUser !== null) {
       throw new Error('User already exists for email');
@@ -163,11 +186,11 @@ export const createMemoryAuth = ({ persistence }: MemoryAuthOptions): AuthBounda
 
     const user = await persistence.createUser({
       email,
-      displayName: request.displayName.trim(),
+      displayName,
       passwordHash: await createHash(request.password),
     });
     const workspace = await persistence.createWorkspace({
-      name: request.workspaceName.trim(),
+      name: workspaceName,
       slug,
       ownerUserId: user.id,
     });
@@ -203,18 +226,8 @@ export const createMemoryAuth = ({ persistence }: MemoryAuthOptions): AuthBounda
     return buildAuthResponse(persistence, user, workspace, membership, session);
   },
   async refreshSession(sessionToken: string): Promise<AuthResponse> {
-    const session = await persistence.findSessionByToken(sessionToken);
-    if (session === null) {
-      throw new Error('Session not found');
-    }
-
+    const session = await loadActiveSession(persistence, sessionToken);
     const membership = await persistence.findMembership(session.userId, session.workspaceId);
-    const status = evaluateSessionStatus(session, membership);
-    if (!status.active) {
-      await persistence.revokeSession(session.sessionId, now().toISOString());
-      throw new Error(`Cannot refresh session: ${status.reason}`);
-    }
-
     if (membership === null || membership.status !== 'active') {
       throw new Error('Membership is not active');
     }
