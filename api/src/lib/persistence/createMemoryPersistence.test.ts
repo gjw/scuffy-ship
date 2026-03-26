@@ -261,6 +261,19 @@ test('weekly plan creation and approval enforce lifecycle invariants', async () 
     persistence.createWeeklyPlan(workspaceId, {
       sprintId,
       personId,
+      plan: '   ',
+      successCriteria: 'Stakeholders can export reports',
+      confidencePercent: 80,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /plan is required/i,
+  );
+
+  await assert.rejects(
+    persistence.createWeeklyPlan(workspaceId, {
+      sprintId,
+      personId,
       plan: 'Ship the reporting UI',
       successCriteria: '   ',
       confidencePercent: 80,
@@ -268,6 +281,32 @@ test('weekly plan creation and approval enforce lifecycle invariants', async () 
       actorPersonId: personId,
     }),
     /successCriteria is required/i,
+  );
+
+  await assert.rejects(
+    persistence.createWeeklyPlan(workspaceId, {
+      sprintId,
+      personId,
+      plan: 'Ship the reporting UI',
+      successCriteria: 'Stakeholders can export reports',
+      confidencePercent: -1,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /confidencePercent must be an integer between 0 and 100/i,
+  );
+
+  await assert.rejects(
+    persistence.createWeeklyPlan(workspaceId, {
+      sprintId,
+      personId,
+      plan: 'Ship the reporting UI',
+      successCriteria: 'Stakeholders can export reports',
+      confidencePercent: 50.5,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /confidencePercent must be an integer between 0 and 100/i,
   );
 
   await assert.rejects(
@@ -300,6 +339,22 @@ test('weekly plan creation and approval enforce lifecycle invariants', async () 
   assert.ok(fetched);
   assert.equal(fetched.id, created.id);
   assert.equal(fetched.approval.state, 'pending');
+  assert.equal(fetched.approval.currentVersion, 1);
+  assert.equal(fetched.approval.lastApproved, null);
+  assert.equal(fetched.approval.changesRequestedByPersonId, null);
+
+  const otherPersonPlan = await persistence.createWeeklyPlan(workspaceId, {
+    sprintId,
+    personId: approverPersonId,
+    plan: 'Own the stakeholder review',
+    successCriteria: 'Stakeholders sign off on launch readiness',
+    confidencePercent: 65,
+    visibility: 'private',
+    actorPersonId: approverPersonId,
+  });
+
+  const listedForSprint = await persistence.listWeeklyPlans(workspaceId, { sprintId, personId: undefined });
+  assert.deepEqual(listedForSprint.map((plan) => plan.id), [created.id, otherPersonPlan.id]);
 
   await assert.rejects(
     persistence.createWeeklyPlan(workspaceId, {
@@ -373,6 +428,16 @@ test('weekly plan creation and approval enforce lifecycle invariants', async () 
   assert.equal(fetchedAfterRequestChanges.approval.currentVersion, 1);
   assert.equal(fetchedAfterRequestChanges.approval.lastApproved?.approvedVersion, 1);
   assert.equal(fetchedAfterRequestChanges.approval.changeRequestReason, 'Please add rollback steps.');
+
+  const missingPlan = await persistence.getWeeklyPlan(workspaceId, 'weekly_plan_missing');
+  assert.equal(missingPlan, null);
+
+  const missingApproval = await persistence.approveWeeklyPlan(workspaceId, 'weekly_plan_missing', {
+    approverPersonId,
+    action: 'approve',
+    comment: null,
+  });
+  assert.equal(missingApproval, null);
 });
 
 test('weekly review creation validates nullable booleans and ratings', async () => {
