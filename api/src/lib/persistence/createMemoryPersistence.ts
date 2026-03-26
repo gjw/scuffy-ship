@@ -31,7 +31,9 @@ import type {
   CreateIssueInput,
   PersistenceAdapter,
   PersistenceSeedModules,
+  SeedPlanningCoreInput,
   SeedPlanningSnapshotInput,
+  SeedWeeklyArtifactsInput,
   SessionRecord,
   StandupCreateInput,
   WeeklyArtifactFilter,
@@ -392,12 +394,13 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     previousWeeklyPlan: WeeklyPlan | null = null,
   ): WeeklyPlan['approval'] => {
     const { approval } = weeklyPlan;
-    const importedApprovedPlan = approval.lastApproved !== null && approval.state === 'approved';
+    const lastApproved = approval.lastApproved;
+    const importedApprovedPlan = lastApproved !== null && approval.state === 'approved';
     const planChangedSinceApproval = importedApprovedPlan
-      && approval.currentVersion <= approval.lastApproved.approvedVersion
+      && approval.currentVersion <= lastApproved.approvedVersion
       && (
-        weeklyPlan.updatedAt > approval.lastApproved.approvedAt
-        || weeklyPlan.updatedByPersonId !== approval.lastApproved.approverPersonId
+        weeklyPlan.updatedAt > lastApproved.approvedAt
+        || weeklyPlan.updatedByPersonId !== lastApproved.approverPersonId
       );
     const reseededApprovedPlanChanged = importedApprovedPlan
       && previousWeeklyPlan !== null
@@ -585,7 +588,18 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     data: data ?? {},
   });
 
-  const resolveSeedModule = <TModule extends { readonly data: object }>(
+  const mergeSeedField = (
+    preferred: unknown,
+    fallback: unknown,
+  ): unknown => {
+    if (preferred !== undefined && fallback !== undefined && Array.isArray(preferred) && Array.isArray(fallback)) {
+      return [...fallback, ...preferred];
+    }
+
+    return preferred ?? fallback;
+  };
+
+  const resolveSeedModule = <TModule extends { readonly data: TData }, TData extends Record<string, unknown>>(
     preferred: TModule | undefined,
     fallback: TModule,
   ): TModule => {
@@ -593,13 +607,16 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       return fallback;
     }
 
+    const mergedData = { ...fallback.data } as Record<string, unknown>;
+
+    for (const [key, value] of Object.entries(preferred.data)) {
+      mergedData[key] = mergeSeedField(value, mergedData[key]);
+    }
+
     return {
       ...fallback,
       ...preferred,
-      data: {
-        ...fallback.data,
-        ...preferred.data,
-      },
+      data: mergedData as TData,
     };
   };
 

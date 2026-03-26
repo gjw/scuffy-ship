@@ -42,6 +42,8 @@ export interface SessionRecord extends AuthSession {
   revokedAt: string | null;
 }
 
+type SeedModuleData = Record<string, readonly unknown[] | undefined>;
+
 export interface WeeklyPlanCreateInput {
   sprintId: EntityId;
   personId: EntityId;
@@ -127,7 +129,7 @@ export type WeeklyArtifactFilter = Pick<WeeklyArtifactQuery, 'sprintId' | 'perso
  * so future import workflows can keep patient-style records separate from
  * practitioner/insurance-style records without changing the seed envelope.
  */
-export interface SeedPlanningCoreInput {
+export interface SeedPlanningCoreInput extends SeedModuleData {
   people?: readonly Person[];
   programs?: readonly Program[];
   projects?: readonly Project[];
@@ -147,7 +149,7 @@ export interface SeedPlanningCoreModule {
  * Keep these records in their own module so week-by-week artifacts can be seeded
  * independently from structural planning data.
  */
-export interface SeedWeeklyArtifactsInput {
+export interface SeedWeeklyArtifactsInput extends SeedModuleData {
   weeklyPlans?: readonly WeeklyPlanSeedInput[];
   weeklyRetros?: readonly WeeklyRetroSeedInput[];
   weeklyReviews?: readonly WeeklyReviewSeedInput[];
