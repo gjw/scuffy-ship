@@ -9,6 +9,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@ship/shared": "*"
+    "@ship/shared": "*",
+    "react": "^19.2.4",
+    "react-dom": "^19.2.4"
   }
 }
