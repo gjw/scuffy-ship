@@ -387,9 +387,16 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   });
 
   const normalizeWeeklyPlanApproval = (
-    approval: WeeklyPlan['approval'],
-    planChanged: boolean,
+    weeklyPlan: WeeklyPlan,
   ): WeeklyPlan['approval'] => {
+    const { approval } = weeklyPlan;
+    const planChanged = approval.lastApproved !== null
+      && (
+        approval.lastApproved.snapshot.plan !== weeklyPlan.plan
+        || approval.lastApproved.snapshot.successCriteria !== weeklyPlan.successCriteria
+        || approval.lastApproved.snapshot.confidencePercent !== weeklyPlan.confidencePercent
+      );
+
     if (approval.lastApproved === null) {
       return {
         ...approval,
@@ -1192,10 +1199,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       for (const weeklyPlan of modules.weeklyArtifacts.data.weeklyPlans ?? []) {
         const normalizedWeeklyPlan: WeeklyPlan = {
           ...weeklyPlan,
-          approval: normalizeWeeklyPlanApproval(
-            weeklyPlan.approval,
-            weeklyPlan.approval.lastApproved !== null && weeklyPlan.plan !== weeklyPlan.successCriteria,
-          ),
+          approval: normalizeWeeklyPlanApproval(weeklyPlan),
         };
         weeklyPlansById.set(normalizedWeeklyPlan.id, normalizedWeeklyPlan);
       }

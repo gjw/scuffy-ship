@@ -626,6 +626,29 @@ test('seed planning snapshot seeds planning-core independently from weekly artif
 test('seed planning snapshot seeds weekly artifacts independently from planning core', async () => {
   const persistence = createMemoryPersistence();
   const seededStandup = createStandup('standup-seeded', sprintId, '2026-03-11T00:00:00.000Z');
+  const seededPlan = {
+    id: 'plan-seeded',
+    workspaceId,
+    personId,
+    sprintId,
+    plan: 'Imported weekly plan',
+    successCriteria: 'Imported weekly goal',
+    confidencePercent: 70,
+    visibility: 'workspace',
+    approval: {
+      state: 'pending',
+      currentVersion: 1,
+      lastApproved: null,
+      changesRequestedByPersonId: null,
+      changesRequestedAt: null,
+      changeRequestReason: null,
+    },
+    deletedAt: null,
+    createdAt: '2026-03-10T00:00:00.000Z',
+    updatedAt: '2026-03-10T00:00:00.000Z',
+    createdByPersonId: null,
+    updatedByPersonId: null,
+  } as const;
   const seededRetro = {
     id: 'retro-seeded',
     workspaceId,
@@ -678,6 +701,7 @@ test('seed planning snapshot seeds weekly artifacts independently from planning 
         kind: 'weekly-artifacts',
         data: {
           standups: [seededStandup],
+          weeklyPlans: [seededPlan],
           weeklyRetros: [seededRetro],
           weeklyReviews: [seededReview],
         },
@@ -715,6 +739,7 @@ test('seed planning snapshot seeds weekly artifacts independently from planning 
     search: null,
   });
   const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
+  const listedPlans = await persistence.listWeeklyPlans(workspaceId, { sprintId, personId });
   const listedRetros = await persistence.listWeeklyRetros(workspaceId, { sprintId, personId });
   const listedReviews = await persistence.listWeeklyReviews(workspaceId, { sprintId, personId });
 
@@ -722,8 +747,74 @@ test('seed planning snapshot seeds weekly artifacts independently from planning 
   assert.equal(listedSprints.length, 0);
   assert.equal(listedIssues.length, 0);
   assert.deepEqual(listedStandups.map((standup) => standup.id), [seededStandup.id]);
+  assert.deepEqual(listedPlans.map((plan) => plan.id), [seededPlan.id]);
   assert.deepEqual(listedRetros.map((retro) => retro.id), [seededRetro.id]);
   assert.deepEqual(listedReviews.map((review) => review.id), [seededReview.id]);
+});
+
+test('seed planning snapshot normalizes approved weekly plan reseeds from last approved snapshot', async () => {
+  const persistence = createMemoryPersistence();
+  const approvedWeeklyPlan = {
+    id: 'plan-approved-seeded',
+    workspaceId,
+    personId,
+    sprintId,
+    plan: 'Expanded imported weekly plan',
+    successCriteria: 'Imported weekly goal',
+    confidencePercent: 85,
+    visibility: 'workspace',
+    approval: {
+      state: 'approved',
+      currentVersion: 1,
+      lastApproved: {
+        approvedAt: '2026-03-10T12:00:00.000Z',
+        approvedByPersonId: approverPersonId,
+        approvedVersion: 1,
+        snapshot: {
+          plan: 'Imported weekly plan',
+          successCriteria: 'Imported weekly goal',
+          confidencePercent: 70,
+        },
+      },
+      changesRequestedByPersonId: null,
+      changesRequestedAt: null,
+      changeRequestReason: null,
+    },
+    deletedAt: null,
+    createdAt: '2026-03-10T00:00:00.000Z',
+    updatedAt: '2026-03-12T00:00:00.000Z',
+    createdByPersonId: null,
+    updatedByPersonId: approverPersonId,
+  } as const;
+
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    weeklyArtifacts: {
+      weeklyPlans: [approvedWeeklyPlan],
+    },
+  });
+
+  const stored = await persistence.getWeeklyPlan(workspaceId, approvedWeeklyPlan.id);
+  assert.ok(stored);
+  assert.equal(stored.approval.state, 'changed_since_approved');
+  assert.equal(stored.approval.currentVersion, 2);
+  assert.equal(stored.approval.lastApproved?.approvedVersion, 1);
+
+  const listedPlans = await persistence.listWeeklyPlans(workspaceId, { sprintId, personId });
+  assert.deepEqual(listedPlans.map((plan) => plan.id), [approvedWeeklyPlan.id]);
+
+  await assert.rejects(
+    persistence.createWeeklyPlan(workspaceId, {
+      sprintId,
+      personId,
+      plan: 'Another plan',
+      successCriteria: 'Another goal',
+      confidencePercent: 60,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /Only one weekly plan is allowed per person per sprint/i,
+  );
 });
 
 test('seed planning snapshot merges legacy and modular inputs additively across reseeds', async () => {
