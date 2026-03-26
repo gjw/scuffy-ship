@@ -822,45 +822,98 @@ test('seed planning snapshot normalizes approved weekly plan reseeds from last a
   );
 });
 
-test('seed planning snapshot preserves legacy and modular people/issues across additive reseeds', async () => {
+test('seed planning snapshot preserves weekly artifacts across legacy and modular additive reseeds', async () => {
   const persistence = createMemoryPersistence();
-  const seededProgram = createProgram();
-  const seededSprint = createSprint();
   const seededPerson = createPerson(personId, 'person@example.com', 'Person One');
-  const legacyPerson = createPerson('person-legacy', 'legacy@example.com', 'Legacy Person');
-  const seededIssue = {
-    id: 'issue-seeded-additive',
+  const seededStandup = createStandup('standup-seeded-additive', sprintId, '2026-03-11T00:00:00.000Z');
+  const seededRetro = {
+    id: 'retro-seeded-additive',
     workspaceId,
-    programId,
-    projectId: null,
+    personId,
     sprintId,
-    assigneePersonId: seededPerson.id,
-    parentIssueId: null,
-    title: 'Seeded issue',
-    description: 'Imported planning core issue',
-    status: 'todo',
-    priority: 'medium',
-    estimatePoints: 2,
-    dueDate: null,
-    tags: [],
-    order: 1,
-    cancellationReason: null,
-    rejectionReason: null,
+    retro: 'Seeded modular retro',
     visibility: 'workspace',
+    approval: {
+      state: 'pending',
+      currentVersion: 1,
+      lastApproved: null,
+      changesRequestedByPersonId: null,
+      changesRequestedAt: null,
+      changeRequestReason: null,
+    },
     deletedAt: null,
-    createdAt: '2026-03-03T00:00:00.000Z',
-    updatedAt: '2026-03-03T00:00:00.000Z',
+    createdAt: '2026-03-11T00:00:00.000Z',
+    updatedAt: '2026-03-11T00:00:00.000Z',
     createdByPersonId: null,
     updatedByPersonId: null,
   } as const;
-  const legacyIssue = {
-    ...seededIssue,
-    id: 'issue-legacy-additive',
-    title: 'Legacy seeded issue',
-    description: 'Imported legacy planning core issue',
-    order: 0,
-    createdAt: '2026-03-02T00:00:00.000Z',
-    updatedAt: '2026-03-02T00:00:00.000Z',
+  const seededReview = {
+    id: 'review-seeded-additive',
+    workspaceId,
+    personId,
+    sprintId,
+    review: 'Seeded modular review',
+    planValidated: true,
+    rating: 4,
+    visibility: 'workspace',
+    approval: {
+      state: 'pending',
+      currentVersion: 1,
+      lastApproved: null,
+      changesRequestedByPersonId: null,
+      changesRequestedAt: null,
+      changeRequestReason: null,
+    },
+    deletedAt: null,
+    createdAt: '2026-03-12T00:00:00.000Z',
+    updatedAt: '2026-03-12T00:00:00.000Z',
+    createdByPersonId: null,
+    updatedByPersonId: null,
+  } as const;
+  const legacyStandup = createStandup('standup-legacy-additive', sprintId, '2026-03-12T00:00:00.000Z');
+  const legacyRetro = {
+    id: 'retro-legacy-additive',
+    workspaceId,
+    personId,
+    sprintId,
+    retro: 'Legacy retro reseed',
+    visibility: 'workspace',
+    approval: {
+      state: 'pending',
+      currentVersion: 1,
+      lastApproved: null,
+      changesRequestedByPersonId: null,
+      changesRequestedAt: null,
+      changeRequestReason: null,
+    },
+    deletedAt: null,
+    createdAt: '2026-03-13T00:00:00.000Z',
+    updatedAt: '2026-03-13T00:00:00.000Z',
+    createdByPersonId: null,
+    updatedByPersonId: null,
+  } as const;
+  const legacyReview = {
+    id: 'review-legacy-additive',
+    workspaceId,
+    personId,
+    sprintId,
+    review: 'Legacy review reseed',
+    planValidated: null,
+    rating: 5,
+    visibility: 'workspace',
+    approval: {
+      state: 'pending',
+      currentVersion: 1,
+      lastApproved: null,
+      changesRequestedByPersonId: null,
+      changesRequestedAt: null,
+      changeRequestReason: null,
+    },
+    deletedAt: null,
+    createdAt: '2026-03-14T00:00:00.000Z',
+    updatedAt: '2026-03-14T00:00:00.000Z',
+    createdByPersonId: null,
+    updatedByPersonId: null,
   } as const;
 
   await persistence.seedPlanningSnapshot({
@@ -870,8 +923,16 @@ test('seed planning snapshot preserves legacy and modular people/issues across a
         kind: 'planning-core',
         data: {
           people: [seededPerson],
-          programs: [seededProgram],
-          sprints: [seededSprint],
+          programs: [createProgram()],
+          sprints: [createSprint()],
+        },
+      },
+      weeklyArtifacts: {
+        kind: 'weekly-artifacts',
+        data: {
+          standups: [seededStandup],
+          weeklyRetros: [seededRetro],
+          weeklyReviews: [seededReview],
         },
       },
     },
@@ -882,43 +943,29 @@ test('seed planning snapshot preserves legacy and modular people/issues across a
     modules: {
       core: {
         kind: 'planning-core',
+        data: {},
+      },
+      weeklyArtifacts: {
+        kind: 'weekly-artifacts',
         data: {
-          issues: [seededIssue],
+          weeklyReviews: [seededReview],
         },
       },
     },
-    core: {
-      people: [legacyPerson],
-      issues: [legacyIssue],
+    weeklyArtifacts: {
+      standups: [legacyStandup],
+      weeklyRetros: [legacyRetro],
+      weeklyReviews: [legacyReview],
     },
   });
 
-  const listedPeople = await persistence.listPeople(workspaceId, {
-    search: null,
-    managerPersonId: null,
-    includeHidden: true,
-    userId: null,
-    limit: 50,
-    cursor: null,
-  });
-  const listedIssues = await persistence.listIssues(workspaceId, {
-    cursor: null,
-    limit: 50,
-    programId: null,
-    projectId: null,
-    sprintId: null,
-    assigneePersonId: null,
-    status: null,
-    priority: null,
-    includeDeleted: false,
-    backlogOnly: false,
-    scope: 'all',
-    currentPersonId: null,
-    search: null,
-  });
+  const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
+  const listedRetros = await persistence.listWeeklyRetros(workspaceId, { sprintId, personId });
+  const listedReviews = await persistence.listWeeklyReviews(workspaceId, { sprintId, personId });
 
-  assert.deepEqual(listedPeople.items.map((person) => person.id), ['person-legacy', seededPerson.id]);
-  assert.deepEqual(listedIssues.map((issue) => issue.id), [legacyIssue.id, seededIssue.id]);
+  assert.deepEqual(listedStandups.map((standup) => standup.id), [legacyStandup.id, seededStandup.id]);
+  assert.deepEqual(listedRetros.map((retro) => retro.id), [legacyRetro.id, seededRetro.id]);
+  assert.deepEqual(listedReviews.map((review) => review.id), [legacyReview.id, seededReview.id]);
 });
 
 test('issue persistence enforces workflow transitions, filters, and cancellation reasons', async () => {
