@@ -523,7 +523,14 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
           && standup.deletedAt === null
           && isStandupInSprintWindow(standup, sprint),
       )
-      .sort((left, right) => left.standupForDate.localeCompare(right.standupForDate));
+      .sort((left, right) => {
+        const dateComparison = left.standupForDate.localeCompare(right.standupForDate);
+        if (dateComparison !== 0) {
+          return dateComparison;
+        }
+
+        return left.id.localeCompare(right.id);
+      });
 
     return {
       sprint,

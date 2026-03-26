@@ -313,6 +313,14 @@ const createDependencies = async (isHealthy: boolean): Promise<ApiAppDependencie
         createStandup('standup-4', sprintOpsId, '2026-04-01T00:00:00.000Z'),
         createStandup('standup-5', null, '2026-04-02T00:00:00.000Z'),
         createStandup('standup-6', null, '2026-04-07T00:00:00.000Z'),
+        {
+          ...createStandup('standup-deleted', sprintActiveId, '2026-04-01T00:00:00.000Z'),
+          deletedAt: '2026-04-02T00:00:00.000Z',
+        },
+        {
+          ...createStandup('standup-other-workspace', sprintActiveId, '2026-04-01T00:00:00.000Z'),
+          workspaceId: 'workspace-2',
+        },
       ],
     },
   });
@@ -777,6 +785,8 @@ test('sprint routes enforce lifecycle transitions and expose sprint detail resou
   assert.deepEqual(standupsBody.items.map((standup) => standup.id), ['standup-1', 'standup-5', 'standup-2a', 'standup-2b']);
   assert.ok(standupsBody.items.every((standup) => standup.workspaceId === workspaceId));
   assert.ok(standupsBody.items.every((standup) => standup.deletedAt === null));
+  assert.ok(standupsBody.items.every((standup) => standup.id !== 'standup-deleted'));
+  assert.ok(standupsBody.items.every((standup) => standup.id !== 'standup-other-workspace'));
   assert.ok(standupsBody.items.every((standup) => standup.standupForDate >= '2026-03-30T00:00:00.000Z'));
   assert.ok(standupsBody.items.every((standup) => standup.standupForDate <= '2026-04-05T23:59:59.000Z'));
   assert.equal(standupsBody.nextCursor, null);

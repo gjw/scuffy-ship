@@ -165,6 +165,14 @@ const seedPlanningContext = async () => {
       standups: [
         createStandup('standup-in-range-late', sprintId, '2026-03-12T00:00:00.000Z'),
         createStandup('standup-in-range-early', null, '2026-03-12T00:00:00.000Z'),
+        {
+          ...createStandup('standup-in-other-workspace', sprintId, '2026-03-11T00:00:00.000Z'),
+          workspaceId: 'workspace-2',
+        },
+        {
+          ...createStandup('standup-deleted', sprintId, '2026-03-11T00:00:00.000Z'),
+          deletedAt: '2026-03-13T00:00:00.000Z',
+        },
         createStandup('standup-explicit-outside-window', sprintId, '2026-03-20T00:00:00.000Z'),
         createStandup('standup-outside-window', null, '2026-03-25T00:00:00.000Z'),
       ],
@@ -519,6 +527,8 @@ test('standup reads stay within the sprint window and sort deterministically', a
     'standup-in-range-early',
     'standup-in-range-late',
   ]);
+  assert.ok(listedStandups.every((standup) => standup.id !== 'standup-in-other-workspace'));
+  assert.ok(listedStandups.every((standup) => standup.id !== 'standup-deleted'));
   assert.ok(listedStandups.every((standup) => standup.workspaceId === workspaceId));
   assert.ok(listedStandups.every((standup) => standup.deletedAt === null));
   assert.ok(listedStandups.every((standup) => standup.standupForDate >= '2026-03-10T00:00:00.000Z'));
