@@ -71,7 +71,7 @@ const createProject = (): Project => ({
   retroDocument: 'Retro',
   approvals: {
     plan: {
-      state: 'draft',
+      state: 'pending',
       currentVersion: 1,
       lastApproved: null,
       changesRequestedByPersonId: null,
@@ -79,7 +79,7 @@ const createProject = (): Project => ({
       changeRequestReason: null,
     },
     retro: {
-      state: 'draft',
+      state: 'pending',
       currentVersion: 1,
       lastApproved: null,
       changesRequestedByPersonId: null,
