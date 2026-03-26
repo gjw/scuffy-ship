@@ -5,3 +5,4 @@ Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 
 BUDGET_EXCEEDED bead=unknown tools=62 tokens=804041/800000. Auto-escalating to prevent provider limit crash.
 [tokens: 804041in/3900out, cache: 104832r/0w, tools: 62, time: 122258ms]
+[committed WIP: WIP: session ended with exit 2]
