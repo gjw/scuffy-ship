@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { issueTerminalStatuses } from '@ship/shared';
 
 import {
+  currentPersonId,
   filterIssues,
   getBacklogIssues,
   getIssueStatusCounts,
@@ -42,6 +43,8 @@ describe('core work management data wiring', () => {
       priority: null,
       includeDeleted: false,
       backlogOnly: false,
+      scope: null,
+      currentPersonId,
       search: null,
     });
 
