@@ -216,6 +216,7 @@ export interface DashboardResponse {
 export interface SprintDetailResponse {
   sprint: Sprint;
   issues: Issue[];
+  standups: Standup[];
 }
 
 export interface MyWeekSprintSummary {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { Person, Program, Sprint } from '@ship/shared';
+import type { Person, Program, Sprint, Standup } from '@ship/shared';
 
 import { createMemoryPersistence } from './createMemoryPersistence.js';
 
@@ -66,6 +66,23 @@ const createPerson = (id: string, email: string, fullName: string): Person => ({
   updatedByPersonId: null,
 });
 
+const createStandup = (id: string, sprintRef: string | null, standupForDate: string): Standup => ({
+  id,
+  workspaceId,
+  personId,
+  sprintId: sprintRef,
+  yesterday: 'Yesterday',
+  today: 'Today',
+  blockers: 'None',
+  standupForDate,
+  visibility: 'workspace',
+  deletedAt: null,
+  createdAt: '2026-03-02T00:00:00.000Z',
+  updatedAt: '2026-03-02T00:00:00.000Z',
+  createdByPersonId: null,
+  updatedByPersonId: null,
+});
+
 const seedPlanningContext = async () => {
   const persistence = createMemoryPersistence();
   await persistence.seedPlanningSnapshot({
@@ -76,6 +93,12 @@ const seedPlanningContext = async () => {
     ],
     programs: [createProgram()],
     sprints: [createSprint()],
+    standups: [
+      createStandup('standup-in-range-late', sprintId, '2026-03-12T00:00:00.000Z'),
+      createStandup('standup-in-range-early', null, '2026-03-12T00:00:00.000Z'),
+      createStandup('standup-explicit-outside-window', sprintId, '2026-03-20T00:00:00.000Z'),
+      createStandup('standup-outside-window', null, '2026-03-25T00:00:00.000Z'),
+    ],
   });
   return persistence;
 };
@@ -246,4 +269,23 @@ test('weekly artifact lists filter by sprint and person while enforcing uniquene
   assert.equal(listedPlans[0]?.id, plan.id);
   assert.equal(listedRetros.length, 1);
   assert.equal(listedReviews.length, 1);
+});
+
+test('standup reads stay within the sprint window and sort deterministically', async () => {
+  const persistence = await seedPlanningContext();
+
+  const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
+  const sprintDetail = await persistence.getSprintDetail(workspaceId, sprintId);
+
+  assert.deepEqual(listedStandups.map((standup) => standup.id), [
+    'standup-in-range-early',
+    'standup-in-range-late',
+    'standup-explicit-outside-window',
+  ]);
+  assert.ok(sprintDetail !== null);
+  assert.deepEqual(sprintDetail.standups.map((standup) => standup.id), [
+    'standup-in-range-early',
+    'standup-in-range-late',
+    'standup-explicit-outside-window',
+  ]);
 });

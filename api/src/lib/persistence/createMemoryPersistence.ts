@@ -673,7 +673,14 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
             && standup.deletedAt === null
             && isStandupInSprintWindow(standup, sprint),
         )
-        .sort((left, right) => left.standupForDate.localeCompare(right.standupForDate));
+        .sort((left, right) => {
+          const dateComparison = left.standupForDate.localeCompare(right.standupForDate);
+          if (dateComparison !== 0) {
+            return dateComparison;
+          }
+
+          return left.id.localeCompare(right.id);
+        });
     },
     async listWeeklyPlans(workspaceId, sprintId, personId) {
       return Array.from(weeklyPlansById.values())
@@ -835,6 +842,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       return {
         sprint,
         issues: [...await this.listIssuesForSprint(workspaceId, sprintId)],
+        standups: [...await this.listStandupsForSprint(workspaceId, sprintId)],
       } satisfies SprintDetailResponse;
     },
     async getMyWeek(workspaceId, personId) {

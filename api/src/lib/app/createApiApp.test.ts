@@ -224,9 +224,12 @@ const createDependencies = async (isHealthy: boolean): Promise<ApiAppDependencie
     ],
     standups: [
       createStandup('standup-1', sprintActiveId, '2026-03-31T00:00:00.000Z'),
-      createStandup('standup-2', sprintActiveId, '2026-04-03T00:00:00.000Z'),
+      createStandup('standup-2b', sprintActiveId, '2026-04-03T00:00:00.000Z'),
+      createStandup('standup-2a', sprintActiveId, '2026-04-03T00:00:00.000Z'),
       createStandup('standup-3', sprintActiveId, '2026-04-09T00:00:00.000Z'),
       createStandup('standup-4', sprintOpsId, '2026-04-01T00:00:00.000Z'),
+      createStandup('standup-5', null, '2026-04-02T00:00:00.000Z'),
+      createStandup('standup-6', null, '2026-04-07T00:00:00.000Z'),
     ],
   });
 
@@ -493,9 +496,10 @@ test('sprint routes enforce lifecycle transitions and expose sprint detail resou
   });
   assert.equal(sprintDetailResponse.status, 200);
 
-  const sprintDetail = JSON.parse(sprintDetailResponse.body ?? '{}') as { sprint: Sprint; issues: Issue[] };
+  const sprintDetail = JSON.parse(sprintDetailResponse.body ?? '{}') as { sprint: Sprint; issues: Issue[]; standups: Standup[] };
   assert.equal(sprintDetail.sprint.id, sprintActiveId);
   assert.equal(sprintDetail.issues.length, 2);
+  assert.deepEqual(sprintDetail.standups.map((standup) => standup.id), ['standup-1', 'standup-5', 'standup-2a', 'standup-2b']);
 
   const sprintIssuesResponse = await app.handleRequest({
     method: 'GET',
@@ -515,9 +519,11 @@ test('sprint routes enforce lifecycle transitions and expose sprint detail resou
     headers: { 'x-workspace-id': workspaceId },
   });
   assert.equal(standupsResponse.status, 200);
-  const standupsBody = JSON.parse(standupsResponse.body ?? '{}') as { items: Standup[] };
-  assert.equal(standupsBody.items.length, 3);
+  const standupsBody = JSON.parse(standupsResponse.body ?? '{}') as { items: Standup[]; nextCursor: string | null };
+  assert.deepEqual(standupsBody.items.map((standup) => standup.id), ['standup-1', 'standup-5', 'standup-2a', 'standup-2b']);
+  assert.ok(standupsBody.items.every((standup) => standup.standupForDate >= '2026-03-30T00:00:00.000Z'));
   assert.ok(standupsBody.items.every((standup) => standup.standupForDate <= '2026-04-05T23:59:59.000Z'));
+  assert.equal(standupsBody.nextCursor, null);
 });
 
 test('weekly artifact routes expose filtered lists, detail responses, writes, and approvals', async () => {
