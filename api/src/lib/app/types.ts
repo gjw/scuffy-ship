@@ -30,6 +30,18 @@ export interface ModuleRegistration {
   readonly routes: readonly ApiRoute[];
 }
 
+export interface ApiRouteRecord {
+  readonly module: string;
+  readonly method: string;
+  readonly path: string;
+}
+
+export interface DependencyStatus {
+  readonly kind: string;
+  readonly description: string;
+  readonly present: boolean;
+}
+
 export interface ApiAppDependencies {
   readonly config: ApiConfig;
   readonly persistence: PersistenceAdapter;
@@ -40,6 +52,14 @@ export interface ApiAppDependencies {
 export interface ApiApp {
   readonly config: ApiConfig;
   readonly routes: readonly ApiRoute[];
+  readonly routeRegistry: readonly ApiRouteRecord[];
+  readonly modules: readonly ModuleRegistration[];
   readonly dependencies: ApiAppDependencies;
+  readonly dependencyStatus: {
+    readonly config: DependencyStatus;
+    readonly persistence: DependencyStatus;
+    readonly auth: DependencyStatus;
+    readonly realtime: DependencyStatus;
+  };
   handleRequest(context: RequestContext): Promise<RouteResponse>;
 }
