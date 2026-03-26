@@ -4,6 +4,8 @@ import type {
   IssueListQuery,
   MyWeekResponse,
   MyWeekSprintSummary,
+  Person,
+  PersonListQuery,
   Program,
   Sprint,
   SprintDetailResponse,
@@ -12,6 +14,7 @@ import type {
   SprintUpdateInput,
   SprintWriteInput,
   Standup,
+  TeamDirectoryResponse,
   UserAccount,
   WeeklyPlan,
   Workspace,
@@ -72,6 +75,24 @@ const isStandupInSprintWindow = (standup: Standup, sprint: Sprint): boolean => {
   return standupDate >= Date.parse(sprint.startsAt) && standupDate <= Date.parse(sprint.endsAt);
 };
 
+const matchesPersonQuery = (person: Person, query: PersonListQuery): boolean => {
+  if (query.managerPersonId !== null && person.reportsToPersonId !== query.managerPersonId) {
+    return false;
+  }
+
+  if (query.search !== null) {
+    const search = query.search.toLowerCase();
+    const haystack = [person.fullName, person.email, person.title ?? '', person.roleLabel ?? '']
+      .join(' ')
+      .toLowerCase();
+    if (!haystack.includes(search)) {
+      return false;
+    }
+  }
+
+  return person.deletedAt === null;
+};
+
 const matchesIssueQuery = (issue: Issue, query: IssueListQuery): boolean => {
   if (!query.includeDeleted && issue.deletedAt !== null) {
     return false;
@@ -117,6 +138,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   const membershipsByKey = new Map<string, WorkspaceMembership>();
   const sessionsById = new Map<string, SessionRecord>();
   const sessionIdsByToken = new Map<string, string>();
+  const peopleById = new Map<string, Person>();
   const programsById = new Map<string, Program>();
   const sprintsById = new Map<string, Sprint>();
   const issuesById = new Map<string, Issue>();
@@ -142,6 +164,10 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
 
     return sprint;
   };
+
+  const listWorkspacePeople = (workspaceId: EntityId): Person[] => Array.from(peopleById.values())
+    .filter((person) => person.workspaceId === workspaceId && person.deletedAt === null)
+    .sort((left, right) => left.fullName.localeCompare(right.fullName));
 
   const listWorkspaceSprints = (workspaceId: EntityId): Sprint[] => Array.from(sprintsById.values())
     .filter((sprint) => sprint.workspaceId === workspaceId && sprint.deletedAt === null)
@@ -204,17 +230,23 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     async getPasswordHash(userId) {
       return usersById.get(userId)?.passwordHash ?? null;
     },
-    async createUser(input: CreateUserInput) {
+    async createUser(input) {
+      const normalizedEmail = input.email.toLowerCase();
+      if (userIdsByEmail.has(normalizedEmail)) {
+        throw new Error('User with this email already exists.');
+      }
+
+      const timestamp = now();
       const user: UserAccount = {
         id: createId('user'),
-        email: input.email.toLowerCase(),
+        email: normalizedEmail,
         displayName: input.displayName,
         lastActiveAt: null,
         createdByPersonId: null,
         updatedByPersonId: null,
       };
       usersById.set(user.id, { account: user, passwordHash: input.passwordHash });
-      userIdsByEmail.set(user.email, user.id);
+      userIdsByEmail.set(normalizedEmail, user.id);
       return user;
     },
     async findWorkspaceBySlug(slug) {
@@ -222,18 +254,22 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       if (workspaceId === undefined) {
         return null;
       }
-
       return workspacesById.get(workspaceId) ?? null;
     },
     async findWorkspaceById(workspaceId) {
       return workspacesById.get(workspaceId) ?? null;
     },
-    async createWorkspace(input: CreateWorkspaceInput) {
+    async createWorkspace(input) {
+      const normalizedSlug = input.slug.toLowerCase();
+      if (workspaceIdsBySlug.has(normalizedSlug)) {
+        throw new Error('Workspace with this slug already exists.');
+      }
+
       const timestamp = now();
       const workspace: Workspace = {
         id: createId('workspace'),
-        workspaceId: createId('scope'),
-        slug: input.slug.toLowerCase(),
+        workspaceId: createId('workspace-root'),
+        slug: normalizedSlug,
         name: input.name,
         defaultTimezone: 'UTC',
         visibility: 'workspace',
@@ -302,8 +338,29 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         revokedAt,
       });
     },
+    async createPerson(person) {
+      peopleById.set(person.id, person);
+      return person;
+    },
     async countPeopleInWorkspace(workspaceId) {
-      return Array.from(membershipsByKey.values()).filter((membership) => membership.workspaceId === workspaceId).length;
+      return listWorkspacePeople(workspaceId).length;
+    },
+    async listPeople(workspaceId, query) {
+      const people = listWorkspacePeople(workspaceId).filter((person) => matchesPersonQuery(person, query));
+      return applyPage(people, query.limit);
+    },
+    async getPerson(workspaceId, personId) {
+      const person = peopleById.get(personId);
+      if (person === undefined || person.workspaceId !== workspaceId || person.deletedAt !== null) {
+        return null;
+      }
+      return person;
+    },
+    async getTeamDirectory(workspaceId, query) {
+      return {
+        items: [...await this.listPeople(workspaceId, query)],
+        nextCursor: null,
+      } satisfies TeamDirectoryResponse;
     },
     async countProgramsInWorkspace(workspaceId) {
       return Array.from(programsById.values()).filter((program) => program.workspaceId === workspaceId && program.deletedAt === null).length;
@@ -342,7 +399,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
           && sprint.deletedAt === null,
       );
       if (duplicate !== undefined) {
-        throw new Error('Sprint number must be unique within a program.');
+        throw new Error('Sprint number already exists for this program.');
       }
 
       const timestamp = now();
@@ -370,18 +427,9 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       if (existing === null) {
         return null;
       }
-      assertValidSprintWindow(input.startsAt, input.endsAt);
 
-      const duplicate = Array.from(sprintsById.values()).find(
-        (sprint) => sprint.id !== sprintId
-          && sprint.workspaceId === workspaceId
-          && sprint.programId === existing.programId
-          && sprint.sprintNumber === input.sprintNumber
-          && sprint.deletedAt === null,
-      );
-      if (duplicate !== undefined) {
-        throw new Error('Sprint number must be unique within a program.');
-      }
+      assertProgramExists(workspaceId, existing.programId);
+      assertValidSprintWindow(input.startsAt, input.endsAt);
 
       const updated: Sprint = {
         ...existing,
@@ -395,27 +443,16 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       sprintsById.set(updated.id, updated);
       return updated;
     },
-    async updateSprintStatus(workspaceId, sprintId, status: SprintStatus) {
-      const existing = await this.getSprint(workspaceId, sprintId);
-      if (existing === null) {
-        return null;
-      }
+    async updateSprintStatus(workspaceId, sprintId, status) {
+      const existing = getSprintOrThrow(workspaceId, sprintId);
       assertStatusTransition(existing.status, status);
 
-      if (existing.status === status) {
-        return existing;
-      }
-
       if (status === 'active') {
-        const activeInProgram = Array.from(sprintsById.values()).find(
-          (sprint) => sprint.id !== existing.id
-            && sprint.workspaceId === workspaceId
-            && sprint.programId === existing.programId
-            && sprint.status === 'active'
-            && sprint.deletedAt === null,
+        const activeSibling = listWorkspaceSprints(workspaceId).find(
+          (sprint) => sprint.programId === existing.programId && sprint.status === 'active' && sprint.id !== existing.id,
         );
-        if (activeInProgram !== undefined) {
-          throw new Error('Program already has an active sprint. Complete it before activating another sprint.');
+        if (activeSibling !== undefined) {
+          throw new Error(`Program ${existing.programId} already has an active sprint.`);
         }
       }
 
@@ -432,6 +469,17 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         (issue) => issue.workspaceId === workspaceId && matchesIssueQuery(issue, query),
       );
       return applyPage(items, query.limit);
+    },
+    async listIssuesForPerson(workspaceId, personId, query) {
+      const person = await this.getPerson(workspaceId, personId);
+      if (person === null) {
+        return [];
+      }
+
+      return this.listIssues(workspaceId, {
+        ...query,
+        assigneePersonId: personId,
+      });
     },
     async listIssuesForSprint(workspaceId, sprintId) {
       return Array.from(issuesById.values()).filter(
@@ -473,6 +521,9 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       } satisfies MyWeekResponse;
     },
     async seedPlanningSnapshot(input: SeedPlanningSnapshotInput) {
+      for (const person of input.people ?? []) {
+        peopleById.set(person.id, person);
+      }
       for (const program of input.programs ?? []) {
         programsById.set(program.id, program);
       }

@@ -4,6 +4,8 @@ import type {
   Issue,
   IssueListQuery,
   MyWeekResponse,
+  Person,
+  PersonListQuery,
   Program,
   Sprint,
   SprintDetailResponse,
@@ -12,6 +14,7 @@ import type {
   SprintUpdateInput,
   SprintWriteInput,
   Standup,
+  TeamDirectoryResponse,
   UserAccount,
   WeeklyPlan,
   Workspace,
@@ -53,7 +56,11 @@ export interface PersistenceAdapter {
   findSessionByToken(sessionToken: string): Promise<SessionRecord | null>;
   updateSession(session: SessionRecord): Promise<SessionRecord>;
   revokeSession(sessionId: EntityId, revokedAt: string): Promise<void>;
+  createPerson(person: Person): Promise<Person>;
   countPeopleInWorkspace(workspaceId: EntityId): Promise<number>;
+  listPeople(workspaceId: EntityId, query: PersonListQuery): Promise<readonly Person[]>;
+  getPerson(workspaceId: EntityId, personId: EntityId): Promise<Person | null>;
+  getTeamDirectory(workspaceId: EntityId, query: PersonListQuery): Promise<TeamDirectoryResponse>;
   countProgramsInWorkspace(workspaceId: EntityId): Promise<number>;
   listPrograms(workspaceId: EntityId): Promise<readonly Program[]>;
   listSprints(workspaceId: EntityId, query: SprintListQuery): Promise<readonly Sprint[]>;
@@ -62,6 +69,7 @@ export interface PersistenceAdapter {
   updateSprint(workspaceId: EntityId, sprintId: EntityId, input: SprintUpdateInput): Promise<Sprint | null>;
   updateSprintStatus(workspaceId: EntityId, sprintId: EntityId, status: SprintStatus): Promise<Sprint | null>;
   listIssues(workspaceId: EntityId, query: IssueListQuery): Promise<readonly Issue[]>;
+  listIssuesForPerson(workspaceId: EntityId, personId: EntityId, query: IssueListQuery): Promise<readonly Issue[]>;
   listIssuesForSprint(workspaceId: EntityId, sprintId: EntityId): Promise<readonly Issue[]>;
   listStandupsForSprint(workspaceId: EntityId, sprintId: EntityId): Promise<readonly Standup[]>;
   getSprintDetail(workspaceId: EntityId, sprintId: EntityId): Promise<SprintDetailResponse | null>;
@@ -71,6 +79,7 @@ export interface PersistenceAdapter {
 
 export interface SeedPlanningSnapshotInput {
   workspaceId: EntityId;
+  people?: readonly Person[];
   programs?: readonly Program[];
   sprints?: readonly Sprint[];
   issues?: readonly Issue[];

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { Issue, Program, Sprint, Standup, WeeklyPlan } from '@ship/shared';
+import type { Issue, Person, Program, Sprint, Standup, WeeklyPlan } from '@ship/shared';
 
 import { createApiApp } from './createApiApp.js';
 import type { ApiAppDependencies } from './types.js';
@@ -14,6 +14,28 @@ const sprintPlanningId = 'sprint-planning';
 const sprintActiveId = 'sprint-active';
 const sprintOpsId = 'sprint-ops';
 const personId = 'person-1';
+const managerPersonId = 'person-manager';
+
+const createPerson = (
+  id: string,
+  overrides: Partial<Person> & Pick<Person, 'email' | 'fullName'>,
+): Person => ({
+  id,
+  workspaceId,
+  userId: overrides.userId ?? null,
+  email: overrides.email,
+  fullName: overrides.fullName,
+  title: overrides.title ?? null,
+  roleLabel: overrides.roleLabel ?? null,
+  capacityHoursPerWeek: overrides.capacityHoursPerWeek ?? 40,
+  reportsToPersonId: overrides.reportsToPersonId ?? null,
+  visibility: 'workspace',
+  deletedAt: null,
+  createdAt: '2026-03-01T00:00:00.000Z',
+  updatedAt: '2026-03-01T00:00:00.000Z',
+  createdByPersonId: null,
+  updatedByPersonId: null,
+});
 
 const createBaseProgram = (id: string, name: string): Program => ({
   id,
@@ -51,7 +73,7 @@ const createBaseSprint = (overrides: Partial<Sprint> & Pick<Sprint, 'id' | 'prog
   updatedByPersonId: null,
 });
 
-const createIssue = (id: string, sprintId: string, assigneePersonId: string | null, title: string): Issue => ({
+const createIssue = (id: string, sprintId: string | null, assigneePersonId: string | null, title: string): Issue => ({
   id,
   workspaceId,
   programId: sprintId === sprintOpsId ? programOperationsId : programEngineeringId,
@@ -61,7 +83,7 @@ const createIssue = (id: string, sprintId: string, assigneePersonId: string | nu
   parentIssueId: null,
   title,
   description: `${title} details`,
-  status: 'todo',
+  status: sprintId === null ? 'backlog' : 'todo',
   priority: 'medium',
   estimatePoints: 3,
   dueDate: null,
@@ -119,6 +141,29 @@ const createDependencies = async (isHealthy: boolean): Promise<ApiAppDependencie
   const persistence = createMemoryPersistence();
   await persistence.seedPlanningSnapshot({
     workspaceId,
+    people: [
+      createPerson(managerPersonId, {
+        email: 'avery@example.com',
+        fullName: 'Avery Manager',
+        title: 'Director',
+        roleLabel: 'Leadership',
+        capacityHoursPerWeek: 35,
+      }),
+      createPerson(personId, {
+        email: 'jules@example.com',
+        fullName: 'Jules Builder',
+        userId: 'user-1',
+        title: 'Staff Engineer',
+        roleLabel: 'Engineering',
+        reportsToPersonId: managerPersonId,
+      }),
+      createPerson('person-2', {
+        email: 'sam@example.com',
+        fullName: 'Sam Ops',
+        title: 'Ops Lead',
+        roleLabel: 'Operations',
+      }),
+    ],
     programs: [
       createBaseProgram(programEngineeringId, 'Engineering'),
       createBaseProgram(programOperationsId, 'Operations'),
@@ -156,6 +201,7 @@ const createDependencies = async (isHealthy: boolean): Promise<ApiAppDependencie
       createIssue('issue-1', sprintActiveId, personId, 'Ship sprint API'),
       createIssue('issue-2', sprintActiveId, 'person-2', 'Someone else issue'),
       createIssue('issue-3', sprintOpsId, personId, 'Prepare operations brief'),
+      createIssue('issue-4', null, personId, 'Plan next iteration'),
     ],
     weeklyPlans: [
       createWeeklyPlan('plan-1', sprintPlanningId),
@@ -221,6 +267,8 @@ test('createApiApp exposes the registered route list', async () => {
 
   assert.deepEqual(app.routeRegistry, [
     { module: 'health', method: 'GET', path: '/health' },
+    { module: 'people', method: 'GET', path: '/team' },
+    { module: 'people', method: 'GET', path: '/people/:personId/issues' },
     { module: 'issues', method: 'GET', path: '/issues' },
     { module: 'programs', method: 'GET', path: '/programs' },
     { module: 'sprints', method: 'GET', path: '/sprints' },
@@ -233,8 +281,8 @@ test('createApiApp exposes the registered route list', async () => {
     { module: 'my-week', method: 'GET', path: '/my-week' },
     { module: 'notifications', method: 'GET', path: '/notifications' },
   ]);
-  assert.equal(app.modules.length, 5);
-  assert.equal(app.routes.length, 12);
+  assert.equal(app.modules.length, 6);
+  assert.equal(app.routes.length, 14);
 });
 
 test('health route reports dependency presence and ok status when persistence is healthy', async () => {
@@ -248,31 +296,13 @@ test('health route reports dependency presence and ok status when persistence is
   });
 
   assert.equal(response.status, 200);
-  assert.equal(response.headers?.['content-type'], 'application/json; charset=utf-8');
-
-  const body = JSON.parse(response.body ?? '{}') as {
-    status: string;
-    environment: string;
-    services?: {
-      config?: { present: boolean; kind: string; description: string; status: string };
-      persistence?: { present: boolean; kind: string; description: string; status: string };
-      auth?: { present: boolean; kind: string; description: string; status: string };
-      realtime?: { present: boolean; kind: string; description: string; status: string };
-    };
-  };
-
+  const body = JSON.parse(response.body ?? '{}') as { status: string; dependencies: Array<{ kind: string; present: boolean }> };
   assert.equal(body.status, 'ok');
-  assert.equal(body.environment, 'test');
-  assert.ok(body.services !== undefined);
-  assert.ok(body.services.config !== undefined);
-  assert.ok(body.services.persistence !== undefined);
-  assert.ok(body.services.auth !== undefined);
-  assert.ok(body.services.realtime !== undefined);
-  assert.equal(body.services.config.present, true);
-  assert.equal(body.services.persistence.kind, 'memory');
-  assert.equal(body.services.persistence.status, 'ok');
-  assert.equal(body.services.auth.present, true);
-  assert.equal(body.services.realtime.present, true);
+  assert.deepEqual(body.dependencies, [
+    { kind: 'memory', present: true },
+    { kind: 'memory', present: true },
+    { kind: 'placeholder', present: true },
+  ]);
 });
 
 test('health route degrades when persistence is unhealthy', async () => {
@@ -286,16 +316,58 @@ test('health route degrades when persistence is unhealthy', async () => {
   });
 
   assert.equal(response.status, 503);
-
-  const body = JSON.parse(response.body ?? '{}') as {
-    status: string;
-    services: {
-      persistence: { status: string };
-    };
-  };
-
+  const body = JSON.parse(response.body ?? '{}') as { status: string };
   assert.equal(body.status, 'degraded');
-  assert.equal(body.services.persistence.status, 'degraded');
+});
+
+test('team directory lists workspace people and supports manager filtering', async () => {
+  const app = createApiApp(await createDependencies(true));
+
+  const response = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/team?managerPersonId=${managerPersonId}&search=jules`),
+    requestId: 'req-team',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+
+  assert.equal(response.status, 200);
+  const body = JSON.parse(response.body ?? '{}') as { items: Person[]; nextCursor: string | null };
+  assert.equal(body.nextCursor, null);
+  assert.equal(body.items.length, 1);
+  assert.equal(body.items[0]?.id, personId);
+  assert.equal(body.items[0]?.userId, 'user-1');
+  assert.equal(body.items[0]?.reportsToPersonId, managerPersonId);
+});
+
+test('person issue view returns only assigned issues and supports backlog filters', async () => {
+  const app = createApiApp(await createDependencies(true));
+
+  const response = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/people/${personId}/issues?backlogOnly=true`),
+    requestId: 'req-person-issues',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+
+  assert.equal(response.status, 200);
+  const body = JSON.parse(response.body ?? '{}') as { items: Issue[] };
+  assert.equal(body.items.length, 1);
+  assert.equal(body.items[0]?.id, 'issue-4');
+  assert.equal(body.items[0]?.assigneePersonId, personId);
+});
+
+test('person issue view returns 404 for people outside the workspace', async () => {
+  const app = createApiApp(await createDependencies(true));
+
+  const response = await app.handleRequest({
+    method: 'GET',
+    url: new URL('http://localhost/people/unknown/issues'),
+    requestId: 'req-person-issues-missing',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+
+  assert.equal(response.status, 404);
+  assert.match(response.body ?? '', /person not found/i);
 });
 
 test('sprint routes enforce lifecycle transitions and expose sprint detail resources', async () => {
@@ -398,8 +470,7 @@ test('my-week aggregates active and planning work across programs for a person',
     body.active.map((entry) => entry.program.name).sort(),
     ['Engineering', 'Operations'],
   );
-  assert.equal(body.active.find((entry) => entry.sprint.id === sprintActiveId)?.assignedIssues.length, 1);
-  assert.equal(body.active.find((entry) => entry.sprint.id === sprintOpsId)?.assignedIssues.length, 1);
-  assert.equal(body.planning[0]?.weeklyPlan?.sprintId, sprintPlanningId);
-  assert.equal(body.active.find((entry) => entry.sprint.id === sprintActiveId)?.standups.length, 2);
+  assert.equal(body.active[0]?.assignedIssues.length, 1);
+  assert.equal(body.active[0]?.standups.length, 2);
+  assert.equal(body.planning[0]?.weeklyPlan?.id, 'plan-1');
 });

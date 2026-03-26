@@ -1,7 +1,9 @@
 import type {
   IssueListQuery,
+  IssueListResponse,
   MyWeekResponse,
   PageRequest,
+  PersonListQuery,
   SprintDetailResponse,
   SprintListQuery,
   SprintListResponse,
@@ -9,6 +11,7 @@ import type {
   SprintUpdateInput,
   SprintWriteInput,
   StandupListResponse,
+  TeamDirectoryResponse,
 } from '@ship/shared';
 
 import type { ApiAppDependencies, ApiRoute, ModuleRegistration, RequestContext, RouteResponse } from '../lib/app/types.js';
@@ -34,8 +37,8 @@ const parseJsonBody = <TBody>(context: RequestContext): TBody => {
     throw new Error('Request body is required.');
   }
 
-  const parsed = JSON.parse(context.body) as unknown;
-  return parsed as TBody;
+  const parsed = JSON.parse(context.body) as TBody;
+  return parsed;
 };
 
 const getWorkspaceId = (context: RequestContext): string => {
@@ -50,6 +53,12 @@ const getWorkspaceId = (context: RequestContext): string => {
 const readPageRequest = (url: URL): PageRequest => ({
   cursor: url.searchParams.get('cursor'),
   limit: Number(url.searchParams.get('limit') ?? '50'),
+});
+
+const readPersonListQuery = (url: URL): PersonListQuery => ({
+  ...readPageRequest(url),
+  search: url.searchParams.get('search'),
+  managerPersonId: url.searchParams.get('managerPersonId'),
 });
 
 const readSprintListQuery = (url: URL): SprintListQuery => ({
@@ -142,6 +151,32 @@ const withErrorHandling = (
     return errorResponse(400, message);
   }
 };
+
+const createPeopleModule = (dependencies: ApiAppDependencies): ModuleRegistration => ({
+  name: 'people',
+  routes: [
+    {
+      method: 'GET',
+      path: '/team',
+      handler: withErrorHandling(async (context) => {
+        const workspaceId = getWorkspaceId(context);
+        return ok(await dependencies.persistence.getTeamDirectory(workspaceId, readPersonListQuery(context.url)) satisfies TeamDirectoryResponse);
+      }),
+    },
+    createParameterizedRoute('GET', '/people/:personId/issues', async (context, params) => {
+      const workspaceId = getWorkspaceId(context);
+      const personId = requireRouteParam(params, 'personId');
+      const person = await dependencies.persistence.getPerson(workspaceId, personId);
+      if (person === null) {
+        return errorResponse(404, 'Person not found.');
+      }
+      return ok({
+        items: [...await dependencies.persistence.listIssuesForPerson(workspaceId, personId, readIssueListQuery(context.url))],
+        nextCursor: null,
+      } satisfies IssueListResponse);
+    }),
+  ],
+});
 
 const createIssuesModule = (dependencies: ApiAppDependencies): ModuleRegistration => ({
   name: 'issues',
@@ -283,6 +318,7 @@ const createNotificationsModule = (dependencies: ApiAppDependencies): ModuleRegi
 });
 
 export const createFeatureModules = (dependencies: ApiAppDependencies): readonly ModuleRegistration[] => [
+  createPeopleModule(dependencies),
   createIssuesModule(dependencies),
   createProgramsModule(dependencies),
   createSprintsModule(dependencies),
