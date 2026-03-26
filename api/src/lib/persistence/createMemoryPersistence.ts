@@ -363,7 +363,6 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
 
       const id = createId('user');
-      const timestamp = now();
       const account: UserAccount = {
         id,
         email: normalizedEmail,
@@ -393,9 +392,10 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
 
       const timestamp = now();
+      const workspaceId = createId('workspace');
       const workspace: Workspace = {
-        id: createId('workspace'),
-        workspaceId: createId('workspace_scope'),
+        id: workspaceId,
+        workspaceId,
         name: input.name,
         slug: input.slug,
         defaultTimezone: 'UTC',
