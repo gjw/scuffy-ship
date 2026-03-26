@@ -30,6 +30,7 @@ import type {
   ApprovalActionInput,
   CreateIssueInput,
   PersistenceAdapter,
+  PersistenceSeedModules,
   SeedPlanningSnapshotInput,
   SessionRecord,
   WeeklyArtifactFilter,
@@ -499,9 +500,23 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     adapter: memoryPersistenceMetadata,
   });
 
-  const getSeedModules = (input: SeedPlanningSnapshotInput) => ({
-    core: input.modules?.core ?? input.core ?? {},
-    weeklyArtifacts: input.modules?.weeklyArtifacts ?? input.weeklyArtifacts ?? {},
+  const createPlanningCoreModule = (
+    data: SeedPlanningSnapshotInput['core'],
+  ): PersistenceSeedModules['core'] => ({
+    kind: 'planning-core',
+    data: data ?? {},
+  });
+
+  const createWeeklyArtifactsModule = (
+    data: SeedPlanningSnapshotInput['weeklyArtifacts'],
+  ): PersistenceSeedModules['weeklyArtifacts'] => ({
+    kind: 'weekly-artifacts',
+    data: data ?? {},
+  });
+
+  const getSeedModules = (input: SeedPlanningSnapshotInput): PersistenceSeedModules => ({
+    core: input.modules?.core ?? createPlanningCoreModule(input.core),
+    weeklyArtifacts: input.modules?.weeklyArtifacts ?? createWeeklyArtifactsModule(input.weeklyArtifacts),
   });
 
   return {
@@ -1091,31 +1106,31 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     async seedPlanningSnapshot(input: SeedPlanningSnapshotInput) {
       const modules = getSeedModules(input);
 
-      for (const person of modules.core.people ?? []) {
+      for (const person of modules.core.data.people ?? []) {
         peopleById.set(person.id, person);
       }
-      for (const program of modules.core.programs ?? []) {
+      for (const program of modules.core.data.programs ?? []) {
         programsById.set(program.id, program);
       }
-      for (const project of modules.core.projects ?? []) {
+      for (const project of modules.core.data.projects ?? []) {
         projectsById.set(project.id, project);
       }
-      for (const sprint of modules.core.sprints ?? []) {
+      for (const sprint of modules.core.data.sprints ?? []) {
         sprintsById.set(sprint.id, sprint);
       }
-      for (const issue of modules.core.issues ?? []) {
+      for (const issue of modules.core.data.issues ?? []) {
         issuesById.set(issue.id, issue);
       }
-      for (const weeklyPlan of modules.weeklyArtifacts.weeklyPlans ?? []) {
+      for (const weeklyPlan of modules.weeklyArtifacts.data.weeklyPlans ?? []) {
         weeklyPlansById.set(weeklyPlan.id, weeklyPlan);
       }
-      for (const weeklyRetro of modules.weeklyArtifacts.weeklyRetros ?? []) {
+      for (const weeklyRetro of modules.weeklyArtifacts.data.weeklyRetros ?? []) {
         weeklyRetrosById.set(weeklyRetro.id, weeklyRetro);
       }
-      for (const weeklyReview of modules.weeklyArtifacts.weeklyReviews ?? []) {
+      for (const weeklyReview of modules.weeklyArtifacts.data.weeklyReviews ?? []) {
         weeklyReviewsById.set(weeklyReview.id, weeklyReview);
       }
-      for (const standup of modules.weeklyArtifacts.standups ?? []) {
+      for (const standup of modules.weeklyArtifacts.data.standups ?? []) {
         standupsById.set(standup.id, standup);
       }
     },

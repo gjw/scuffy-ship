@@ -123,11 +123,21 @@ export interface SeedPlanningCoreInput {
   issues?: readonly Issue[];
 }
 
+export interface SeedPlanningCoreModule {
+  readonly kind: 'planning-core';
+  readonly data: SeedPlanningCoreInput;
+}
+
 export interface SeedWeeklyArtifactsInput {
   weeklyPlans?: readonly WeeklyPlan[];
   weeklyRetros?: readonly WeeklyRetro[];
   weeklyReviews?: readonly WeeklyReview[];
   standups?: readonly Standup[];
+}
+
+export interface SeedWeeklyArtifactsModule {
+  readonly kind: 'weekly-artifacts';
+  readonly data: SeedWeeklyArtifactsInput;
 }
 
 export interface PersistenceAdapterMetadata {
@@ -141,8 +151,8 @@ export interface PersistenceHealthStatus {
 }
 
 export interface PersistenceSeedModules {
-  readonly core: SeedPlanningCoreInput;
-  readonly weeklyArtifacts: SeedWeeklyArtifactsInput;
+  readonly core: SeedPlanningCoreModule;
+  readonly weeklyArtifacts: SeedWeeklyArtifactsModule;
 }
 
 export interface PersistenceAdapter {
