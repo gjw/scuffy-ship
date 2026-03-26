@@ -42,6 +42,7 @@ import type {
   RequestContext,
   RouteResponse,
 } from '../lib/app/types.js';
+import type { WeeklyArtifactFilter } from '../lib/persistence/types.js';
 
 const jsonHeaders = {
   'content-type': 'application/json; charset=utf-8',
@@ -171,6 +172,11 @@ const readWeeklyArtifactQuery = (url: URL): WeeklyArtifactQuery => ({
   ...readPageRequest(url),
   sprintId: url.searchParams.get('sprintId'),
   personId: url.searchParams.get('personId'),
+});
+
+const toWeeklyArtifactFilter = (query: WeeklyArtifactQuery): WeeklyArtifactFilter => ({
+  sprintId: query.sprintId,
+  personId: query.personId,
 });
 
 const createPathMatcher = (template: string): ((path: string) => Record<string, string> | null) => {
@@ -418,10 +424,7 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
       handler: withErrorHandling(async (context) => {
         const workspaceId = getWorkspaceId(context);
         const query = readWeeklyArtifactQuery(context.url);
-        const items = await dependencies.persistence.listWeeklyPlans(workspaceId, {
-          sprintId: query.sprintId,
-          personId: query.personId,
-        });
+        const items = await dependencies.persistence.listWeeklyPlans(workspaceId, toWeeklyArtifactFilter(query));
         return ok({ items: [...items], nextCursor: null } satisfies WeeklyPlanListResponse);
       }),
     },
@@ -470,10 +473,7 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
       handler: withErrorHandling(async (context) => {
         const workspaceId = getWorkspaceId(context);
         const query = readWeeklyArtifactQuery(context.url);
-        const items = await dependencies.persistence.listWeeklyRetros(workspaceId, {
-          sprintId: query.sprintId,
-          personId: query.personId,
-        });
+        const items = await dependencies.persistence.listWeeklyRetros(workspaceId, toWeeklyArtifactFilter(query));
         return ok({ items: [...items], nextCursor: null } satisfies WeeklyRetroListResponse);
       }),
     },
@@ -505,10 +505,7 @@ const createWeeklyArtifactsModule = (dependencies: ApiAppDependencies): ModuleRe
       handler: withErrorHandling(async (context) => {
         const workspaceId = getWorkspaceId(context);
         const query = readWeeklyArtifactQuery(context.url);
-        const items = await dependencies.persistence.listWeeklyReviews(workspaceId, {
-          sprintId: query.sprintId,
-          personId: query.personId,
-        });
+        const items = await dependencies.persistence.listWeeklyReviews(workspaceId, toWeeklyArtifactFilter(query));
         return ok({ items: [...items], nextCursor: null } satisfies WeeklyReviewListResponse);
       }),
     },

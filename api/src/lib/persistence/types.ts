@@ -110,10 +110,7 @@ export interface UpdateIssueInput {
   actorPersonId: EntityId | null;
 }
 
-export interface WeeklyArtifactFilter {
-  sprintId: WeeklyArtifactQuery['sprintId'];
-  personId: WeeklyArtifactQuery['personId'];
-}
+export type WeeklyArtifactFilter = Pick<WeeklyArtifactQuery, 'sprintId' | 'personId'>;
 
 /**
  * Planning-domain records that can be imported independently from weekly artifacts.

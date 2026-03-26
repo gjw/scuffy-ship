@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session 8a8c646c-863a-46ec-8aea-79a2842ec777
+Scuffy headless — session 1907a064-ffeb-46a3-9316-9a47fbd2d71d
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
-
-Escalated (need_replan): Completed requested split of oversized bead ship-rebuild-3d7 after reviewing its description and current on-disk state. Created ship-213 for weekly plan create/list/get + approval lifecycle invariants, and ship-kp1 for reseed normalization of changed-since-approved snapshots. Closed the original oversized bead.
-[tokens: 118314in/1311out, cache: 29696r/0w, tools: 21, time: 28592ms]
+[CASS: injected 3 of 16 lesson(s)]
