@@ -1,7 +1,7 @@
 MCP server "mail" connected (http)
-Scuffy headless — session be7a2435-207a-4451-84dd-b21df112e6f6
+Scuffy headless — session 6954d486-316d-4390-83fb-ea58b01c23f2
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
+[CASS: injected 3 of 43 lesson(s)]
 
-Escalated (need_replan): Split oversized bead ship-rebuild-srh into ship-rebuild-2ik (weekly artifact persistence invariants), ship-rebuild-1mo (weekly artifact API routes and plan approval endpoint), and ship-rebuild-29l (weekly artifact backend integration coverage), then closed the original bead. Partial work appears to already exist in `api/src/lib/persistence/createMemoryPersistence.ts`, `api/src/modules/createFeatureModules.ts`, and `api/src/lib/app/createApiApp.test.ts`. Note: ship-rebuild-29l was created without dependencies on the two new implementation beads because the createBead call cannot add dependencies to beads created concurrently and my guessed IDs were invalid; this should be corrected in a follow-up planning pass.
-[tokens: 202847in/2138out, cache: 44544r/0w, tools: 38, time: 42919ms]
+BUDGET_EXCEEDED bead=unknown tools=62 tokens=804041/800000. Auto-escalating to prevent provider limit crash.
+[tokens: 804041in/3900out, cache: 104832r/0w, tools: 62, time: 122258ms]
