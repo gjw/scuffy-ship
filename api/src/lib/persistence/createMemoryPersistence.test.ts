@@ -344,6 +344,171 @@ test('weekly artifact lists filter by sprint and person while enforcing uniquene
   assert.equal(listedReviews.length, 1);
 });
 
+test('issue persistence enforces workflow transitions, filters, and cancellation reasons', async () => {
+  const persistence = await seedPlanningContext();
+
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    core: {
+      programs: [createOtherProgram()],
+      projects: [createProject(), createOtherProject()],
+      sprints: [createOtherSprint()],
+    },
+  });
+
+  const backlogIssue = await persistence.createIssue(workspaceId, {
+    programId,
+    projectId,
+    sprintId: null,
+    assigneePersonId: personId,
+    parentIssueId: null,
+    title: 'Backlog issue',
+    description: 'Needs scheduling',
+    status: 'backlog',
+    priority: 'high',
+    estimatePoints: 3,
+    dueDate: null,
+    rejectionReason: null,
+    visibility: 'workspace',
+    actorPersonId: personId,
+  });
+
+  const triageIssue = await persistence.createIssue(workspaceId, {
+    programId,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    parentIssueId: null,
+    title: 'Triage issue',
+    description: 'Needs evaluation',
+    status: 'triage',
+    priority: 'medium',
+    estimatePoints: null,
+    dueDate: null,
+    rejectionReason: null,
+    visibility: 'workspace',
+    actorPersonId: personId,
+  });
+
+  const cancelledIssue = await persistence.createIssue(workspaceId, {
+    programId,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    parentIssueId: null,
+    title: 'Cancelled issue',
+    description: 'No longer needed',
+    status: 'cancelled',
+    priority: 'low',
+    estimatePoints: null,
+    dueDate: null,
+    rejectionReason: 'Superseded by another plan.',
+    visibility: 'workspace',
+    actorPersonId: personId,
+  });
+
+  const backlogItems = await persistence.listIssues(workspaceId, {
+    cursor: null,
+    limit: 50,
+    programId: null,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    status: null,
+    priority: null,
+    includeDeleted: false,
+    backlogOnly: false,
+    scope: 'backlog',
+    currentPersonId: personId,
+    search: null,
+  });
+  assert.deepEqual(backlogItems.map((issue) => issue.id), [backlogIssue.id, triageIssue.id]);
+
+  const myWorkItems = await persistence.listIssues(workspaceId, {
+    cursor: null,
+    limit: 50,
+    programId: null,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    status: null,
+    priority: null,
+    includeDeleted: false,
+    backlogOnly: false,
+    scope: 'my-work',
+    currentPersonId: personId,
+    search: null,
+  });
+  assert.deepEqual(myWorkItems.map((issue) => issue.id), [backlogIssue.id]);
+
+  const completedItems = await persistence.listIssues(workspaceId, {
+    cursor: null,
+    limit: 50,
+    programId: null,
+    projectId: null,
+    sprintId: null,
+    assigneePersonId: null,
+    status: null,
+    priority: null,
+    includeDeleted: false,
+    backlogOnly: false,
+    scope: 'completed',
+    currentPersonId: null,
+    search: null,
+  });
+  assert.deepEqual(completedItems.map((issue) => issue.id), [cancelledIssue.id]);
+
+  await assert.rejects(
+    persistence.createIssue(workspaceId, {
+      programId,
+      projectId: otherProjectId,
+      sprintId: null,
+      assigneePersonId: personId,
+      parentIssueId: null,
+      title: 'Bad project issue',
+      description: 'Mismatched project',
+      status: 'backlog',
+      priority: 'medium',
+      estimatePoints: 1,
+      dueDate: null,
+      rejectionReason: null,
+      visibility: 'workspace',
+      actorPersonId: personId,
+    }),
+    /same program as the issue/i,
+  );
+
+  await assert.rejects(
+    persistence.updateIssue(workspaceId, triageIssue.id, {
+      ...triageIssue,
+      description: 'Try to jump straight to done',
+      status: 'done',
+      actorPersonId: personId,
+    }),
+    /cannot move issue from triage to done/i,
+  );
+
+  const movedToBacklog = await persistence.updateIssue(workspaceId, triageIssue.id, {
+    ...triageIssue,
+    description: 'Ready for backlog',
+    status: 'backlog',
+    actorPersonId: personId,
+  });
+  assert.ok(movedToBacklog);
+  assert.equal(movedToBacklog.status, 'backlog');
+
+  await assert.rejects(
+    persistence.updateIssue(workspaceId, backlogIssue.id, {
+      ...backlogIssue,
+      description: 'Cancel without a reason',
+      status: 'cancelled',
+      rejectionReason: null,
+      actorPersonId: personId,
+    }),
+    /rejectionreason is required/i,
+  );
+});
+
 test('standup reads stay within the sprint window and sort deterministically', async () => {
   const persistence = await seedPlanningContext();
 

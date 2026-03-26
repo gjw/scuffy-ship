@@ -1,8 +1,11 @@
 import type {
   ApprovalActionRequest,
+  IssueDetailResponse,
   IssueListQuery,
   IssueListResponse,
   IssueWriteInput,
+  IssuePriority,
+  IssueStatus,
   MyWeekResponse,
   PageRequest,
   SprintDetailResponse,
@@ -108,34 +111,35 @@ const issueScopes = new Set<NonNullable<IssueListQuery['scope']>>([
   'my-work',
 ]);
 
+const isIssueStatus = (value: string): value is IssueStatus => issueStatuses.has(value as IssueStatus);
+
 const readIssueStatus = (value: string | null): IssueListQuery['status'] => {
-  if (value === null) {
+  if (value === null || !isIssueStatus(value)) {
     return null;
   }
 
-  return issueStatuses.has(value as NonNullable<IssueListQuery['status']>)
-    ? value as NonNullable<IssueListQuery['status']>
-    : null;
+  return value;
 };
+
+const isIssuePriority = (value: string): value is IssuePriority => issuePriorities.has(value as IssuePriority);
 
 const readIssuePriority = (value: string | null): IssueListQuery['priority'] => {
-  if (value === null) {
+  if (value === null || !isIssuePriority(value)) {
     return null;
   }
 
-  return issuePriorities.has(value as NonNullable<IssueListQuery['priority']>)
-    ? value as NonNullable<IssueListQuery['priority']>
-    : null;
+  return value;
 };
 
+const isIssueScope = (value: string): value is NonNullable<IssueListQuery['scope']> =>
+  issueScopes.has(value as NonNullable<IssueListQuery['scope']>);
+
 const readIssueScope = (value: string | null): IssueListQuery['scope'] => {
-  if (value === null) {
+  if (value === null || !isIssueScope(value)) {
     return null;
   }
 
-  return issueScopes.has(value as NonNullable<IssueListQuery['scope']>)
-    ? value as NonNullable<IssueListQuery['scope']>
-    : null;
+  return value;
 };
 
 const readIssueListQuery = (url: URL): IssueListQuery => ({
@@ -259,7 +263,7 @@ const createIssuesModule = (dependencies: ApiAppDependencies): ModuleRegistratio
       if (issue === null) {
         return errorResponse(404, 'Issue not found.');
       }
-      return ok(issue);
+      return ok({ issue, comments: [], auditTrail: [] } satisfies IssueDetailResponse);
     }),
     createParameterizedRoute('PUT', '/issues/:issueId', async (context, params) => {
       const workspaceId = getWorkspaceId(context);
