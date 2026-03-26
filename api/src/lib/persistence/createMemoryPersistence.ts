@@ -1,4 +1,5 @@
 import type {
+  ApprovalMetadata,
   EntityId,
   Issue,
   IssueListQuery,
@@ -16,7 +17,13 @@ import type {
   Standup,
   TeamDirectoryResponse,
   UserAccount,
+  WeeklyArtifactQuery,
   WeeklyPlan,
+  WeeklyPlanWriteInput,
+  WeeklyRetro,
+  WeeklyRetroWriteInput,
+  WeeklyReview,
+  WeeklyReviewWriteInput,
   Workspace,
   WorkspaceMembership,
   WorkspaceMembershipRole,
@@ -29,6 +36,7 @@ import type {
   PersistenceAdapter,
   SeedPlanningSnapshotInput,
   SessionRecord,
+  WeeklyApprovalActionRequest,
 } from './types.js';
 
 interface StoredUser {
@@ -133,6 +141,49 @@ const normalizeEmail = (email: string): string => email.trim().toLowerCase();
 
 const normalizeSearch = (value: string): string => value.trim().toLowerCase();
 
+const createPendingApproval = (): ApprovalMetadata => ({
+  state: 'pending',
+  currentVersion: 1,
+  lastApproved: null,
+  changesRequestedByPersonId: null,
+  changesRequestedAt: null,
+  changeRequestReason: null,
+});
+
+const assertConfidencePercent = (confidencePercent: number): void => {
+  if (!Number.isInteger(confidencePercent) || confidencePercent < 0 || confidencePercent > 100) {
+    throw new Error('Confidence percent must be an integer between 0 and 100.');
+  }
+};
+
+const matchesWeeklyArtifactQuery = (
+  artifact: { sprintId: EntityId; personId: EntityId; deletedAt: string | null },
+  query: WeeklyArtifactQuery,
+): boolean => {
+  if (artifact.deletedAt !== null) {
+    return false;
+  }
+  if (query.sprintId !== null && artifact.sprintId !== query.sprintId) {
+    return false;
+  }
+  if (query.personId !== null && artifact.personId !== query.personId) {
+    return false;
+  }
+  return true;
+};
+
+const compareArtifactsByUpdatedAt = (
+  left: { updatedAt: string; createdAt: string },
+  right: { updatedAt: string; createdAt: string },
+): number => {
+  const updatedDiff = right.updatedAt.localeCompare(left.updatedAt);
+  if (updatedDiff !== 0) {
+    return updatedDiff;
+  }
+
+  return right.createdAt.localeCompare(left.createdAt);
+};
+
 export const createMemoryPersistence = (): PersistenceAdapter => {
   const usersById = new Map<string, StoredUser>();
   const userIdsByEmail = new Map<string, string>();
@@ -146,6 +197,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   const sprintsById = new Map<string, Sprint>();
   const issuesById = new Map<string, Issue>();
   const weeklyPlansById = new Map<string, WeeklyPlan>();
+  const weeklyRetrosById = new Map<string, WeeklyRetro>();
+  const weeklyReviewsById = new Map<string, WeeklyReview>();
   const standupsById = new Map<string, Standup>();
 
   const membershipKey = (userId: string, workspaceId: string): string => `${userId}:${workspaceId}`;
@@ -179,6 +232,11 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     }
 
     return sprint;
+  };
+
+  const assertWeeklyArtifactOwner = (workspaceId: EntityId, personId: EntityId, sprintId: EntityId): void => {
+    assertPersonExists(workspaceId, personId);
+    getSprintOrThrow(workspaceId, sprintId);
   };
 
   const listWorkspaceSprints = (workspaceId: EntityId): Sprint[] => Array.from(sprintsById.values())

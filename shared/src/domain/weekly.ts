@@ -6,6 +6,9 @@ import type {
   WorkspaceScopedEntity,
 } from './core.js';
 
+export type WeeklyArtifactKind = 'plan' | 'retro' | 'review';
+export type WeeklyReviewRating = 1 | 2 | 3 | 4 | 5;
+
 export interface WeeklyPlan extends WorkspaceScopedEntity, AuditFields, ApprovalCapable {
   personId: EntityId;
   sprintId: EntityId;
@@ -20,12 +23,12 @@ export interface WeeklyRetro extends WorkspaceScopedEntity, AuditFields {
   retro: RichTextDocument;
 }
 
-export interface WeeklyReview extends WorkspaceScopedEntity, AuditFields {
+export interface WeeklyReview extends WorkspaceScopedEntity, AuditFields, ApprovalCapable {
   personId: EntityId;
   sprintId: EntityId;
   review: RichTextDocument;
   planValidated: boolean | null;
-  rating: 1 | 2 | 3 | 4 | 5 | null;
+  rating: WeeklyReviewRating | null;
 }
 
 export interface Standup extends WorkspaceScopedEntity, AuditFields {

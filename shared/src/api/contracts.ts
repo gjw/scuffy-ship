@@ -13,9 +13,11 @@ import type { Person } from '../domain/people.js';
 import type { Workspace, WorkspaceMembership } from '../domain/workspace.js';
 import type {
   Standup,
+  WeeklyArtifactKind,
   WeeklyPlan,
   WeeklyRetro,
   WeeklyReview,
+  WeeklyReviewRating,
 } from '../domain/weekly.js';
 import type { ApprovalMetadata } from '../domain/core.js';
 import type { AuditEntry, Comment } from '../domain/collaboration.js';
@@ -89,7 +91,7 @@ export interface NotificationListQuery extends PageRequest {
 
 export interface ApprovalActionRequest {
   targetEntityId: EntityId;
-  targetEntityType: 'project' | 'weekly_plan';
+  targetEntityType: 'project' | 'weekly_plan' | 'weekly_review';
   action: 'approve' | 'request_changes';
   comment: string | null;
 }
@@ -151,6 +153,33 @@ export interface WeeklyPlanWriteInput {
   visibility: EntityVisibility;
 }
 
+export interface WeeklyRetroWriteInput {
+  sprintId: EntityId;
+  personId: EntityId;
+  retro: string;
+  visibility: EntityVisibility;
+}
+
+export interface WeeklyReviewWriteInput {
+  sprintId: EntityId;
+  personId: EntityId;
+  review: string;
+  planValidated: boolean | null;
+  rating: WeeklyReviewRating | null;
+  visibility: EntityVisibility;
+}
+
+export interface WeeklyApprovalActionRequest {
+  action: 'approve' | 'request_changes';
+  approverPersonId: EntityId;
+  comment: string | null;
+}
+
+export interface WeeklyArtifactsByKindResponse {
+  kind: WeeklyArtifactKind;
+  items: Array<WeeklyPlan | WeeklyRetro | WeeklyReview>;
+}
+
 export interface SearchResult {
   entityType: string;
   entityId: EntityId;
@@ -172,6 +201,12 @@ export interface IssueDetailResponse {
 
 export interface WeeklyPlanDetailResponse {
   weeklyPlan: WeeklyPlan;
+  approval: ApprovalMetadata;
+  comments: Comment[];
+}
+
+export interface WeeklyReviewDetailResponse {
+  weeklyReview: WeeklyReview;
   approval: ApprovalMetadata;
   comments: Comment[];
 }
