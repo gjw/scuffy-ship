@@ -589,44 +589,57 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   });
 
   const mergeSeedField = (
-    preferred: unknown,
-    fallback: unknown,
+    moduleValue: unknown,
+    legacyValue: unknown,
   ): unknown => {
-    if (preferred !== undefined && fallback !== undefined && Array.isArray(preferred) && Array.isArray(fallback)) {
-      return [...fallback, ...preferred];
+    if (moduleValue !== undefined && legacyValue !== undefined && Array.isArray(moduleValue) && Array.isArray(legacyValue)) {
+      return [...legacyValue, ...moduleValue];
     }
 
-    return preferred ?? fallback;
+    return moduleValue ?? legacyValue;
   };
 
-  const resolveSeedModule = <TModule extends { readonly data: TData }, TData extends Record<string, unknown>>(
-    preferred: TModule | undefined,
-    fallback: TModule,
-  ): TModule => {
-    if (preferred === undefined) {
-      return fallback;
+  const mergeSeedModuleData = <TData extends Record<string, unknown>>(
+    moduleData: TData | undefined,
+    legacyData: TData,
+  ): TData => {
+    const mergedData = { ...legacyData } as Record<string, unknown>;
+
+    if (moduleData === undefined) {
+      return mergedData as TData;
     }
 
-    const mergedData = { ...fallback.data } as Record<string, unknown>;
-
-    for (const [key, value] of Object.entries(preferred.data)) {
+    for (const [key, value] of Object.entries(moduleData)) {
       mergedData[key] = mergeSeedField(value, mergedData[key]);
     }
 
+    return mergedData as TData;
+  };
+
+  const resolveSeedModule = <TModule extends { readonly data: TData }, TData extends Record<string, unknown>>(
+    moduleInput: TModule | undefined,
+    legacyInput: TModule,
+  ): TModule => {
+    if (moduleInput === undefined) {
+      return legacyInput;
+    }
+
     return {
-      ...fallback,
-      ...preferred,
-      data: mergedData as TData,
+      ...legacyInput,
+      ...moduleInput,
+      data: mergeSeedModuleData(moduleInput.data, legacyInput.data),
     };
   };
 
-  const getSeedModules = (input: SeedPlanningSnapshotInput): PersistenceSeedModules => ({
-    core: resolveSeedModule(input.modules?.core, createPlanningCoreModule(input.core)),
-    weeklyArtifacts: resolveSeedModule(
-      input.modules?.weeklyArtifacts,
-      createWeeklyArtifactsModule(input.weeklyArtifacts),
-    ),
-  });
+  const getSeedModules = (input: SeedPlanningSnapshotInput): PersistenceSeedModules => {
+    const legacyCoreModule = createPlanningCoreModule(input.core);
+    const legacyWeeklyArtifactsModule = createWeeklyArtifactsModule(input.weeklyArtifacts);
+
+    return {
+      core: resolveSeedModule(input.modules?.core, legacyCoreModule),
+      weeklyArtifacts: resolveSeedModule(input.modules?.weeklyArtifacts, legacyWeeklyArtifactsModule),
+    };
+  };
 
   return {
     ...memoryPersistenceMetadata,
