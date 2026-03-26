@@ -6,7 +6,11 @@
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint src --ext .ts",
-    "test": "node --test dist/**/*.test.js"
+    "test": "node --test dist/**/*.test.js",
+    "dev": "node --import=tsx ./src/main.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.20.6"
   },
   "dependencies": {
     "@ship/shared": "*"
