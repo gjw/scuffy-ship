@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+
+import { issueTerminalStatuses } from '@ship/shared';
+
+import { filterIssues, getBacklogIssues, getTeamDirectoryResponse, programs } from '../features/work/workData.js';
+
+describe('core work management data wiring', () => {
+  it('derives backlog from unscheduled non-terminal issues only', () => {
+    const backlog = getBacklogIssues(undefined);
+
+    expect(backlog.length).toBeGreaterThan(0);
+    expect(backlog.every((issue) => issue.sprintId === null)).toBe(true);
+    expect(backlog.every((issue) => !issueTerminalStatuses.includes(issue.status))).toBe(true);
+  });
+
+  it('applies program and assignee filters consistently', () => {
+    const atlasProgram = programs[0];
+    const filtered = filterIssues({ programId: atlasProgram.id, assigneePersonId: 'person-omar' });
+
+    expect(filtered.length).toBeGreaterThan(0);
+    expect(filtered.every((issue) => issue.programId === atlasProgram.id)).toBe(true);
+    expect(filtered.every((issue) => issue.assigneePersonId === 'person-omar')).toBe(true);
+  });
+
+  it('supports team directory search for person issue views', () => {
+    const response = getTeamDirectoryResponse('frontend');
+
+    expect(response.items.map((person) => person.fullName)).toEqual(['Omar Reyes']);
+    expect(response.nextCursor).toBeNull();
+  });
+});

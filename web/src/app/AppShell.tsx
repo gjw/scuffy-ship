@@ -52,6 +52,30 @@ const frameStyles = {
     color: '#eff6ff',
     borderColor: '#60a5fa',
   },
+  navMeta: {
+    marginTop: '24px',
+    borderTop: '1px solid #1e293b',
+    paddingTop: '16px',
+    display: 'grid',
+    gap: '10px',
+  },
+  navMetaCard: {
+    border: '1px solid #1e293b',
+    borderRadius: '12px',
+    padding: '12px',
+    backgroundColor: '#111827',
+  },
+  navMetaLabel: {
+    margin: '0 0 4px',
+    color: '#94a3b8',
+    fontSize: '0.75rem',
+    textTransform: 'uppercase' as const,
+    letterSpacing: '0.08em',
+  },
+  navMetaValue: {
+    margin: 0,
+    color: '#f8fafc',
+  },
   main: {
     padding: '32px',
   },
@@ -83,11 +107,14 @@ function buildNavLinkStyle(isActive: boolean): CSSProperties {
 }
 
 export function AppShell({ activeRoute, children }: AppShellProps) {
+  const workspaceRoutes = appRoutes.filter((route) => route.visibility === 'workspace').length;
+  const privateRoutes = appRoutes.filter((route) => route.visibility === 'private').length;
+
   return (
     <div style={frameStyles.app}>
       <aside style={frameStyles.sidebar}>
         <h1 style={frameStyles.brand}>Ship</h1>
-        <p style={frameStyles.subtitle}>Foundation app shell for the rebuilt workspace UI.</p>
+        <p style={frameStyles.subtitle}>Core work management navigation across programs, projects, issues, and team.</p>
         <nav aria-label="Primary navigation">
           <ul style={frameStyles.navList}>
             {appRoutes.map((route) => {
@@ -103,6 +130,16 @@ export function AppShell({ activeRoute, children }: AppShellProps) {
             })}
           </ul>
         </nav>
+        <div style={frameStyles.navMeta}>
+          <div style={frameStyles.navMetaCard}>
+            <p style={frameStyles.navMetaLabel}>Workspace routes</p>
+            <p style={frameStyles.navMetaValue}>{workspaceRoutes}</p>
+          </div>
+          <div style={frameStyles.navMetaCard}>
+            <p style={frameStyles.navMetaLabel}>Private routes</p>
+            <p style={frameStyles.navMetaValue}>{privateRoutes}</p>
+          </div>
+        </div>
       </aside>
       <main style={frameStyles.main}>
         <header style={frameStyles.header}>
