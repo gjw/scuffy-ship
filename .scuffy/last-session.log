@@ -5,3 +5,4 @@ Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 
 Escalated (need_replan): Read ship-rebuild-14f, inspected partial weekly-artifact routing work on disk, split the oversized bead into three smaller follow-ups (ship-rebuild-5yl, ship-rebuild-yc7, ship-rebuild-3dd), and closed the original bead ship-rebuild-14f. Partial implementation already exists in api/src/modules/createFeatureModules.ts, so the new beads are aligned to that code footprint.
 [tokens: 127154in/1491out, cache: 29696r/0w, tools: 27, time: 29797ms]
+[committed WIP: WIP: session ended with exit 1]
