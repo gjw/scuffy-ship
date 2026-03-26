@@ -151,6 +151,22 @@ export interface WeeklyPlanWriteInput {
   visibility: EntityVisibility;
 }
 
+export interface WeeklyRetroWriteInput {
+  sprintId: EntityId;
+  personId: EntityId;
+  retro: string;
+  visibility: EntityVisibility;
+}
+
+export interface WeeklyReviewWriteInput {
+  sprintId: EntityId;
+  personId: EntityId;
+  review: string;
+  planValidated: boolean | null;
+  rating: 1 | 2 | 3 | 4 | 5 | null;
+  visibility: EntityVisibility;
+}
+
 export interface SearchResult {
   entityType: string;
   entityId: EntityId;
@@ -173,6 +189,23 @@ export interface IssueDetailResponse {
 export interface WeeklyPlanDetailResponse {
   weeklyPlan: WeeklyPlan;
   approval: ApprovalMetadata;
+  comments: Comment[];
+}
+
+export interface WeeklyRetroDetailResponse {
+  weeklyRetro: WeeklyRetro;
+  approval: ApprovalMetadata;
+  comments: Comment[];
+}
+
+export interface WeeklyReviewDetailResponse {
+  weeklyReview: WeeklyReview;
+  approval: ApprovalMetadata;
+  comments: Comment[];
+}
+
+export interface StandupDetailResponse {
+  standup: Standup;
   comments: Comment[];
 }
 

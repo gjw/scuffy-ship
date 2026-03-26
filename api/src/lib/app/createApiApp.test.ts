@@ -1,7 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { Issue, Person, Program, Sprint, Standup, WeeklyPlan, WeeklyRetro, WeeklyReview } from '@ship/shared';
+import type {
+  Issue,
+  Person,
+  Program,
+  Sprint,
+  Standup,
+  WeeklyPlan,
+  WeeklyPlanDetailResponse,
+  WeeklyRetro,
+  WeeklyRetroDetailResponse,
+  WeeklyReview,
+  WeeklyReviewDetailResponse,
+  StandupDetailResponse,
+} from '@ship/shared';
 
 import { createApiApp } from './createApiApp.js';
 import type { ApiAppDependencies } from './types.js';
