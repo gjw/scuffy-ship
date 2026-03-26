@@ -1,7 +1,7 @@
 MCP server "mail" connected (http)
-Scuffy headless — session c707a37f-97e4-4185-ba15-1b6e6dde8fd1
+Scuffy headless — session 17e3371f-626a-4aec-933f-1570c520d0ae
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
+[CASS: injected 3 of 16 lesson(s)]
 
-Escalated (need_replan): Completed requested recovery planning for ship-rebuild-35r. Read the original bead, inspected partial auth work on disk, split the scope into three smaller beads (ship-1kp registration/login normalization, ship-320 session lifecycle, ship-1w3 workspace access enforcement), and closed the original oversized bead.
-[tokens: 124987in/1491out, cache: 25984r/0w, tools: 25, time: 35661ms]
+BUDGET_EXCEEDED bead=ship-rebuild-3c9 tools=53 tokens=825759/800000. Auto-escalating to prevent provider limit crash.
+[tokens: 825759in/18134out, cache: 86656r/0w, tools: 53, time: 253364ms]
