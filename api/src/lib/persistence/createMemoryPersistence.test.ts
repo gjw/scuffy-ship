@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { Comment, Issue, Person, Program, Project, Sprint, Standup } from '@ship/shared';
+import type { ActivityEntry, AuditEntry, Comment, Issue, Person, Program, Project, Sprint, Standup } from '@ship/shared';
 
 import { createMemoryPersistence } from './createMemoryPersistence.js';
 
@@ -163,6 +163,37 @@ const createStandup = (id: string, sprintRef: string | null, standupForDate: str
 });
 
 const createCommentBody = (text: string): Comment['body'] => text;
+
+const createActivityEntry = (overrides: Partial<ActivityEntry> = {}): ActivityEntry => ({
+  id: `activity-${Math.random().toString(36).slice(2)}`,
+  workspaceId,
+  actorPersonId: personId,
+  entityType: 'issue',
+  entityId: 'issue-activity-1',
+  action: 'created',
+  summary: 'Issue activity',
+  metadata: { source: 'test' },
+  visibility: 'workspace',
+  deletedAt: null,
+  createdAt: '2026-03-05T00:00:00.000Z',
+  updatedAt: '2026-03-05T00:00:00.000Z',
+  ...overrides,
+});
+
+const createAuditEntry = (overrides: Partial<AuditEntry> = {}): AuditEntry => ({
+  id: `audit-${Math.random().toString(36).slice(2)}`,
+  workspaceId,
+  actorPersonId: personId,
+  entityType: 'issue',
+  entityId: 'issue-activity-1',
+  changeType: 'updated',
+  fieldChanges: { status: 'done' },
+  visibility: 'workspace',
+  deletedAt: null,
+  createdAt: '2026-03-05T00:00:00.000Z',
+  updatedAt: '2026-03-05T00:00:00.000Z',
+  ...overrides,
+});
 
 const seedPlanningContext = async () => {
   const persistence = createMemoryPersistence();

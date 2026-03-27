@@ -192,6 +192,8 @@ export interface SeedPlanningCoreInput extends SeedModuleData {
   projects?: readonly Project[];
   sprints?: readonly Sprint[];
   issues?: readonly Issue[];
+  activityEntries?: readonly ActivityEntrySeedInput[];
+  auditEntries?: readonly AuditEntrySeedInput[];
 }
 
 /** Canonical seed module for planning-core records. */

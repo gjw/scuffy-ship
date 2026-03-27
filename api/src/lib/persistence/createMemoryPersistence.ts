@@ -1583,6 +1583,12 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       for (const issue of modules.core.data.issues ?? []) {
         issuesById.set(issue.id, issue);
       }
+      for (const activityEntry of modules.core.data.activityEntries ?? []) {
+        activityEntriesById.set(activityEntry.id, activityEntry);
+      }
+      for (const auditEntry of modules.core.data.auditEntries ?? []) {
+        auditEntriesById.set(auditEntry.id, auditEntry);
+      }
       for (const weeklyPlan of modules.weeklyArtifacts.data.weeklyPlans ?? []) {
         const previousWeeklyPlan = weeklyPlansById.get(weeklyPlan.id) ?? null;
         const normalizedWeeklyPlan: WeeklyPlan = {
