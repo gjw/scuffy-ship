@@ -2,3 +2,7 @@ MCP server "mail" connected (http)
 Scuffy headless — session f56dd8f3-0854-4256-a515-c9a7ee434b6d
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 16 lesson(s)]
+
+Escalated (blocked): Unable to start work because claimBead failed with a non-retryable database error (`cursor must be on a leaf to delete`) while attempting to claim bead ship-33ta. No assignment was obtained, so I cannot safely implement or finish a bead in this session.
+[tokens: 16886in/90out, cache: 5376r/0w, tools: 2, time: 8850ms]
+/bin/sh: cursor: command not found
