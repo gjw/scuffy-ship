@@ -240,7 +240,7 @@ export interface PersistenceAdapter {
   revokeSession(sessionId: EntityId, revokedAt: string): Promise<void>;
   countPeopleInWorkspace(workspaceId: EntityId): Promise<number>;
   countProgramsInWorkspace(workspaceId: EntityId): Promise<number>;
-  listPeople(workspaceId: EntityId, query: PersonListQuery): Promise<TeamDirectoryResponse>;
+  listPeopleDirectory(workspaceId: EntityId, query: PersonListQuery): Promise<TeamDirectoryResponse>;
   getPerson(workspaceId: EntityId, personId: EntityId): Promise<Person | null>;
   createPerson(workspaceId: EntityId, input: CreatePersonInput): Promise<Person>;
   listPrograms(workspaceId: EntityId): Promise<readonly Program[]>;
@@ -284,7 +284,7 @@ export interface PersistenceAdapter {
 }
 
 export interface CreatePersonInput {
-  userId: EntityId | null;
+  userAccountId: EntityId | null;
   email: string;
   fullName: string;
   title: string | null;

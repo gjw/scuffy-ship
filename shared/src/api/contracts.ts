@@ -9,8 +9,8 @@ import type {
   Sprint,
   SprintStatus,
 } from '../domain/planning.js';
-import type { Person } from '../domain/people.js';
-import type { Workspace, WorkspaceMembership } from '../domain/workspace.js';
+import type { Person, PersonUserAccountRef } from '../domain/people.js';
+import type { UserAccount, Workspace, WorkspaceMembership } from '../domain/workspace.js';
 import type {
   Standup,
   WeeklyPlan,
@@ -41,7 +41,7 @@ export interface PersonListQuery extends PageRequest {
   search: string | null;
   managerPersonId: EntityId | null;
   includeHidden: boolean;
-  userId: EntityId | null;
+  userAccountId: EntityId | null;
 }
 
 export interface ProgramListQuery extends PageRequest {
@@ -276,8 +276,18 @@ export interface MyWeekResponse {
   planning: MyWeekSprintSummary[];
 }
 
-export interface TeamDirectoryResponse extends PageResponse<Person> {
+export interface TeamDirectoryEntry {
+  person: Person;
+  manager: Person | null;
+  userAccount: UserAccount | null;
+}
+
+export interface TeamDirectoryResponse extends PageResponse<TeamDirectoryEntry> {
   totalCount: number;
+  appliedQuery: PersonListQuery;
+  includedHidden: boolean;
+  linkedUserAccountIds: EntityId[];
+  unresolvedUserAccountRefs: PersonUserAccountRef[];
 }
 export type ProgramListResponse = PageResponse<Program>;
 export type ProjectListResponse = PageResponse<Project>;

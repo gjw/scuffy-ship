@@ -855,7 +855,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     async countProgramsInWorkspace(workspaceId) {
       return Array.from(programsById.values()).filter((program) => program.workspaceId === workspaceId && program.deletedAt === null).length;
     },
-    async listPeople(workspaceId, query) {
+    async listPeopleDirectory(workspaceId, query) {
       const filtered = listWorkspacePeople(workspaceId).filter((person) => {
         if (!query.includeHidden && !person.isDirectoryVisible) {
           return false;
@@ -863,7 +863,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         if (query.managerPersonId !== null && person.reportsToPersonId !== query.managerPersonId) {
           return false;
         }
-        if (query.userId !== null && person.userId !== query.userId) {
+        if (query.userAccountId !== null && person.userId !== query.userAccountId) {
           return false;
         }
         if (query.search !== null) {
@@ -873,11 +873,26 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         return true;
       });
 
-      const items = applyPage(filtered, query.cursor, query.limit);
+      const pagedPeople = applyPage(filtered, query.cursor, query.limit);
+      const items = pagedPeople.map((person) => ({
+        person,
+        manager: person.reportsToPersonId === null ? null : peopleById.get(person.reportsToPersonId) ?? null,
+        userAccount: person.userId === null ? null : usersById.get(person.userId) ?? null,
+      }));
+      const linkedUserAccountIds = Array.from(new Set(items.flatMap((entry) => (entry.userAccount === null ? [] : [entry.userAccount.id]))));
+      const unresolvedUserAccountRefs = items.flatMap((entry) => (
+        entry.person.userId !== null && entry.userAccount === null
+          ? [{ userId: entry.person.userId }]
+          : []
+      ));
       return {
         items,
         nextCursor: getNextCursor(filtered.length, query.cursor, items.length),
         totalCount: filtered.length,
+        appliedQuery: query,
+        includedHidden: query.includeHidden,
+        linkedUserAccountIds,
+        unresolvedUserAccountRefs,
       } satisfies TeamDirectoryResponse;
     },
     async getPerson(workspaceId, personId) {
@@ -907,7 +922,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       const person: Person = {
         id: createId('person'),
         workspaceId,
-        userId: input.userId,
+        userId: input.userAccountId,
         email: normalizedEmail,
         fullName: input.fullName,
         title: input.title,

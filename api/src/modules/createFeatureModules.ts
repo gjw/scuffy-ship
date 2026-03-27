@@ -96,7 +96,7 @@ const readPersonListQuery = (url: URL): PersonListQuery => ({
   search: url.searchParams.get('search'),
   managerPersonId: url.searchParams.get('managerPersonId'),
   includeHidden: url.searchParams.get('includeHidden') === 'true',
-  userId: url.searchParams.get('userId'),
+  userAccountId: url.searchParams.get('userAccountId'),
 });
 
 const issueStatuses = new Set<NonNullable<IssueListQuery['status']>>([
@@ -559,7 +559,7 @@ const createPeopleModule = (dependencies: ApiAppDependencies): ModuleRegistratio
       path: '/team',
       handler: withErrorHandling(async (context) => {
         const workspaceId = getWorkspaceId(context);
-        const directory = await dependencies.persistence.listPeople(workspaceId, readPersonListQuery(context.url));
+        const directory = await dependencies.persistence.listPeopleDirectory(workspaceId, readPersonListQuery(context.url));
         return ok(directory satisfies TeamDirectoryResponse);
       }),
     },

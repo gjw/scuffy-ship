@@ -4,8 +4,12 @@ import type {
   WorkspaceScopedEntity,
 } from './core.js';
 
-export interface Person extends WorkspaceScopedEntity, AuditFields {
-  userId: EntityId | null;
+export interface PersonUserAccountRef {
+  userId: EntityId;
+}
+
+export interface PersonRecord extends WorkspaceScopedEntity, AuditFields {
+  userAccount: PersonUserAccountRef | null;
   email: string;
   fullName: string;
   title: string | null;
@@ -13,4 +17,8 @@ export interface Person extends WorkspaceScopedEntity, AuditFields {
   isDirectoryVisible: boolean;
   capacityHoursPerWeek: number;
   reportsToPersonId: EntityId | null;
+}
+
+export interface Person extends PersonRecord {
+  userId: EntityId | null;
 }
