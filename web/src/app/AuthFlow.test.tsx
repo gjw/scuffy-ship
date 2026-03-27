@@ -99,8 +99,6 @@ const authResponse: AuthResponse = {
 };
 
 beforeEach(() => {
-  window.localStorage.clear();
-  window.location.hash = '#/dashboard';
   authClientMocks.getSessionStatus.mockReset();
   authClientMocks.refreshSession.mockReset();
   authClientMocks.login.mockReset();
