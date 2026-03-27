@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session b24398f4-fff6-4142-a714-389a3ea1247a
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 16 lesson(s)]
+
+Escalated (blocked): Blocked on ship-o57y by stale generated shared declaration outputs and compile requirements outside bead scope. I updated api/src/lib/persistence/types.ts to narrow people/directory surfaces, but api resolves @ship/shared via shared/dist/index.d.ts (tsconfig path), so current API typecheck reflects outdated dist declarations until shared declarations are regenerated/committed. After local declaration emission, remaining compile failures are in createMemoryPersistence.ts/tests/modules/shared.ts because shared PersonListQuery now requires accountLinkStatus and TeamDirectoryResponse link-account summary fields, plus createPerson implementation expects always-present userAccount. Fixing those requires editing memory adapter/tests/route query reader, which the bead explicitly says not to change and is deferred by dependent bead ship-2wct. Current changes are isolated to persistence/types.ts and ready for review if Chair wants this bead completed as type-only without a green api typecheck, otherwise bead scope needs expansion/replan.
+[tokens: 635389in/3518out, cache: 77952r/0w, tools: 52, time: 110611ms]
