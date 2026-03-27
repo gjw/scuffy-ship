@@ -865,6 +865,53 @@ test('team directory and person detail responses respect visibility and missing 
     headers: { 'x-workspace-id': workspaceId },
   });
   assert.equal(teamResponse.status, 200);
+  const teamBody = JSON.parse(teamResponse.body ?? '{}') as {
+    items: Array<{
+      person: { id: string };
+      account: { linkStatus: string };
+    }>;
+    totalCount: number;
+    includedHidden: boolean;
+    appliedQuery: { search: string | null; includeHidden: boolean };
+    accountSummary: {
+      linkedUserAccountIds: string[];
+      unresolvedUserAccountRefs: Array<{ userId: string }>;
+      unlinkedPeopleCount: number;
+    };
+  };
+  assert.equal(teamBody.totalCount, 1);
+  assert.equal(teamBody.includedHidden, false);
+  assert.equal(teamBody.appliedQuery.search, null);
+  assert.equal(teamBody.items.length, 1);
+  assert.equal(teamBody.items[0]?.person.id, personId);
+  assert.equal(teamBody.items[0]?.account.linkStatus, 'unresolved');
+  assert.deepEqual(teamBody.accountSummary.linkedUserAccountIds, []);
+  assert.deepEqual(teamBody.accountSummary.unresolvedUserAccountRefs, [{ userId: 'user-1' }]);
+  assert.equal(teamBody.accountSummary.unlinkedPeopleCount, 0);
+
+  const filteredTeamResponse = await app.handleRequest({
+    method: 'GET',
+    url: new URL(`http://localhost/team?search=alex&managerPersonId=${personId}&accountLinkStatus=unresolved&userAccountId=user-1`),
+    requestId: 'req-team-list-filtered',
+    headers: { 'x-workspace-id': workspaceId },
+  });
+  assert.equal(filteredTeamResponse.status, 200);
+  const filteredTeamBody = JSON.parse(filteredTeamResponse.body ?? '{}') as {
+    items: Array<{ person: { id: string } }>;
+    totalCount: number;
+    appliedQuery: {
+      search: string | null;
+      managerPersonId: string | null;
+      accountLinkStatus: string | null;
+      userAccountId: string | null;
+    };
+  };
+  assert.equal(filteredTeamBody.totalCount, 0);
+  assert.equal(filteredTeamBody.items.length, 0);
+  assert.equal(filteredTeamBody.appliedQuery.search, 'alex');
+  assert.equal(filteredTeamBody.appliedQuery.managerPersonId, personId);
+  assert.equal(filteredTeamBody.appliedQuery.accountLinkStatus, 'unresolved');
+  assert.equal(filteredTeamBody.appliedQuery.userAccountId, 'user-1');
 
   const hiddenTeamResponse = await app.handleRequest({
     method: 'GET',
@@ -873,6 +920,12 @@ test('team directory and person detail responses respect visibility and missing 
     headers: { 'x-workspace-id': workspaceId },
   });
   assert.equal(hiddenTeamResponse.status, 200);
+  const hiddenTeamBody = JSON.parse(hiddenTeamResponse.body ?? '{}') as {
+    includedHidden: boolean;
+    appliedQuery: { includeHidden: boolean };
+  };
+  assert.equal(hiddenTeamBody.includedHidden, true);
+  assert.equal(hiddenTeamBody.appliedQuery.includeHidden, true);
 
   const personResponse = await app.handleRequest({
     method: 'GET',
@@ -884,11 +937,17 @@ test('team directory and person detail responses respect visibility and missing 
 
   const assignedIssuesResponse = await app.handleRequest({
     method: 'GET',
-    url: new URL(`http://localhost/people/${personId}/issues`),
+    url: new URL(`http://localhost/people/${personId}/issues?status=todo&search=ops`),
     requestId: 'req-person-assigned-issues',
     headers: { 'x-workspace-id': workspaceId },
   });
   assert.equal(assignedIssuesResponse.status, 200);
+  const assignedIssuesBody = JSON.parse(assignedIssuesResponse.body ?? '{}') as {
+    items: Array<{ id: string }>;
+    nextCursor: string | null;
+  };
+  assert.deepEqual(assignedIssuesBody.items.map((issue) => issue.id), ['issue-ops']);
+  assert.equal(assignedIssuesBody.nextCursor, null);
 
   const missingAssignedIssuesResponse = await app.handleRequest({
     method: 'GET',
