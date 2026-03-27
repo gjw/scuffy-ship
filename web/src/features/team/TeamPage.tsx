@@ -12,8 +12,9 @@ interface TeamPageProps {
 export function TeamPage({ route }: TeamPageProps) {
   const [search, setSearch] = useState<string>('');
   const directory = useMemo(() => getTeamDirectoryResponse(search), [search]);
-  const [selectedPersonId, setSelectedPersonId] = useState<string>(directory.items[0]?.id ?? '');
-  const selectedPerson = directory.items.find((person) => person.id === selectedPersonId) ?? directory.items[0] ?? null;
+  const [selectedPersonId, setSelectedPersonId] = useState<string>(directory.items[0]?.person.id ?? '');
+  const selectedEntry = directory.items.find((entry) => entry.person.id === selectedPersonId) ?? directory.items[0] ?? null;
+  const selectedPerson = selectedEntry?.person ?? null;
   const selectedPersonIssues = selectedPerson === null ? [] : getPersonIssues(selectedPerson.id);
 
   return (
@@ -50,29 +51,33 @@ export function TeamPage({ route }: TeamPageProps) {
           <div style={workStyles.panelBody}>
             <h3 style={workStyles.panelTitle}>Directory</h3>
             <div style={workStyles.list}>
-              {directory.items.map((person) => (
-                <button
-                  key={person.id}
-                  type="button"
-                  style={{
-                    ...workStyles.listItemButton,
-                    ...(selectedPerson?.id === person.id ? workStyles.listItemButtonActive : {}),
-                  }}
-                  onClick={() => {
-                    setSelectedPersonId(person.id);
-                  }}
-                >
-                  <div style={workStyles.titleRow}>
-                    <div>
-                      <p style={workStyles.sectionLabel}>{person.roleLabel ?? 'Team member'}</p>
-                      <h4 style={workStyles.listTitle}>{person.fullName}</h4>
+              {directory.items.map((entry) => {
+                const person = entry.person;
+
+                return (
+                  <button
+                    key={person.id}
+                    type="button"
+                    style={{
+                      ...workStyles.listItemButton,
+                      ...(selectedPerson?.id === person.id ? workStyles.listItemButtonActive : {}),
+                    }}
+                    onClick={() => {
+                      setSelectedPersonId(person.id);
+                    }}
+                  >
+                    <div style={workStyles.titleRow}>
+                      <div>
+                        <p style={workStyles.sectionLabel}>{person.roleLabel ?? 'Team member'}</p>
+                        <h4 style={workStyles.listTitle}>{person.fullName}</h4>
+                      </div>
+                      <Badge>{person.capacityHoursPerWeek}h</Badge>
                     </div>
-                    <Badge>{person.capacityHoursPerWeek}h</Badge>
-                  </div>
-                  <p style={workStyles.panelText}>{person.title ?? 'No title recorded'}</p>
-                  <p style={workStyles.muted}>{person.email}</p>
-                </button>
-              ))}
+                    <p style={workStyles.panelText}>{person.title ?? 'No title recorded'}</p>
+                    <p style={workStyles.muted}>{person.email}</p>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </article>

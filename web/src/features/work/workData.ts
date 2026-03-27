@@ -3,10 +3,12 @@ import type {
   IssueListQuery,
   IssueStatus,
   Person,
+  PersonListQuery,
   Program,
   ProgramListQuery,
   Project,
   ProjectListQuery,
+  TeamDirectoryEntry,
   TeamDirectoryResponse,
 } from '@ship/shared';
 import { issueTerminalStatuses } from '@ship/shared';
@@ -97,6 +99,7 @@ export const people: readonly Person[] = [
     visibility: 'workspace',
     deletedAt: null,
     userId: 'user-ava',
+    userAccount: { userId: 'user-ava' },
     email: 'ava@ship.test',
     fullName: 'Ava Patel',
     title: 'Director of Programs',
@@ -115,6 +118,7 @@ export const people: readonly Person[] = [
     visibility: 'workspace',
     deletedAt: null,
     userId: 'user-zoe',
+    userAccount: { userId: 'user-zoe' },
     email: 'zoe@ship.test',
     fullName: 'Zoe Kim',
     title: 'Engineering Manager',
@@ -133,6 +137,7 @@ export const people: readonly Person[] = [
     visibility: 'workspace',
     deletedAt: null,
     userId: 'user-omar',
+    userAccount: { userId: 'user-omar' },
     email: 'omar@ship.test',
     fullName: 'Omar Reyes',
     title: 'Staff Engineer',
@@ -151,6 +156,7 @@ export const people: readonly Person[] = [
     visibility: 'workspace',
     deletedAt: null,
     userId: 'user-mina',
+    userAccount: { userId: 'user-mina' },
     email: 'mina@ship.test',
     fullName: 'Mina Hassan',
     title: 'Product Manager',
@@ -579,13 +585,46 @@ export function getIssueStatusCounts(scopeIssues: readonly Issue[]): Record<Issu
 }
 
 export function getTeamDirectoryResponse(search: string | undefined): TeamDirectoryResponse {
+  const appliedQuery: PersonListQuery = {
+    ...createPageRequest(),
+    search: search?.trim() === '' ? null : search ?? null,
+    managerPersonId: null,
+    includeHidden: false,
+    userAccountId: null,
+  };
+
   const filtered = people
-    .filter((person) => matchesSearch(`${person.fullName} ${person.title ?? ''} ${person.roleLabel ?? ''}`, search ?? null))
+    .filter((person) => matchesSearch(`${person.fullName} ${person.title ?? ''} ${person.roleLabel ?? ''}`, appliedQuery.search))
     .sort(compareByName);
 
+  const items: TeamDirectoryEntry[] = filtered.map((person) => {
+    const manager = person.reportsToPersonId === null ? null : getPerson(person.reportsToPersonId);
+
+    return {
+      person,
+      manager,
+      userAccount: person.userAccount === null
+        ? null
+        : {
+            id: person.userAccount.userId,
+            email: person.email,
+            displayName: person.fullName,
+            lastActiveAt: person.updatedAt,
+            createdAt: person.createdAt,
+            updatedAt: person.updatedAt,
+            createdByPersonId: person.createdByPersonId,
+            updatedByPersonId: person.updatedByPersonId,
+          },
+    };
+  });
+
   return {
-    items: filtered,
+    items,
     nextCursor: null,
-    totalCount: filtered.length,
+    totalCount: items.length,
+    appliedQuery,
+    includedHidden: false,
+    linkedUserAccountIds: items.flatMap((entry) => (entry.userAccount === null ? [] : [entry.userAccount.id])),
+    unresolvedUserAccountRefs: [],
   };
 }

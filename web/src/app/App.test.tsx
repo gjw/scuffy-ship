@@ -57,7 +57,7 @@ describe('core work management data wiring', () => {
   it('supports team directory search for person issue views', () => {
     const response = getTeamDirectoryResponse('frontend');
 
-    expect(response.items.map((person) => person.fullName)).toEqual(['Omar Reyes']);
+    expect(response.items.map((entry) => entry.person.fullName)).toEqual(['Omar Reyes']);
     expect(response.nextCursor).toBeNull();
   });
 
