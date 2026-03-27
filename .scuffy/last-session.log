@@ -1,7 +1,7 @@
 MCP server "mail" connected (http)
-Scuffy headless — session a64f3a2c-15a5-4a8f-99a2-5002c81ae772
+Scuffy headless — session 157792db-a82a-41d3-b258-75151652d0eb
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 16 lesson(s)]
 
-Escalated (blocked): Blocked on ship-ku8w. The requested route/module wiring for comment CRUD and activity/history endpoints cannot be implemented within scope because api/src/lib/persistence/types.ts exposes no comment/history/audit methods, and shared/src/api/contracts.ts lacks mutation/response contracts for those endpoints. createFeatureModules.ts currently stubs comments/audit arrays, but there is no underlying interface to wire through. Implementing this here would require shared contract and persistence interface changes, which conflicts with the bead description 'Keep this bead route/module wiring only.'
-[tokens: 175596in/1375out, cache: 32256r/0w, tools: 34, time: 40874ms]
+BUDGET_EXCEEDED bead=ship-ku8w tools=66 tokens=839881/800000. Auto-escalating to prevent provider limit crash.
+[tokens: 839881in/3359out, cache: 83328r/0w, tools: 66, time: 101948ms]

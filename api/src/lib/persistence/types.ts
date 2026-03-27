@@ -1,5 +1,10 @@
 import type {
+  ActivityEntry,
+  AuditEntry,
   AuthSession,
+  Comment,
+  CommentListQuery,
+  CommentParentEntityType,
   EntityId,
   Issue,
   IssueListQuery,
