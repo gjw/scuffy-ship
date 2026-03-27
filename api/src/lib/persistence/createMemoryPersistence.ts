@@ -383,6 +383,14 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     changeRequestReason: null,
   });
 
+  const weeklyPlanContentMatches = (left: WeeklyPlan, right: WeeklyPlan): boolean => (
+    left.plan === right.plan
+    && left.successCriteria === right.successCriteria
+    && left.confidencePercent === right.confidencePercent
+    && left.visibility === right.visibility
+    && left.deletedAt === right.deletedAt
+  );
+
   const normalizeWeeklyPlanApproval = (
     weeklyPlan: WeeklyPlan,
     previousWeeklyPlan: WeeklyPlan | null = null,
@@ -397,34 +405,43 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       };
     }
 
+    const approvedVersion = lastApproved.approvedVersion;
     const importedApprovedPlan = approval.state === 'approved';
     const planChangedSinceApproval = importedApprovedPlan
-      && approval.currentVersion <= lastApproved.approvedVersion
+      && approval.currentVersion <= approvedVersion
       && (
         weeklyPlan.updatedAt > lastApproved.approvedAt
         || weeklyPlan.updatedByPersonId !== lastApproved.approverPersonId
       );
     const reseededApprovedPlanChanged = importedApprovedPlan
       && previousWeeklyPlan !== null
-      && (
-        previousWeeklyPlan.plan !== weeklyPlan.plan
-        || previousWeeklyPlan.successCriteria !== weeklyPlan.successCriteria
-        || previousWeeklyPlan.confidencePercent !== weeklyPlan.confidencePercent
-        || previousWeeklyPlan.visibility !== weeklyPlan.visibility
-        || previousWeeklyPlan.deletedAt !== weeklyPlan.deletedAt
-      );
+      && !weeklyPlanContentMatches(previousWeeklyPlan, weeklyPlan);
+    const importedApprovedSnapshot = importedApprovedPlan
+      && approval.currentVersion <= approvedVersion
+      && previousWeeklyPlan === null
+      && weeklyPlan.updatedAt <= lastApproved.approvedAt
+      && weeklyPlan.updatedByPersonId === lastApproved.approverPersonId;
 
     if (planChangedSinceApproval || reseededApprovedPlanChanged) {
       return {
         ...approval,
         state: 'changed_since_approved',
-        currentVersion: Math.max(approval.currentVersion, lastApproved.approvedVersion + 1),
+        currentVersion: Math.max(approval.currentVersion, approvedVersion + 1),
+      };
+    }
+
+    if (importedApprovedSnapshot) {
+      return {
+        ...approval,
+        state: 'approved',
+        currentVersion: approvedVersion,
       };
     }
 
     return {
       ...approval,
-      currentVersion: Math.max(approval.currentVersion, lastApproved.approvedVersion),
+      state: approval.state === 'approved' ? 'changed_since_approved' : approval.state,
+      currentVersion: Math.max(approval.currentVersion, approvedVersion + 1),
     };
   };
 

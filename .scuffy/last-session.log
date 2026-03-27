@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session bfbef11a-88b3-4e7a-8327-c47fd63e4a14
+Scuffy headless — session d32a6dfb-6417-40fa-bbaf-13f8ae15ac0c
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
-
-Escalated (need_replan): Completed requested split for oversized bead ship-19g after reviewing the bead description and current on-disk state. Created ship-3o0k for weekly review validation rules, ship-k3e9 for retro/review lifecycle invariants, and ship-3omd for residual retro/review seed-coverage cleanup; then closed ship-19g as superseded by those smaller beads.
-[tokens: 107162in/1505out, cache: 22272r/0w, tools: 20, time: 40128ms]
+[CASS: injected 3 of 16 lesson(s)]
