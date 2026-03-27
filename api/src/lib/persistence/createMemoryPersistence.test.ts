@@ -1746,7 +1746,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
   assert.equal(pagedDirectory.appliedQuery.search, 'person');
   assert.equal(pagedDirectory.appliedQuery.accountLinkStatus, null);
   assert.deepEqual(pagedDirectory.accountSummary.linkedUserAccountIds, ['user-managed']);
-  assert.equal(pagedDirectory.accountSummary.unlinkedPeopleCount, 0);
+  assert.equal(pagedDirectory.accountSummary.unlinkedPeopleCount, 1);
   assert.deepEqual(pagedDirectory.accountSummary.unresolvedUserAccountRefs, []);
 
   const pagedDirectoryNext = await persistence.listPeopleDirectory(workspaceId, {
@@ -1918,6 +1918,20 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
       createdByPersonId: otherWorkspacePerson.id,
     }),
     /Person not found for workspace\./,
+  );
+
+  await assert.rejects(
+    persistence.createPerson(workspaceId, {
+      userAccount: null,
+      email: 'blank-name@example.com',
+      fullName: '   ',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: 40,
+      reportsToPersonId: null,
+      createdByPersonId: personId,
+    }),
+    /Person full name is required\./,
   );
 });
 

@@ -932,15 +932,12 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       return Array.from(programsById.values()).filter((program) => program.workspaceId === workspaceId && program.deletedAt === null).length;
     },
     async listPeople(workspaceId, query) {
-      const directory = await this.listPeopleDirectory(workspaceId, {
-        ...query,
-        userAccountId: query.userAccountId,
-      });
+      const directory = await this.listPeopleDirectory(workspaceId, query);
       return directory.items.map((entry) => entry.person);
     },
     async listPeopleDirectory(workspaceId, query) {
       const normalizedSearch = query.search === null ? null : normalizeSearch(query.search);
-      const filtered = listWorkspacePeople(workspaceId).filter((person) => {
+      const filteredPeople = listWorkspacePeople(workspaceId).filter((person) => {
         if (!query.includeHidden && !person.isDirectoryVisible) {
           return false;
         }
@@ -950,7 +947,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         const requestedUserAccountId = person.userAccount?.userId ?? null;
         const userAccount = requestedUserAccountId === null ? null : usersById.get(requestedUserAccountId)?.account ?? null;
         const accountLinkStatus: DirectoryAccountLinkStatus = requestedUserAccountId === null ? 'unlinked' : userAccount === null ? 'unresolved' : 'linked';
-        if (query.userAccountId !== null && person.userAccount?.userId !== query.userAccountId) {
+        if (query.userAccountId !== null && requestedUserAccountId !== query.userAccountId) {
           return false;
         }
         if (query.accountLinkStatus !== null && accountLinkStatus !== query.accountLinkStatus) {
@@ -962,14 +959,15 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         return true;
       });
 
-      const pagedPeople = applyPage(filtered, query.cursor, query.limit);
+      const pagedPeople = applyPage(filteredPeople, query.cursor, query.limit);
       const items = pagedPeople.map((person) => {
         const requestedUserAccountId = person.userAccount?.userId ?? null;
         const userAccount = requestedUserAccountId === null ? null : usersById.get(requestedUserAccountId)?.account ?? null;
         const linkStatus: DirectoryAccountLinkStatus = requestedUserAccountId === null ? 'unlinked' : userAccount === null ? 'unresolved' : 'linked';
+        const manager = person.reportsToPersonId === null ? null : peopleById.get(person.reportsToPersonId) ?? null;
         return {
           person,
-          manager: person.reportsToPersonId === null ? null : peopleById.get(person.reportsToPersonId) ?? null,
+          manager: manager?.deletedAt === null ? manager : null,
           userAccount,
           account: {
             requestedUserAccountRef: person.userAccount,
@@ -978,16 +976,27 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
           },
         };
       });
-      const linkedUserAccountIds = Array.from(new Set(items.flatMap((entry) => (entry.account.resolvedUserAccountId === null ? [] : [entry.account.resolvedUserAccountId]))));
-      const unresolvedUserAccountRefs = items.flatMap((entry) => (
-        entry.account.linkStatus === 'unresolved' && entry.account.requestedUserAccountRef !== null
-          ? [entry.account.requestedUserAccountRef]
-          : []
+
+      const linkedUserAccountIds = Array.from(new Set(
+        filteredPeople.flatMap((person) => {
+          const resolvedUserAccountId = person.userAccount?.userId ?? null;
+          if (resolvedUserAccountId === null || usersById.get(resolvedUserAccountId) === undefined) {
+            return [];
+          }
+          return [resolvedUserAccountId];
+        }),
       ));
+      const unresolvedUserAccountRefs = filteredPeople.flatMap((person) => {
+        const requestedUserAccountRef = person.userAccount;
+        if (requestedUserAccountRef === null || usersById.get(requestedUserAccountRef.userId) !== undefined) {
+          return [];
+        }
+        return [requestedUserAccountRef];
+      });
       return {
         items,
-        nextCursor: getNextCursor(filtered.length, query.cursor, items.length),
-        totalCount: filtered.length,
+        nextCursor: getNextCursor(filteredPeople.length, query.cursor, items.length),
+        totalCount: filteredPeople.length,
         appliedQuery: {
           ...query,
           search: normalizedSearch,
@@ -996,7 +1005,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         accountSummary: {
           linkedUserAccountIds,
           unresolvedUserAccountRefs,
-          unlinkedPeopleCount: items.filter((entry) => entry.account.linkStatus === 'unlinked').length,
+          unlinkedPeopleCount: filteredPeople.filter((person) => person.userAccount === null).length,
         },
       } satisfies TeamDirectoryResponse;
     },
@@ -1029,6 +1038,10 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       if (normalizedEmail.length === 0) {
         throw new Error('Person email is required.');
       }
+      const fullName = input.fullName.trim();
+      if (fullName.length === 0) {
+        throw new Error('Person full name is required.');
+      }
       if (personIdByWorkspaceAndEmail.has(personEmailKey(workspaceId, normalizedEmail))) {
         throw new Error('Person email must be unique within workspace.');
       }
@@ -1040,7 +1053,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         userAccount: input.userAccount,
         userId: requestedUserAccountId,
         email: normalizedEmail,
-        fullName: input.fullName.trim(),
+        fullName,
         title: input.title,
         roleLabel: input.roleLabel,
         isDirectoryVisible: input.isDirectoryVisible ?? true,
