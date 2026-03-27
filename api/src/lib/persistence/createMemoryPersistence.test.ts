@@ -1476,7 +1476,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
     limit: 50,
     cursor: null,
   });
-  assert.deepEqual(managedDirectory.items.map((person) => person.id), [managedPerson.id]);
+  assert.deepEqual(managedDirectory.map((person) => person.id), [managedPerson.id]);
 
   const linkedByUser = await persistence.listPeople(workspaceId, {
     search: null,
@@ -1486,7 +1486,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
     limit: 50,
     cursor: null,
   });
-  assert.deepEqual(linkedByUser.items.map((person) => person.id), [managedPerson.id]);
+  assert.deepEqual(linkedByUser.map((person) => person.id), [managedPerson.id]);
 
   const pagedDirectory = await persistence.listPeopleDirectory(workspaceId, {
     search: '  person ',
