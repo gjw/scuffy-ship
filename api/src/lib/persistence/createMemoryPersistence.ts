@@ -946,9 +946,10 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         if (query.managerPersonId !== null && person.reportsToPersonId !== query.managerPersonId) {
           return false;
         }
-        const userAccount = person.userId === null ? null : usersById.get(person.userId)?.account ?? null;
-        const accountLinkStatus = person.userId === null ? 'unlinked' : userAccount === null ? 'unresolved' : 'linked';
-        if (query.userAccountId !== null && person.userId !== query.userAccountId) {
+        const requestedUserAccountId = person.userAccount?.userId ?? null;
+        const userAccount = requestedUserAccountId === null ? null : usersById.get(requestedUserAccountId)?.account ?? null;
+        const accountLinkStatus = requestedUserAccountId === null ? 'unlinked' : userAccount === null ? 'unresolved' : 'linked';
+        if (query.userAccountId !== null && person.userAccount?.userId !== query.userAccountId) {
           return false;
         }
         if (query.accountLinkStatus !== null && accountLinkStatus !== query.accountLinkStatus) {
@@ -962,14 +963,15 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
 
       const pagedPeople = applyPage(filtered, query.cursor, query.limit);
       const items = pagedPeople.map((person) => {
-        const userAccount = person.userId === null ? null : usersById.get(person.userId)?.account ?? null;
-        const linkStatus = person.userId === null ? 'unlinked' : userAccount === null ? 'unresolved' : 'linked';
+        const requestedUserAccountId = person.userAccount?.userId ?? null;
+        const userAccount = requestedUserAccountId === null ? null : usersById.get(requestedUserAccountId)?.account ?? null;
+        const linkStatus = requestedUserAccountId === null ? 'unlinked' : userAccount === null ? 'unresolved' : 'linked';
         return {
           person,
           manager: person.reportsToPersonId === null ? null : peopleById.get(person.reportsToPersonId) ?? null,
           userAccount,
           account: {
-            requestedUserAccountRef: person.userId === null ? null : { userId: person.userId },
+            requestedUserAccountRef: person.userAccount,
             resolvedUserAccountId: userAccount?.id ?? null,
             linkStatus,
           },
@@ -1017,7 +1019,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       if (input.capacityHoursPerWeek < 0) {
         throw new Error('Person capacity must be non-negative.');
       }
-      if (input.userAccountId !== null && usersById.get(input.userAccountId) === undefined) {
+      const requestedUserAccountId = input.userAccount?.userId ?? null;
+      if (requestedUserAccountId !== null && usersById.get(requestedUserAccountId) === undefined) {
         throw new Error('User account not found.');
       }
 
@@ -1033,8 +1036,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       const person: Person = {
         id: createId('person'),
         workspaceId,
-        userAccount: input.userAccountId === null ? null : { userId: input.userAccountId },
-        userId: input.userAccountId,
+        userAccount: input.userAccount,
+        userId: requestedUserAccountId,
         email: normalizedEmail,
         fullName: input.fullName.trim(),
         title: input.title,

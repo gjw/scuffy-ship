@@ -12,6 +12,7 @@ import type {
   MyWeekResponse,
   Person,
   PersonListQuery,
+  PersonUserAccountRef,
   Program,
   ProgramWriteInput,
   Project,
@@ -267,10 +268,10 @@ export interface PersistenceAdapter {
   revokeSession(sessionId: EntityId, revokedAt: string): Promise<void>;
   countPeopleInWorkspace(workspaceId: EntityId): Promise<number>;
   countProgramsInWorkspace(workspaceId: EntityId): Promise<number>;
-  listPeople(workspaceId: EntityId, query: PersonListQuery): Promise<readonly Person[]>;
+  listPeople(workspaceId: EntityId, query: PersonListQuery): Promise<readonly TeamDirectoryResponse['items'][number]['person'][]>;
   listPeopleDirectory(workspaceId: EntityId, query: PersonListQuery): Promise<TeamDirectoryResponse>;
-  getPerson(workspaceId: EntityId, personId: EntityId): Promise<Person | null>;
-  createPerson(workspaceId: EntityId, input: CreatePersonInput): Promise<Person>;
+  getPerson(workspaceId: EntityId, personId: EntityId): Promise<TeamDirectoryResponse['items'][number]['person'] | null>;
+  createPerson(workspaceId: EntityId, input: CreatePersonInput): Promise<TeamDirectoryResponse['items'][number]['person']>;
   listPrograms(workspaceId: EntityId): Promise<readonly Program[]>;
   listSprints(workspaceId: EntityId, query: SprintListQuery): Promise<readonly Sprint[]>;
   getSprint(workspaceId: EntityId, sprintId: EntityId): Promise<Sprint | null>;
@@ -311,15 +312,9 @@ export interface PersistenceAdapter {
   seedPlanningSnapshot(input: SeedPlanningSnapshotInput): Promise<void>;
 }
 
-export interface CreatePersonInput {
-  userAccountId: EntityId | null;
-  email: string;
-  fullName: string;
-  title: string | null;
-  roleLabel: string | null;
-  isDirectoryVisible?: boolean;
-  capacityHoursPerWeek: number;
-  reportsToPersonId: EntityId | null;
+export interface CreatePersonInput extends Pick<Person, 'email' | 'fullName' | 'title' | 'roleLabel' | 'capacityHoursPerWeek' | 'reportsToPersonId'> {
+  userAccount: PersonUserAccountRef | null;
+  isDirectoryVisible?: Person['isDirectoryVisible'];
   createdByPersonId: EntityId | null;
 }
 
