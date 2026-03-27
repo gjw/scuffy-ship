@@ -856,6 +856,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       return Array.from(programsById.values()).filter((program) => program.workspaceId === workspaceId && program.deletedAt === null).length;
     },
     async listPeopleDirectory(workspaceId, query) {
+      const normalizedSearch = query.search === null ? null : normalizeSearch(query.search);
       const filtered = listWorkspacePeople(workspaceId).filter((person) => {
         if (!query.includeHidden && !person.isDirectoryVisible) {
           return false;
@@ -866,9 +867,8 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         if (query.userAccountId !== null && person.userId !== query.userAccountId) {
           return false;
         }
-        if (query.search !== null) {
-          const search = normalizeSearch(query.search);
-          return person.fullName.toLowerCase().includes(search) || person.email.toLowerCase().includes(search);
+        if (normalizedSearch !== null && normalizedSearch.length > 0) {
+          return person.fullName.toLowerCase().includes(normalizedSearch) || person.email.toLowerCase().includes(normalizedSearch);
         }
         return true;
       });
@@ -889,7 +889,10 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         items,
         nextCursor: getNextCursor(filtered.length, query.cursor, items.length),
         totalCount: filtered.length,
-        appliedQuery: query,
+        appliedQuery: {
+          ...query,
+          search: normalizedSearch,
+        },
         includedHidden: query.includeHidden,
         linkedUserAccountIds,
         unresolvedUserAccountRefs,
@@ -909,11 +912,20 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       if (input.createdByPersonId !== null) {
         assertPersonExists(workspaceId, input.createdByPersonId);
       }
+      if (!Number.isFinite(input.capacityHoursPerWeek)) {
+        throw new Error('Person capacity must be a finite number.');
+      }
       if (input.capacityHoursPerWeek < 0) {
         throw new Error('Person capacity must be non-negative.');
       }
+      if (input.userAccountId !== null && usersById.get(input.userAccountId) === undefined) {
+        throw new Error('User account not found.');
+      }
 
       const normalizedEmail = normalizeEmail(input.email);
+      if (normalizedEmail.length === 0) {
+        throw new Error('Person email is required.');
+      }
       if (personIdByWorkspaceAndEmail.has(personEmailKey(workspaceId, normalizedEmail))) {
         throw new Error('Person email must be unique within workspace.');
       }
@@ -924,11 +936,11 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         workspaceId,
         userId: input.userAccountId,
         email: normalizedEmail,
-        fullName: input.fullName,
+        fullName: input.fullName.trim(),
         title: input.title,
         roleLabel: input.roleLabel,
         isDirectoryVisible: input.isDirectoryVisible ?? true,
-        capacityHoursPerWeek: input.capacityHoursPerWeek,
+        capacityHoursPerWeek: Math.trunc(input.capacityHoursPerWeek),
         reportsToPersonId: input.reportsToPersonId,
         visibility: 'workspace',
         deletedAt: null,

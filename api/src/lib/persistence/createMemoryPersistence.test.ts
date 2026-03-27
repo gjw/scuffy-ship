@@ -1487,6 +1487,31 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
   });
   assert.deepEqual(linkedByUser.items.map((person) => person.id), [managedPerson.id]);
 
+  const pagedDirectory = await persistence.listPeopleDirectory(workspaceId, {
+    search: '  person ',
+    managerPersonId: null,
+    includeHidden: false,
+    userAccountId: null,
+    limit: 1,
+    cursor: null,
+  });
+  assert.deepEqual(pagedDirectory.items.map((entry) => entry.person.id), [managedPerson.id]);
+  assert.equal(pagedDirectory.totalCount, 2);
+  assert.equal(pagedDirectory.nextCursor, '1');
+  assert.equal(pagedDirectory.appliedQuery.search, 'person');
+  assert.deepEqual(pagedDirectory.linkedUserAccountIds, ['user-managed']);
+
+  const pagedDirectoryNext = await persistence.listPeopleDirectory(workspaceId, {
+    search: 'person',
+    managerPersonId: null,
+    includeHidden: false,
+    userAccountId: null,
+    limit: 1,
+    cursor: pagedDirectory.nextCursor,
+  });
+  assert.deepEqual(pagedDirectoryNext.items.map((entry) => entry.person.id), [personId]);
+  assert.equal(pagedDirectoryNext.nextCursor, null);
+
   const assignedIssues = await persistence.listIssues(workspaceId, {
     cursor: null,
     limit: 50,
@@ -1574,6 +1599,48 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
       createdByPersonId: personId,
     }),
     /Person capacity must be non-negative\./,
+  );
+
+  await assert.rejects(
+    persistence.createPerson(workspaceId, {
+      userId: null,
+      email: 'nan@example.com',
+      fullName: 'Nan Capacity',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: Number.NaN,
+      reportsToPersonId: null,
+      createdByPersonId: personId,
+    }),
+    /Person capacity must be a finite number\./,
+  );
+
+  await assert.rejects(
+    persistence.createPerson(workspaceId, {
+      userId: 'user-missing',
+      email: 'missing-user@example.com',
+      fullName: 'Missing User',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: 40,
+      reportsToPersonId: null,
+      createdByPersonId: personId,
+    }),
+    /User account not found\./,
+  );
+
+  await assert.rejects(
+    persistence.createPerson(workspaceId, {
+      userId: null,
+      email: '   ',
+      fullName: 'Blank Email',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: 40,
+      reportsToPersonId: null,
+      createdByPersonId: personId,
+    }),
+    /Person email is required\./,
   );
 
   await assert.rejects(
