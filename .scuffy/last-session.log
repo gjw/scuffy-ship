@@ -2,3 +2,6 @@ MCP server "mail" failed to connect: fetch failed
 Scuffy headless — session e0c6b721-7bf4-41e2-ba1c-38780da1be8e
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 36 lesson(s)]
+
+Escalated (blocked): Bootstrap partially complete but blocked by corrupted beads database. I read BRIEF.md, verified the workspace is already initialized and scaffolded, and created 2 foundation beads before createBead/br ready began failing with non-retryable malformed SQLite/B-tree errors. Planned structure is 5 phases: foundation (shared domain, shared DTOs, architecture/api/frontend docs), backend core (auth/workspace, persistence infra, programs/projects, issues, sprints/team/dashboard), weekly workflows (plans/retros/reviews, approvals, comments/activity/history, notifications/standups/search), frontend application (app shell/auth, issues/programs/projects pages, my-week/team/admin, weekly artifact views/realtime UX), and quality/polish (seed/import workflows, hook/sync hardening, integration tests, backlog/nice-to-have polish). Ready for summoner once beads storage is repaired.
+[tokens: 128495in/1756out, cache: 16640r/0w, tools: 24, time: 60127ms]
