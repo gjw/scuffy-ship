@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 06756e0d-c25a-459c-8bfa-1cb81d2b2b77
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Completed requested split of oversized bead ship-rebuild-2zc after reviewing bead scope and partial work on disk. Created ship-3jmo (memory people directory query behavior), ship-33ta (memory person creation invariants), and ship-2jgy (focused test restructuring), then closed ship-rebuild-2zc. Note: createBead dependency wiring hit a beads database cursor error for ship-2jgy, so its dependencies may need manual review.
+[tokens: 220670in/1877out, cache: 40832r/0w, tools: 35, time: 47709ms]
