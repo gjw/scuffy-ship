@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 09ba4f52-27f2-4689-8a0f-581ea5145ca3
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Split oversized bead ship-3o0k after reviewing its description and partial on-disk work. Created ship-2add for weekly review validation contract alignment, ship-1j93 for retro/review lifecycle invariants coverage, and ship-329m for planning artifact import/reseed invariants; then closed ship-3o0k as superseded by these smaller beads.
+[tokens: 126486in/1600out, cache: 33408r/0w, tools: 22, time: 35083ms]
