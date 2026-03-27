@@ -23,7 +23,9 @@ import type {
   SprintUpdateInput,
   SprintWriteInput,
   Standup,
+  TeamDirectoryAccountLinkStatus,
   TeamDirectoryResponse,
+  TeamDirectoryResponseAccountSummary,
   UserAccount,
   WeeklyArtifactDetailResponse,
   WeeklyArtifactQuery,
@@ -268,10 +270,10 @@ export interface PersistenceAdapter {
   revokeSession(sessionId: EntityId, revokedAt: string): Promise<void>;
   countPeopleInWorkspace(workspaceId: EntityId): Promise<number>;
   countProgramsInWorkspace(workspaceId: EntityId): Promise<number>;
-  listPeople(workspaceId: EntityId, query: PersonListQuery): Promise<readonly TeamDirectoryResponse['items'][number]['person'][]>;
+  listPeople(workspaceId: EntityId, query: PersonListQuery): Promise<readonly Person[]>;
   listPeopleDirectory(workspaceId: EntityId, query: PersonListQuery): Promise<TeamDirectoryResponse>;
-  getPerson(workspaceId: EntityId, personId: EntityId): Promise<TeamDirectoryResponse['items'][number]['person'] | null>;
-  createPerson(workspaceId: EntityId, input: CreatePersonInput): Promise<TeamDirectoryResponse['items'][number]['person']>;
+  getPerson(workspaceId: EntityId, personId: EntityId): Promise<Person | null>;
+  createPerson(workspaceId: EntityId, input: CreatePersonInput): Promise<Person>;
   listPrograms(workspaceId: EntityId): Promise<readonly Program[]>;
   listSprints(workspaceId: EntityId, query: SprintListQuery): Promise<readonly Sprint[]>;
   getSprint(workspaceId: EntityId, sprintId: EntityId): Promise<Sprint | null>;
@@ -312,11 +314,17 @@ export interface PersistenceAdapter {
   seedPlanningSnapshot(input: SeedPlanningSnapshotInput): Promise<void>;
 }
 
-export interface CreatePersonInput extends Pick<Person, 'email' | 'fullName' | 'title' | 'roleLabel' | 'capacityHoursPerWeek' | 'reportsToPersonId'> {
-  userAccount: PersonUserAccountRef | null;
+export interface CreatePersonInput
+  extends Pick<Person, 'email' | 'fullName' | 'title' | 'roleLabel' | 'capacityHoursPerWeek' | 'reportsToPersonId'> {
+  userAccount?: PersonUserAccountRef | null;
+  userAccountId?: Person['userId'];
   isDirectoryVisible?: Person['isDirectoryVisible'];
   createdByPersonId: EntityId | null;
 }
+
+export type DirectoryAccountLinkStatus = TeamDirectoryAccountLinkStatus;
+
+export interface DirectoryAccountSummary extends TeamDirectoryResponseAccountSummary {}
 
 export interface SeedPlanningSnapshotModulesInput {
   /** Preferred modular seed contract for additive import workflows. */

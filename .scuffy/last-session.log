@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session 6d660fdf-84cb-4979-9735-a10b1f1b0572
+Scuffy headless — session b24398f4-fff6-4142-a714-389a3ea1247a
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
-
-Escalated (need_replan): Completed requested split for ship-3jdp after reviewing its bead description and partial work on disk. Created ship-o57y (persistence interface types), ship-2wct (memory persistence implementation contract alignment), and ship-13nu (people persistence tests), then closed ship-3jdp as superseded.
-[tokens: 268373in/1692out, cache: 55680r/0w, tools: 32, time: 48454ms]
+[CASS: injected 3 of 16 lesson(s)]
