@@ -10,7 +10,13 @@ import type {
   SprintStatus,
 } from '../domain/planning.js';
 import type { Person, PersonUserAccountRef } from '../domain/people.js';
-import type { UserAccount, Workspace, WorkspaceMembership } from '../domain/workspace.js';
+import type {
+  UserAccount,
+  Workspace,
+  WorkspaceMembership,
+  WorkspaceMembershipRole,
+  WorkspaceMembershipStatus,
+} from '../domain/workspace.js';
 import type {
   Standup,
   WeeklyPlan,
@@ -35,6 +41,60 @@ export interface WorkspaceSummaryResponse {
   membership: WorkspaceMembership;
   peopleCount: number;
   programCount: number;
+}
+
+export interface WorkspaceMemberSummary {
+  membership: WorkspaceMembership;
+  user: UserAccount | null;
+  person: Person | null;
+}
+
+export interface WorkspaceInviteSummary {
+  membership: WorkspaceMembership;
+  email: string;
+  invitedUser: UserAccount | null;
+  invitedPerson: Person | null;
+}
+
+export interface WorkspaceMembersResponse {
+  workspace: Workspace;
+  members: WorkspaceMemberSummary[];
+}
+
+export interface WorkspaceInvitesResponse {
+  workspace: Workspace;
+  invites: WorkspaceInviteSummary[];
+}
+
+export interface WorkspaceMemberInviteRequest {
+  email: string;
+  role: WorkspaceMembershipRole;
+}
+
+export interface WorkspaceMemberRoleUpdateRequest {
+  role: WorkspaceMembershipRole;
+}
+
+export interface WorkspaceMembershipResponse {
+  workspace: Workspace;
+  membership: WorkspaceMembership;
+  user: UserAccount | null;
+  person: Person | null;
+}
+
+export interface WorkspaceInviteResponse {
+  workspace: Workspace;
+  invite: WorkspaceInviteSummary;
+}
+
+export interface WorkspaceInviteAcceptRequest {
+  email: string;
+  password: string;
+  displayName: string;
+}
+
+export interface WorkspaceMembershipStatusUpdateRequest {
+  status: Exclude<WorkspaceMembershipStatus, 'active'>;
 }
 
 export interface PersonListQuery extends PageRequest {
