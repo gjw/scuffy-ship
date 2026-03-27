@@ -2,3 +2,15 @@ MCP server "mail" failed to connect: fetch failed
 Scuffy headless — session 8368ec62-02db-4c97-8e00-19ab0f27bc19
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 32 lesson(s)]
+
+Escalated (blocked): Completed a Light Warden audit of recent completed work using git history because bead state was unavailable: `br list --json` failed with a non-retryable malformed SQLite record blob error. I reviewed the recent shipped surfaces across api/shared/web and created 2 warden beads: bd-2qt for malformed pagination query handling that can silently return empty pages, and ship-1c3 for missing implementer docs around default infrastructure wiring and memory-adapter assumptions. I did not find additional high-confidence polish/completeness issues worth filing from the sampled last-74-bead scope.
+[tokens: 567943in/2564out, cache: 0r/0w, tools: 62, time: 123631ms]
+{
+  "error": {
+    "code": "DATABASE_ERROR",
+    "message": "Database error: internal error: cursor must be on a leaf to delete",
+    "hint": null,
+    "retryable": false,
+    "context": null
+  }
+}
