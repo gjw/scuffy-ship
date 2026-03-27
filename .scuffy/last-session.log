@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session d33693e4-9d6d-4347-b711-5e651c3752f8
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Completed requested split of oversized bead ship-rebuild-3mb after reviewing current description and partial on-disk state. Created ship-3m12 for program CRUD persistence/routes, ship-pifn for project CRUD persistence/routes with program linkage + ICE ownership fields, and ship-37tb for focused API/persistence tests. Closed original bead ship-rebuild-3mb. Note: createBead does not support retargeting dependents, so new beads were created and the original was closed; any former dependents of ship-rebuild-3mb should be re-pointed by the next planning pass.
+[tokens: 149022in/1434out, cache: 37120r/0w, tools: 28, time: 43519ms]
