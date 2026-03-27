@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session bd5e53d8-5672-4b7d-9278-e209ab1b8862
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Reviewed ship-rebuild-2ip, inspected current on-disk state (no app-code partials; only session log artifacts), and split the oversized bead into three smaller beads: ship-dst9 for shared person/account domain types, ship-slkm for team-directory API contracts, and ship-3jdp for persistence adapter people interfaces. Closed the original bead ship-rebuild-2ip as superseded by those splits.
+[tokens: 124107in/1469out, cache: 29696r/0w, tools: 28, time: 34967ms]
