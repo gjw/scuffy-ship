@@ -51,7 +51,10 @@ const readRequiredString = (value: unknown, fieldName: string): string => {
   return value;
 };
 
-const workspaceMembershipRoles = new Set<WorkspaceMembershipRole>(['viewer', 'member', 'manager', 'admin', 'owner']);
+const workspaceMembershipRoles = new Set<WorkspaceMembershipRole>(['admin', 'member']);
+
+const isWorkspaceMembershipRole = (value: string): value is WorkspaceMembershipRole =>
+  workspaceMembershipRoles.has(value as WorkspaceMembershipRole);
 
 const parseRegisterRequest = (context: RequestContext): RegisterRequest => {
   const body = parseJsonBody(context);
@@ -88,7 +91,7 @@ const parseWorkspaceAccessCheck = (context: RequestContext): WorkspaceAccessChec
   }
 
   const minimumRole = readRequiredString(body.minimumRole, 'minimumRole');
-  if (!workspaceMembershipRoles.has(minimumRole)) {
+  if (!isWorkspaceMembershipRole(minimumRole)) {
     throw new Error('minimumRole must be a valid workspace membership role.');
   }
 

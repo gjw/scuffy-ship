@@ -1,9 +1,12 @@
 import type {
+  ApprovalActionRequest,
+  IssueListResponse,
   MyWeekResponse,
   Standup,
   StandupDetailResponse,
   TeamDirectoryResponse,
   WeeklyArtifactDetailResponse,
+  WeeklyArtifactQuery,
   WeeklyPlan,
   WeeklyPlanDetailResponse,
   WeeklyPlanListResponse,
@@ -29,6 +32,18 @@ import type {
   ModuleRegistration,
 } from '../lib/app/types.js';
 import type { WeeklyArtifactFilter } from '../lib/persistence/types.js';
+import {
+  createParameterizedRoute,
+  errorResponse,
+  getWorkspaceId,
+  ok,
+  parseJsonBody,
+  readIssueListQuery,
+  readPersonListQuery,
+  readWeeklyArtifactQuery,
+  requireRouteParam,
+  withErrorHandling,
+} from './shared.js';
 
 const toWeeklyArtifactFilter = (query: WeeklyArtifactQuery): WeeklyArtifactFilter => ({
   sprintId: query.sprintId,

@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session abd20dc6-bbf4-4c00-986d-e0dd0e233883
+Scuffy headless — session 402769fc-2f56-43b1-83d4-34b67cb9a606
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
-
-Escalated (need_replan): Completed requested recovery for ship-3k0e: reviewed bead state and partial work, created smaller follow-up beads ship-3eo7 (persistence test contract), ship-3130 (Person seed fixture shape), and ship-13tn (persistence interface/implementation audit), then closed the original oversized bead.
-[tokens: 123339in/1398out, cache: 29696r/0w, tools: 26, time: 33998ms]
+[CASS: injected 3 of 16 lesson(s)]
