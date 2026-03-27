@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 83fb03db-6787-4749-a968-0ff922790eee
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Split oversized bead ship-3v6p into ship-tjrd (activity-entry persistence seams), ship-tyei (audit trail retrieval for issue detail), and ship-3tpy (focused collaboration persistence tests), then closed the original bead. Partial work on disk appears limited to session logs; no application files are currently modified.
+[tokens: 135898in/1392out, cache: 33408r/0w, tools: 24, time: 45965ms]
