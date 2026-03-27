@@ -1076,6 +1076,31 @@ test('auth routes return stable error responses for malformed requests and expec
   assert.equal(missingBodyResponse.status, 400);
   assert.equal(JSON.parse(missingBodyResponse.body ?? '{}').error, 'Request body is required.');
 
+  const nonObjectLoginResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/auth/login'),
+    requestId: 'req-auth-login-non-object',
+    headers: {},
+    body: JSON.stringify(['user@example.com', 'secret-password', 'example-workspace']),
+  });
+  assert.equal(nonObjectLoginResponse.status, 400);
+  assert.equal(JSON.parse(nonObjectLoginResponse.body ?? '{}').error, 'Request body must be a JSON object.');
+
+  const missingRegisterFieldResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/auth/register'),
+    requestId: 'req-auth-register-missing-field',
+    headers: {},
+    body: JSON.stringify({
+      email: 'missing-fields@example.com',
+      password: 'secret-password',
+      displayName: 'Missing Workspace Name',
+      workspaceSlug: 'missing-workspace-name',
+    }),
+  });
+  assert.equal(missingRegisterFieldResponse.status, 400);
+  assert.equal(JSON.parse(missingRegisterFieldResponse.body ?? '{}').error, 'workspaceName is required.');
+
   const firstRegisterResponse = await app.handleRequest({
     method: 'POST',
     url: new URL('http://localhost/auth/register'),
@@ -1169,6 +1194,32 @@ test('auth routes return stable error responses for malformed requests and expec
   });
   assert.equal(logoutMalformedAuthorizationResponse.status, 400);
   assert.equal(JSON.parse(logoutMalformedAuthorizationResponse.body ?? '{}').error, 'Authorization header must be a Bearer token.');
+
+  const refreshMissingTokenResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/auth/session/refresh'),
+    requestId: 'req-auth-refresh-missing-token',
+    headers: {},
+    body: JSON.stringify({}),
+  });
+  assert.equal(refreshMissingTokenResponse.status, 400);
+  assert.equal(JSON.parse(refreshMissingTokenResponse.body ?? '{}').error, 'sessionToken is required.');
+
+  const invalidWorkspaceAccessRoleResponse = await app.handleRequest({
+    method: 'POST',
+    url: new URL('http://localhost/auth/workspace-access'),
+    requestId: 'req-auth-access-invalid-role',
+    headers: { authorization: 'Bearer missing-session' },
+    body: JSON.stringify({
+      workspaceId: 'workspace-missing',
+      minimumRole: 'super-admin',
+    }),
+  });
+  assert.equal(invalidWorkspaceAccessRoleResponse.status, 400);
+  assert.equal(
+    JSON.parse(invalidWorkspaceAccessRoleResponse.body ?? '{}').error,
+    'minimumRole must be a valid workspace membership role.',
+  );
 
   const refreshMissingSessionResponse = await app.handleRequest({
     method: 'POST',

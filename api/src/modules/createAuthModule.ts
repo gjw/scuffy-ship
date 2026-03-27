@@ -6,6 +6,7 @@ import type {
   SessionStatus,
   WorkspaceAccessCheck,
   WorkspaceAccessResult,
+  WorkspaceMembershipRole,
 } from '@ship/shared';
 
 import type { ApiAppDependencies, ModuleRegistration, RequestContext, RouteResponse } from '../lib/app/types.js';
@@ -26,17 +27,75 @@ const toJsonResponse = (status: number, payload: unknown): RouteResponse => ({
   body: JSON.stringify(payload),
 });
 
-const parseJsonBody = <T>(context: RequestContext): T => {
+const parseJsonBody = (context: RequestContext): unknown => {
   const body = context.body;
   if (body === undefined || body.trim().length === 0) {
     throw new Error('Request body is required.');
   }
 
   try {
-    return JSON.parse(body) as T;
+    return JSON.parse(body) as unknown;
   } catch {
     throw new Error('Request body must be valid JSON.');
   }
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const readRequiredString = (value: unknown, fieldName: string): string => {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    throw new Error(`${fieldName} is required.`);
+  }
+
+  return value;
+};
+
+const workspaceMembershipRoles = new Set<WorkspaceMembershipRole>(['viewer', 'member', 'manager', 'admin', 'owner']);
+
+const parseRegisterRequest = (context: RequestContext): RegisterRequest => {
+  const body = parseJsonBody(context);
+  if (!isRecord(body)) {
+    throw new Error('Request body must be a JSON object.');
+  }
+
+  return {
+    email: readRequiredString(body.email, 'email'),
+    password: readRequiredString(body.password, 'password'),
+    displayName: readRequiredString(body.displayName, 'displayName'),
+    workspaceName: readRequiredString(body.workspaceName, 'workspaceName'),
+    workspaceSlug: readRequiredString(body.workspaceSlug, 'workspaceSlug'),
+  };
+};
+
+const parseLoginRequest = (context: RequestContext): LoginRequest => {
+  const body = parseJsonBody(context);
+  if (!isRecord(body)) {
+    throw new Error('Request body must be a JSON object.');
+  }
+
+  return {
+    email: readRequiredString(body.email, 'email'),
+    password: readRequiredString(body.password, 'password'),
+    workspaceSlug: readRequiredString(body.workspaceSlug, 'workspaceSlug'),
+  };
+};
+
+const parseWorkspaceAccessCheck = (context: RequestContext): WorkspaceAccessCheck => {
+  const body = parseJsonBody(context);
+  if (!isRecord(body)) {
+    throw new Error('Request body must be a JSON object.');
+  }
+
+  const minimumRole = readRequiredString(body.minimumRole, 'minimumRole');
+  if (!workspaceMembershipRoles.has(minimumRole)) {
+    throw new Error('minimumRole must be a valid workspace membership role.');
+  }
+
+  return {
+    workspaceId: readRequiredString(body.workspaceId, 'workspaceId'),
+    minimumRole,
+  };
 };
 
 const getBearerToken = (context: RequestContext): string => {
@@ -54,16 +113,16 @@ const getBearerToken = (context: RequestContext): string => {
 };
 
 const readSessionTokenFromBody = (context: RequestContext): string => {
-  const request = parseJsonBody<SessionRefreshRequest | LogoutRequest>(context);
-  if (typeof request.sessionToken !== 'string' || request.sessionToken.trim().length === 0) {
-    throw new Error('sessionToken is required.');
+  const body = parseJsonBody(context);
+  if (!isRecord(body)) {
+    throw new Error('Request body must be a JSON object.');
   }
 
-  return request.sessionToken;
+  return readRequiredString(body.sessionToken, 'sessionToken');
 };
 
 const mapErrorToStatus = (message: string): number => {
-  if (/request body is required|valid json|authorization header|sessiontoken is required/iu.test(message)) {
+  if (/request body is required|valid json|json object|authorization header|sessiontoken is required|email is required|password is required|displayname is required|workspacename is required|workspaceslug is required|workspaceid is required|minimumrole is required|minimumrole must be a valid workspace membership role/iu.test(message)) {
     return 400;
   }
 
@@ -106,7 +165,7 @@ const createSessionStatusHandler = (dependencies: ApiAppDependencies) => async (
 const createWorkspaceAccessHandler =
   (dependencies: ApiAppDependencies) => async (context: RequestContext): Promise<RouteResponse> => {
     const token = getBearerToken(context);
-    const request = parseJsonBody<WorkspaceAccessCheck>(context);
+    const request = parseWorkspaceAccessCheck(context);
     const response: WorkspaceAccessResult = await dependencies.auth.requireWorkspaceAccess(token, request);
     return toJsonResponse(200, response);
   };
@@ -118,7 +177,7 @@ export const createAuthModule = (dependencies: ApiAppDependencies): ModuleRegist
       method: 'POST',
       path: '/auth/register',
       handler: withErrorHandling(async (context) => {
-        const request = parseJsonBody<RegisterRequest>(context);
+        const request = parseRegisterRequest(context);
         const response = await dependencies.auth.register(request);
         return toJsonResponse(201, response);
       }),
@@ -127,7 +186,7 @@ export const createAuthModule = (dependencies: ApiAppDependencies): ModuleRegist
       method: 'POST',
       path: '/auth/login',
       handler: withErrorHandling(async (context) => {
-        const request = parseJsonBody<LoginRequest>(context);
+        const request = parseLoginRequest(context);
         const response = await dependencies.auth.login(request);
         return toJsonResponse(200, response);
       }),
