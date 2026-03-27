@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session f032fcad-2579-4b9d-8e79-8c07f7f05c56
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Completed requested replan for oversized bead ship-3egg. Reviewed bead details and partial on-disk work in the memory persistence adapter/test. Split the original into three smaller beads: ship-3bni (comment parent validation), ship-19pb (update/delete lifecycle), and ship-1quy (read-surface visibility integration). Closed ship-3egg as superseded by those beads.
+[tokens: 133680in/1471out, cache: 29696r/0w, tools: 23, time: 33430ms]
