@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session aedc34f7-722c-424b-a6e9-7652b527d784
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Oversized bead ship-ku8w has been split and closed. I inspected the original bead plus on-disk partial state: there were no meaningful code changes, only session metadata files modified. The original scope mixed three concerns in one session—(1) persistence interfaces for collaboration data, (2) issue detail/comment route wiring, and (3) weekly artifact plus activity/history route wiring. Created successor beads: ship-3p7t (persistence interfaces for comments/history), ship-3396 (issue comments and audit detail routes), and ship-2pkk (weekly artifact comments and activity/history endpoints). Original bead ship-ku8w is now closed as superseded.
+[tokens: 186288in/1680out, cache: 44544r/0w, tools: 29, time: 43260ms]
