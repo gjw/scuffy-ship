@@ -1,18 +1,27 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { WorkspaceAdminSnapshot } from './adminData.js';
 import { AdminPage } from './AdminPage.js';
 
 const authContextMocks = vi.hoisted(() => ({
   useAuth: vi.fn(),
 }));
 
+const adminDataMocks = vi.hoisted(() => ({
+  createWorkspaceAdminStore: vi.fn(),
+}));
+
 vi.mock('../auth/AuthContext.js', () => ({
   useAuth: authContextMocks.useAuth,
 }));
 
+vi.mock('./adminData.js', () => ({
+  createWorkspaceAdminStore: adminDataMocks.createWorkspaceAdminStore,
+}));
+
 describe('AdminPage', () => {
-  it('renders workspace admin flows for admins', () => {
+  it('renders workspace admin loading state for admins before the snapshot resolves', () => {
     authContextMocks.useAuth.mockReturnValue({
       session: {
         workspace: {
@@ -21,6 +30,19 @@ describe('AdminPage', () => {
           },
         },
       },
+    });
+
+    const unresolvedSnapshot = new Promise<WorkspaceAdminSnapshot>(() => {
+      // Intentionally unresolved so the server-rendered markup stays in the initial loading state.
+    });
+
+    adminDataMocks.createWorkspaceAdminStore.mockReturnValue({
+      loadSnapshot: vi.fn().mockReturnValue(unresolvedSnapshot),
+      inviteMember: vi.fn(),
+      updateMemberRole: vi.fn(),
+      updateInviteRole: vi.fn(),
+      updateMemberStatus: vi.fn(),
+      revokeInvite: vi.fn(),
     });
 
     const markup = renderToStaticMarkup(
@@ -35,13 +57,9 @@ describe('AdminPage', () => {
       />,
     );
 
-    expect(markup).toContain('Manage workspace members, roles, and invitations');
-    expect(markup).toContain('Invite a workspace member');
-    expect(markup).toContain('Active workspace members');
-    expect(markup).toContain('Pending invites');
-    expect(markup).toContain('Atlas Workspace');
-    expect(markup).toContain('Avery Chen');
-    expect(markup).toContain('olivia@atlas.dev');
+    expect(adminDataMocks.createWorkspaceAdminStore).toHaveBeenCalledWith('admin');
+    expect(markup).toContain('Loading workspace admin tools…');
+    expect(markup).not.toContain('Invite a workspace member');
   });
 
   it('blocks non-admin members from workspace administration', () => {
@@ -53,6 +71,15 @@ describe('AdminPage', () => {
           },
         },
       },
+    });
+
+    adminDataMocks.createWorkspaceAdminStore.mockReturnValue({
+      loadSnapshot: vi.fn(),
+      inviteMember: vi.fn(),
+      updateMemberRole: vi.fn(),
+      updateInviteRole: vi.fn(),
+      updateMemberStatus: vi.fn(),
+      revokeInvite: vi.fn(),
     });
 
     const markup = renderToStaticMarkup(

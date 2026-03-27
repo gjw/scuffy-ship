@@ -466,11 +466,7 @@ export function AdminPage({ route }: AdminPageProps) {
               </label>
               <label style={styles.field}>
                 <span style={styles.label}>Role</span>
-                <select
-                  style={styles.input}
-                  value={inviteForm.role}
-                  onChange={(event) => setInviteForm((current) => ({ ...current, role: event.target.value as WorkspaceMembershipRole }))}
-                >
+                <select style={styles.input} value={inviteForm.role} onChange={handleInviteRoleSelect}>
                   {snapshot.roleOptions.map((role) => (
                     <option key={role} value={role}>
                       {formatRole(role)}
@@ -537,7 +533,10 @@ export function AdminPage({ route }: AdminPageProps) {
                   <select
                     style={styles.input}
                     value={member.membership.role}
-                    onChange={(event) => void handleMemberRoleChange(member.membership.id, event.target.value as WorkspaceMembershipRole)}
+                    onChange={(event) => {
+                      const role = parseRole(event.target.value, snapshot.roleOptions);
+                      void handleMemberRoleChange(member.membership.id, role);
+                    }}
                   >
                     {snapshot.roleOptions.map((role) => (
                       <option key={role} value={role}>
@@ -582,7 +581,10 @@ export function AdminPage({ route }: AdminPageProps) {
                     <select
                       style={styles.input}
                       value={invite.membership.role}
-                      onChange={(event) => void handleInviteRoleChange(invite.membership.id, event.target.value as WorkspaceMembershipRole)}
+                      onChange={(event) => {
+                        const role = parseRole(event.target.value, snapshot.roleOptions);
+                        void handleInviteRoleChange(invite.membership.id, role);
+                      }}
                     >
                       {snapshot.roleOptions.map((role) => (
                         <option key={role} value={role}>
