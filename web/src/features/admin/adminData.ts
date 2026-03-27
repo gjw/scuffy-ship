@@ -104,7 +104,7 @@ const ownerMembership: WorkspaceMembership = createMembership(
   now,
 );
 
-const seedMembers: readonly WorkspaceMemberSummary[] = [
+const seedMembers = [
   {
     membership: ownerMembership,
     user: createUserAccount('user-owner', 'owner@atlas.dev', 'Avery Chen', '2026-03-26T22:15:00.000Z'),
@@ -146,7 +146,7 @@ const seedMembers: readonly WorkspaceMemberSummary[] = [
   },
 ];
 
-const seedInvites: readonly WorkspaceInviteSummary[] = [
+const seedInvites = [
   {
     membership: createMembership('membership-invite-olivia', 'invited-user-olivia', 'member', 'invited', 'person-owner', null),
     email: 'olivia@atlas.dev',
@@ -162,6 +162,8 @@ const seedInvites: readonly WorkspaceInviteSummary[] = [
 ];
 
 const roleOptions = ['member', 'admin'] as const satisfies readonly WorkspaceMembershipRole[];
+
+const workspaceAdminRoleOptions: WorkspaceAdminSnapshot['roleOptions'] = roleOptions;
 
 export interface WorkspaceAdminSnapshot {
   workspaceSummary: WorkspaceSummaryResponse;
@@ -196,6 +198,25 @@ function buildWorkspaceSummary(currentMembership: WorkspaceMembership): Workspac
   };
 }
 
+function createInviteMutationResponse(invite: WorkspaceInviteSummary): { workspace: Workspace; invite: WorkspaceInviteSummary } {
+  return {
+    workspace: { ...workspace },
+    invite: cloneInviteSummary(invite),
+  };
+}
+
+function createMembershipResponse(summary: WorkspaceMemberSummary | WorkspaceInviteSummary): WorkspaceMembershipResponse {
+  const user = 'user' in summary ? summary.user : summary.invitedUser;
+  const person = 'person' in summary ? summary.person : summary.invitedPerson;
+
+  return {
+    workspace: { ...workspace },
+    membership: { ...summary.membership },
+    user: user === null ? null : { ...user },
+    person: person === null ? null : { ...person },
+  };
+}
+
 export function createWorkspaceAdminStore(currentRole: WorkspaceMembershipRole): WorkspaceAdminStore {
   const activeMembership: WorkspaceMembership = {
     ...ownerMembership,
@@ -212,12 +233,12 @@ export function createWorkspaceAdminStore(currentRole: WorkspaceMembershipRole):
         workspaceSummary: buildWorkspaceSummary(workspaceSummary.membership),
         members: members.map(cloneMemberSummary),
         invites: invites.map(cloneInviteSummary),
-        roleOptions: [...roleOptions],
+        roleOptions: workspaceAdminRoleOptions,
       } satisfies WorkspaceAdminSnapshot;
     },
     async inviteMember(request) {
       const email = request.email.trim().toLowerCase();
-      const newInvite: WorkspaceInviteSummary = {
+      const newInvite = {
         membership: createMembership(
           `membership-invite-${email}`,
           `invited-user-${email}`,
@@ -229,52 +250,41 @@ export function createWorkspaceAdminStore(currentRole: WorkspaceMembershipRole):
         email,
         invitedUser: null,
         invitedPerson: null,
-      };
+      } satisfies WorkspaceInviteSummary;
       invites = [newInvite, ...invites.filter((invite) => invite.email !== email)];
-      return {
-        workspace: { ...workspace },
-        invite: cloneInviteSummary(newInvite),
-      };
+      return createInviteMutationResponse(newInvite);
     },
     async updateMemberRole(membershipId, request) {
       const existing = members.find((member) => member.membership.id === membershipId);
       if (existing === undefined) {
         throw new Error('Member not found.');
       }
-      const updated: WorkspaceMemberSummary = {
+      const updated = {
         ...existing,
         membership: {
           ...existing.membership,
           role: request.role,
           updatedAt: now,
         },
-      };
+      } satisfies WorkspaceMemberSummary;
       members = members.map((member) => (member.membership.id === membershipId ? updated : member));
-      return {
-        workspace: { ...workspace },
-        membership: { ...updated.membership },
-        user: updated.user === null ? null : { ...updated.user },
-        person: updated.person === null ? null : { ...updated.person },
-      } satisfies WorkspaceMembershipResponse;
+      return createMembershipResponse(updated);
     },
     async updateInviteRole(membershipId, request) {
       const existing = invites.find((invite) => invite.membership.id === membershipId);
       if (existing === undefined) {
         throw new Error('Invite not found.');
       }
-      const updated: WorkspaceInviteSummary = {
+      const updated = {
         ...existing,
         membership: {
           ...existing.membership,
           role: request.role,
           updatedAt: now,
         },
-      };
+      } satisfies WorkspaceInviteSummary;
       invites = invites.map((invite) => (invite.membership.id === membershipId ? updated : invite));
-      return {
-        workspace: { ...workspace },
-        invite: cloneInviteSummary(updated),
-      };
+      return createInviteMutationResponse(updated);
     },
     async updateMemberStatus(membershipId, request) {
       const existing = members.find((member) => member.membership.id === membershipId);
@@ -285,17 +295,15 @@ export function createWorkspaceAdminStore(currentRole: WorkspaceMembershipRole):
         throw new Error('Active members cannot return to invited status.');
       }
       members = members.filter((member) => member.membership.id !== membershipId);
-      return {
-        workspace: { ...workspace },
+      return createMembershipResponse({
+        ...existing,
         membership: {
           ...existing.membership,
           status: request.status,
           updatedAt: now,
           deletedAt: request.status === 'removed' ? now : existing.membership.deletedAt,
         },
-        user: existing.user === null ? null : { ...existing.user },
-        person: existing.person === null ? null : { ...existing.person },
-      } satisfies WorkspaceMembershipResponse;
+      });
     },
     async revokeInvite(membershipId) {
       const existing = invites.find((invite) => invite.membership.id === membershipId);
@@ -303,17 +311,15 @@ export function createWorkspaceAdminStore(currentRole: WorkspaceMembershipRole):
         throw new Error('Invite not found.');
       }
       invites = invites.filter((invite) => invite.membership.id !== membershipId);
-      return {
-        workspace: { ...workspace },
+      return createMembershipResponse({
+        ...existing,
         membership: {
           ...existing.membership,
           status: 'removed',
           updatedAt: now,
           deletedAt: now,
         },
-        user: existing.invitedUser === null ? null : { ...existing.invitedUser },
-        person: existing.invitedPerson === null ? null : { ...existing.invitedPerson },
-      } satisfies WorkspaceMembershipResponse;
+      });
     },
   };
 }
