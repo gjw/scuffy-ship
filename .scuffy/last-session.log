@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session a6e0b667-5dcf-4051-9205-786dd84f070f
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Completed requested split for ship-3i4v after reviewing bead details and partial persistence work on disk. Created ship-3egg for comment persistence, ship-3v6p for activity/audit persistence, and ship-1fx4 for focused collaboration persistence tests; then closed ship-3i4v as superseded by the split tasks.
+[tokens: 104157in/1208out, cache: 29696r/0w, tools: 19, time: 29120ms]
