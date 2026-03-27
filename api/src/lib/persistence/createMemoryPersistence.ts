@@ -3,9 +3,13 @@ import {
   issueTerminalStatuses,
 } from '@ship/shared';
 import type {
+  ActivityEntry,
   ApprovalCapable,
+  AuditEntry,
+  Comment,
   EntityId,
   Issue,
+  IssueDetailResponse,
   IssueListQuery,
   IssueStatus,
   MyWeekResponse,
@@ -19,6 +23,7 @@ import type {
   Standup,
   TeamDirectoryResponse,
   UserAccount,
+  WeeklyArtifactDetailResponse,
   WeeklyPlan,
   WeeklyRetro,
   WeeklyReview,
@@ -28,12 +33,15 @@ import type {
 
 import type {
   ApprovalActionInput,
+  CollaborationActivityFilter,
+  CreateCommentInput,
   CreateIssueInput,
   PersistenceAdapter,
   PersistenceSeedModules,
   SeedPlanningSnapshotInput,
   SessionRecord,
   StandupCreateInput,
+  UpdateCommentInput,
   WeeklyArtifactFilter,
 } from './types.js';
 
@@ -210,6 +218,9 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   const weeklyRetrosById = new Map<string, WeeklyRetro>();
   const weeklyReviewsById = new Map<string, WeeklyReview>();
   const standupsById = new Map<string, Standup>();
+  const commentsById = new Map<string, Comment>();
+  const activityEntriesById = new Map<string, ActivityEntry>();
+  const auditEntriesById = new Map<string, AuditEntry>();
 
   const membershipKey = (userId: string, workspaceId: string): string => `${userId}:${workspaceId}`;
 
@@ -580,6 +591,44 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       standups,
     };
   };
+
+  const listWorkspaceComments = (workspaceId: EntityId): Comment[] => Array.from(commentsById.values())
+    .filter((comment) => comment.workspaceId === workspaceId && comment.deletedAt === null)
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id));
+
+  const listWorkspaceActivityEntries = (workspaceId: EntityId): ActivityEntry[] => Array.from(activityEntriesById.values())
+    .filter((entry) => entry.workspaceId === workspaceId && entry.deletedAt === null)
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id));
+
+  const listWorkspaceAuditEntries = (workspaceId: EntityId): AuditEntry[] => Array.from(auditEntriesById.values())
+    .filter((entry) => entry.workspaceId === workspaceId && entry.deletedAt === null)
+    .sort((left, right) => left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id));
+
+  const matchesCollaborationFilter = (
+    entry: Pick<ActivityEntry, 'entityType' | 'entityId' | 'actorPersonId'>,
+    filter: CollaborationActivityFilter,
+  ): boolean => {
+    if (filter.entityType !== undefined && entry.entityType !== filter.entityType) {
+      return false;
+    }
+    if (filter.entityId !== undefined && entry.entityId !== filter.entityId) {
+      return false;
+    }
+    if (filter.actorPersonId !== undefined && entry.actorPersonId !== filter.actorPersonId) {
+      return false;
+    }
+
+    return true;
+  };
+
+  const buildWeeklyArtifactDetail = <TArtifact extends ApprovalCapable>(
+    artifact: TArtifact,
+    comments: Comment[],
+  ): WeeklyArtifactDetailResponse<TArtifact> => ({
+    artifact,
+    approval: artifact.approval,
+    comments,
+  });
 
   const getHealthStatus = async () => ({
     ok: true,
@@ -985,6 +1034,20 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
       return issue;
     },
+    async getIssueDetail(workspaceId, issueId) {
+      const issue = await this.getIssue(workspaceId, issueId);
+      if (issue === null) {
+        return null;
+      }
+
+      return {
+        issue,
+        comments: listWorkspaceComments(workspaceId)
+          .filter((comment) => comment.parentEntityType === 'issue' && comment.parentEntityId === issueId),
+        auditTrail: listWorkspaceAuditEntries(workspaceId)
+          .filter((entry) => entry.entityType === 'issue' && entry.entityId === issueId),
+      } satisfies IssueDetailResponse;
+    },
     async createIssue(workspaceId, input) {
       assertIssueRelationships(workspaceId, input);
       const normalizedRejectionReason = assertIssueFields(null, input);
@@ -1050,6 +1113,80 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         (issue) => issue.workspaceId === workspaceId && issue.sprintId === sprintId && issue.deletedAt === null,
       );
     },
+    async listComments(workspaceId, query) {
+      return listWorkspaceComments(workspaceId)
+        .filter((comment) => comment.parentEntityType === query.entityType && comment.parentEntityId === query.entityId);
+    },
+    async createComment(workspaceId, input) {
+      assertPersonExists(workspaceId, input.authorPersonId);
+      if (input.parentCommentId !== null) {
+        const parentComment = commentsById.get(input.parentCommentId);
+        if (parentComment === undefined || parentComment.workspaceId !== workspaceId || parentComment.deletedAt !== null) {
+          throw new Error('Parent comment not found for workspace.');
+        }
+      }
+
+      const timestamp = now();
+      const comment: Comment = {
+        id: createId('comment'),
+        workspaceId,
+        visibility: input.visibility,
+        parentEntityType: input.parentEntityType,
+        parentEntityId: input.parentEntityId,
+        authorPersonId: input.authorPersonId,
+        parentCommentId: input.parentCommentId,
+        body: input.body,
+        createdAt: timestamp,
+        updatedAt: timestamp,
+        deletedAt: null,
+        createdByPersonId: input.authorPersonId,
+        updatedByPersonId: input.authorPersonId,
+      };
+      commentsById.set(comment.id, comment);
+      return comment;
+    },
+    async updateComment(workspaceId, commentId, input) {
+      const existing = commentsById.get(commentId);
+      if (existing === undefined || existing.workspaceId !== workspaceId || existing.deletedAt !== null) {
+        return null;
+      }
+
+      assertPersonExists(workspaceId, input.actorPersonId);
+      const timestamp = now();
+      const updated: Comment = {
+        ...existing,
+        body: input.body,
+        updatedAt: timestamp,
+        updatedByPersonId: input.actorPersonId,
+      };
+      commentsById.set(updated.id, updated);
+      return updated;
+    },
+    async deleteComment(workspaceId, commentId, actorPersonId) {
+      const existing = commentsById.get(commentId);
+      if (existing === undefined || existing.workspaceId !== workspaceId || existing.deletedAt !== null) {
+        return null;
+      }
+
+      assertPersonExists(workspaceId, actorPersonId);
+      const timestamp = now();
+      const deleted: Comment = {
+        ...existing,
+        deletedAt: timestamp,
+        updatedAt: timestamp,
+        updatedByPersonId: actorPersonId,
+      };
+      commentsById.set(deleted.id, deleted);
+      return deleted;
+    },
+    async listActivityEntries(workspaceId, filter) {
+      return listWorkspaceActivityEntries(workspaceId)
+        .filter((entry) => matchesCollaborationFilter(entry, filter));
+    },
+    async listAuditEntries(workspaceId, filter) {
+      return listWorkspaceAuditEntries(workspaceId)
+        .filter((entry) => matchesCollaborationFilter(entry, filter));
+    },
     async listStandupsForSprint(workspaceId, sprintId) {
       const sprint = await this.getSprint(workspaceId, sprintId);
       if (sprint === null) {
@@ -1087,6 +1224,18 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
       return weeklyPlan;
     },
+    async getWeeklyPlanDetail(workspaceId, weeklyPlanId) {
+      const weeklyPlan = await this.getWeeklyPlan(workspaceId, weeklyPlanId);
+      if (weeklyPlan === null) {
+        return null;
+      }
+
+      return buildWeeklyArtifactDetail(
+        weeklyPlan,
+        listWorkspaceComments(workspaceId)
+          .filter((comment) => comment.parentEntityType === 'weekly_plan' && comment.parentEntityId === weeklyPlanId),
+      );
+    },
     async getWeeklyRetro(workspaceId, weeklyRetroId) {
       const weeklyRetro = weeklyRetrosById.get(weeklyRetroId);
       if (weeklyRetro === undefined || weeklyRetro.workspaceId !== workspaceId || weeklyRetro.deletedAt !== null) {
@@ -1094,12 +1243,36 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       }
       return weeklyRetro;
     },
+    async getWeeklyRetroDetail(workspaceId, weeklyRetroId) {
+      const weeklyRetro = await this.getWeeklyRetro(workspaceId, weeklyRetroId);
+      if (weeklyRetro === null) {
+        return null;
+      }
+
+      return buildWeeklyArtifactDetail(
+        weeklyRetro,
+        listWorkspaceComments(workspaceId)
+          .filter((comment) => comment.parentEntityType === 'weekly_retro' && comment.parentEntityId === weeklyRetroId),
+      );
+    },
     async getWeeklyReview(workspaceId, weeklyReviewId) {
       const weeklyReview = weeklyReviewsById.get(weeklyReviewId);
       if (weeklyReview === undefined || weeklyReview.workspaceId !== workspaceId || weeklyReview.deletedAt !== null) {
         return null;
       }
       return weeklyReview;
+    },
+    async getWeeklyReviewDetail(workspaceId, weeklyReviewId) {
+      const weeklyReview = await this.getWeeklyReview(workspaceId, weeklyReviewId);
+      if (weeklyReview === null) {
+        return null;
+      }
+
+      return buildWeeklyArtifactDetail(
+        weeklyReview,
+        listWorkspaceComments(workspaceId)
+          .filter((comment) => comment.parentEntityType === 'weekly_review' && comment.parentEntityId === weeklyReviewId),
+      );
     },
     async createWeeklyPlan(workspaceId, input) {
       assertWeeklyArtifactRelationships(workspaceId, input.sprintId, input.personId);
