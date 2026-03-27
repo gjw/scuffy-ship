@@ -1017,6 +1017,16 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       return person;
     },
     async createPerson(workspaceId, input) {
+      const requestedUserAccountId = input.userAccount?.userId ?? null;
+      if (requestedUserAccountId !== null) {
+        const requestedUser = usersById.get(requestedUserAccountId);
+        if (requestedUser === undefined) {
+          throw new Error('User account not found.');
+        }
+        if (!membershipsByKey.has(membershipKey(requestedUserAccountId, workspaceId))) {
+          throw new Error('User account must belong to workspace.');
+        }
+      }
       if (input.reportsToPersonId !== null) {
         assertPersonExists(workspaceId, input.reportsToPersonId);
       }
@@ -1026,12 +1036,11 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       if (!Number.isFinite(input.capacityHoursPerWeek)) {
         throw new Error('Person capacity must be a finite number.');
       }
+      if (!Number.isInteger(input.capacityHoursPerWeek)) {
+        throw new Error('Person capacity must be an integer.');
+      }
       if (input.capacityHoursPerWeek < 0) {
         throw new Error('Person capacity must be non-negative.');
-      }
-      const requestedUserAccountId = input.userAccount?.userId ?? null;
-      if (requestedUserAccountId !== null && usersById.get(requestedUserAccountId) === undefined) {
-        throw new Error('User account not found.');
       }
 
       const normalizedEmail = normalizeEmail(input.email);

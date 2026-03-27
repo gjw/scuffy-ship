@@ -1604,6 +1604,96 @@ test('comment persistence validates parent entities, workspace scope, and soft-d
   );
 });
 
+test('createPerson enforces workspace membership and integer capacity invariants', async () => {
+  const persistence = createMemoryPersistence();
+  const owner = await persistence.createUser({
+    email: 'owner@example.com',
+    displayName: 'Owner User',
+    passwordHash: 'hash-owner',
+  });
+  const workspace = await persistence.createWorkspace({
+    name: 'Shipyard',
+    slug: 'shipyard',
+    ownerUserId: owner.id,
+  });
+  const memberUser = await persistence.createUser({
+    email: 'member@example.com',
+    displayName: 'Member User',
+    passwordHash: 'hash-member',
+  });
+  const outsideUser = await persistence.createUser({
+    email: 'outsider@example.com',
+    displayName: 'Outside User',
+    passwordHash: 'hash-outside',
+  });
+
+  await persistence.createMembership(memberUser.id, workspace.id, 'member');
+
+  await assert.rejects(
+    persistence.createPerson(workspace.id, {
+      email: 'outsider.person@example.com',
+      fullName: 'Outside Person',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: 40,
+      reportsToPersonId: null,
+      userAccount: { userId: outsideUser.id },
+      isDirectoryVisible: true,
+      createdByPersonId: null,
+    }),
+    /User account must belong to workspace\./,
+  );
+
+  await assert.rejects(
+    persistence.createPerson(workspace.id, {
+      email: 'fractional@example.com',
+      fullName: 'Fractional Capacity',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: 37.5,
+      reportsToPersonId: null,
+      userAccount: null,
+      isDirectoryVisible: true,
+      createdByPersonId: null,
+    }),
+    /Person capacity must be an integer\./,
+  );
+
+  await persistence.createMembership(owner.id, workspace.id, 'owner');
+
+  const createdBy = await persistence.createPerson(workspace.id, {
+    email: owner.email,
+    fullName: owner.displayName,
+    title: 'Lead',
+    roleLabel: 'Manager',
+    capacityHoursPerWeek: 40,
+    reportsToPersonId: null,
+    userAccount: { userId: owner.id },
+    isDirectoryVisible: true,
+    createdByPersonId: null,
+  });
+
+  const created = await persistence.createPerson(workspace.id, {
+    email: memberUser.email,
+    fullName: memberUser.displayName,
+    title: 'Engineer',
+    roleLabel: 'IC',
+    capacityHoursPerWeek: 32,
+    reportsToPersonId: createdBy.id,
+    userAccount: { userId: memberUser.id },
+    isDirectoryVisible: false,
+    createdByPersonId: createdBy.id,
+  });
+
+  assert.equal(created.userId, memberUser.id);
+  assert.deepEqual(created.userAccount, { userId: memberUser.id });
+  assert.equal(created.reportsToPersonId, createdBy.id);
+  assert.equal(created.createdByPersonId, createdBy.id);
+  assert.equal(created.updatedByPersonId, createdBy.id);
+  assert.equal(created.capacityHoursPerWeek, 32);
+  assert.equal(created.isDirectoryVisible, false);
+});
+
 test('person directory queries return workspace-scoped filtered account metadata', async () => {
   const persistence = createMemoryPersistence();
   const linkedUser = await persistence.createUser({
