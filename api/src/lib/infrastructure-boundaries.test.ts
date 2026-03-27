@@ -54,6 +54,19 @@ test('createDefaultDependencies wires stable infrastructure adapters', async () 
   assert.equal(dependencies.auth.getSessionActor.length, 1);
   assert.equal(dependencies.realtime.kind, NOOP_REALTIME_KIND);
   assert.equal(dependencies.realtime.description, NOOP_REALTIME_DESCRIPTION);
+
+  const registerResult = await dependencies.auth.register({
+    email: 'bootstrap@example.com',
+    password: 'secret-password',
+    displayName: 'Bootstrap User',
+    workspaceName: 'Bootstrap Workspace',
+    workspaceSlug: 'bootstrap-workspace',
+  });
+
+  const sessionActor = await dependencies.auth.getSessionActor(registerResult.session.sessionToken);
+  assert.equal(sessionActor?.userId, registerResult.user.id);
+  assert.equal(sessionActor?.workspaceId, registerResult.workspace.workspace.id);
+
   await assert.doesNotReject(() => dependencies.realtime.publish({ topic: 'health', entityId: 'status' }));
 });
 

@@ -369,6 +369,14 @@ test('route registry enumerates module names and normalized paths', async () => 
     normalizedPath: '/health',
   });
 
+  const authRegisterRoute = app.routeRegistry.find((route) => route.path === '/auth/register');
+  assert.deepEqual(authRegisterRoute, {
+    module: 'auth',
+    method: 'POST',
+    path: '/auth/register',
+    normalizedPath: '/auth/register',
+  });
+
   const issuesRoute = app.routeRegistry.find((route) => route.path === '/issues');
   assert.deepEqual(issuesRoute, {
     module: 'issues',
