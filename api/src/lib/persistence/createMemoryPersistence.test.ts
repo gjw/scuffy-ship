@@ -1506,6 +1506,103 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
   assert.equal(await persistence.getPerson(workspaceId, managedPerson.id), managedPerson);
   assert.equal(await persistence.getPerson(workspaceId, otherWorkspacePerson.id), null);
 
+  const createdPerson = await persistence.createPerson(workspaceId, {
+    userId: 'user-created',
+    email: '  CREATED@Example.com ',
+    fullName: 'Created Person',
+    title: 'Engineer',
+    roleLabel: 'IC',
+    capacityHoursPerWeek: 32,
+    reportsToPersonId: managedPerson.id,
+    createdByPersonId: personId,
+  });
+  assert.equal(createdPerson.email, 'created@example.com');
+  assert.equal(createdPerson.reportsToPersonId, managedPerson.id);
+  assert.equal(createdPerson.createdByPersonId, personId);
+  assert.equal(await persistence.countPeopleInWorkspace(workspaceId), 4);
+  assert.equal(await persistence.countPeopleInWorkspace('workspace-2'), 1);
+
+  await assert.rejects(
+    persistence.createPerson(workspaceId, {
+      userId: null,
+      email: 'created@example.com',
+      fullName: 'Duplicate Email',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: 40,
+      reportsToPersonId: null,
+      createdByPersonId: personId,
+    }),
+    /Person email must be unique within workspace\./,
+  );
+
+  await assert.rejects(
+    persistence.createPerson(workspaceId, {
+      userId: null,
+      email: 'created@example.com',
+      fullName: 'Other Workspace Duplicate Allowed',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: 40,
+      reportsToPersonId: null,
+      createdByPersonId: otherWorkspacePerson.id,
+    }),
+    /Person not found for workspace\./,
+  );
+
+  const otherWorkspaceCreated = await persistence.createPerson('workspace-2', {
+    userId: null,
+    email: 'created@example.com',
+    fullName: 'Other Workspace Duplicate Allowed',
+    title: null,
+    roleLabel: null,
+    capacityHoursPerWeek: 40,
+    reportsToPersonId: null,
+    createdByPersonId: null,
+  });
+  assert.equal(otherWorkspaceCreated.email, 'created@example.com');
+
+  await assert.rejects(
+    persistence.createPerson(workspaceId, {
+      userId: null,
+      email: 'negative@example.com',
+      fullName: 'Negative Capacity',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: -1,
+      reportsToPersonId: null,
+      createdByPersonId: personId,
+    }),
+    /Person capacity must be non-negative\./,
+  );
+
+  await assert.rejects(
+    persistence.createPerson(workspaceId, {
+      userId: null,
+      email: 'invalid-manager@example.com',
+      fullName: 'Invalid Manager',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: 40,
+      reportsToPersonId: otherWorkspacePerson.id,
+      createdByPersonId: personId,
+    }),
+    /Person not found for workspace\./,
+  );
+
+  await assert.rejects(
+    persistence.createPerson(workspaceId, {
+      userId: null,
+      email: 'invalid-creator@example.com',
+      fullName: 'Invalid Creator',
+      title: null,
+      roleLabel: null,
+      capacityHoursPerWeek: 40,
+      reportsToPersonId: null,
+      createdByPersonId: otherWorkspacePerson.id,
+    }),
+    /Person not found for workspace\./,
+  );
 });
 
 test('standup reads stay within the sprint window and sort deterministically', async () => {

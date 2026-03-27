@@ -209,6 +209,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   const sessionIdsByToken = new Map<string, string>();
   const peopleById = new Map<string, Person>();
   const programsById = new Map<string, Program>();
+  const personIdByWorkspaceAndEmail = new Map<string, string>();
   const projectsById = new Map<string, Project>();
   const sprintsById = new Map<string, Sprint>();
   const issuesById = new Map<string, Issue>();
@@ -221,6 +222,19 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
   const auditEntriesById = new Map<string, AuditEntry>();
 
   const membershipKey = (userId: string, workspaceId: string): string => `${userId}:${workspaceId}`;
+  const personEmailKey = (workspaceId: EntityId, email: string): string => `${workspaceId}:${normalizeEmail(email)}`;
+
+  const storePerson = (person: Person): void => {
+    const existingPerson = peopleById.get(person.id);
+    if (existingPerson !== undefined) {
+      personIdByWorkspaceAndEmail.delete(personEmailKey(existingPerson.workspaceId, existingPerson.email));
+    }
+
+    peopleById.set(person.id, person);
+    if (person.deletedAt === null) {
+      personIdByWorkspaceAndEmail.set(personEmailKey(person.workspaceId, person.email), person.id);
+    }
+  };
 
   const listWorkspacePeople = (workspaceId: EntityId): Person[] => Array.from(peopleById.values())
     .filter((person) => person.workspaceId === workspaceId && person.deletedAt === null)
@@ -877,13 +891,24 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       if (input.reportsToPersonId !== null) {
         assertPersonExists(workspaceId, input.reportsToPersonId);
       }
+      if (input.createdByPersonId !== null) {
+        assertPersonExists(workspaceId, input.createdByPersonId);
+      }
+      if (input.capacityHoursPerWeek < 0) {
+        throw new Error('Person capacity must be non-negative.');
+      }
+
+      const normalizedEmail = normalizeEmail(input.email);
+      if (personIdByWorkspaceAndEmail.has(personEmailKey(workspaceId, normalizedEmail))) {
+        throw new Error('Person email must be unique within workspace.');
+      }
 
       const timestamp = now();
       const person: Person = {
         id: createId('person'),
         workspaceId,
         userId: input.userId,
-        email: normalizeEmail(input.email),
+        email: normalizedEmail,
         fullName: input.fullName,
         title: input.title,
         roleLabel: input.roleLabel,
@@ -897,7 +922,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         createdByPersonId: input.createdByPersonId,
         updatedByPersonId: input.createdByPersonId,
       };
-      peopleById.set(person.id, person);
+      storePerson(person);
       return person;
     },
     async listPrograms(workspaceId) {
@@ -1421,7 +1446,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       const modules = getSeedModules(input);
 
       for (const person of modules.core.data.people ?? []) {
-        peopleById.set(person.id, person);
+        storePerson(person);
       }
       for (const program of modules.core.data.programs ?? []) {
         programsById.set(program.id, program);
