@@ -265,6 +265,7 @@ export interface PersistenceAdapter {
   revokeSession(sessionId: EntityId, revokedAt: string): Promise<void>;
   countPeopleInWorkspace(workspaceId: EntityId): Promise<number>;
   countProgramsInWorkspace(workspaceId: EntityId): Promise<number>;
+  listPeople(workspaceId: EntityId, query: PersonListQuery): Promise<readonly Person[]>;
   listPeopleDirectory(workspaceId: EntityId, query: PersonListQuery): Promise<TeamDirectoryResponse>;
   getPerson(workspaceId: EntityId, personId: EntityId): Promise<Person | null>;
   createPerson(workspaceId: EntityId, input: CreatePersonInput): Promise<Person>;

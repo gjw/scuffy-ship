@@ -116,6 +116,7 @@ const createOtherSprint = (): Sprint => ({
 const createPerson = (id: string, email: string, fullName: string, overrides: Partial<Person> = {}): Person => ({
   id,
   workspaceId,
+  userAccount: null,
   userId: null,
   email,
   fullName,
@@ -824,7 +825,7 @@ test('seed planning snapshot seeds planning-core independently from weekly artif
     search: null,
     managerPersonId: null,
     includeHidden: true,
-    userId: null,
+    userAccountId: null,
     limit: 50,
     cursor: null,
   });
@@ -851,7 +852,7 @@ test('seed planning snapshot seeds planning-core independently from weekly artif
   });
   const listedStandups = await persistence.listStandupsForSprint(workspaceId, sprintId);
 
-  assert.deepEqual(listedPeople.items.map((person) => person.id), [seededPerson.id]);
+  assert.deepEqual(listedPeople.map((person) => person.id), [seededPerson.id]);
   assert.deepEqual(listedSprints.map((sprint) => sprint.id), [seededSprint.id]);
   assert.deepEqual(listedIssues.map((issue) => issue.id), [seededIssue.id]);
   assert.equal(listedStandups.length, 0);
@@ -952,7 +953,7 @@ test('seed planning snapshot seeds weekly artifacts independently from planning 
     search: null,
     managerPersonId: null,
     includeHidden: true,
-    userId: null,
+    userAccountId: null,
     limit: 50,
     cursor: null,
   });
@@ -982,7 +983,7 @@ test('seed planning snapshot seeds weekly artifacts independently from planning 
   const listedRetros = await persistence.listWeeklyRetros(workspaceId, { sprintId, personId });
   const listedReviews = await persistence.listWeeklyReviews(workspaceId, { sprintId, personId });
 
-  assert.equal(listedPeople.items.length, 0);
+  assert.equal(listedPeople.length, 0);
   assert.equal(listedSprints.length, 0);
   assert.equal(listedIssues.length, 0);
   assert.deepEqual(listedStandups.map((standup) => standup.id), [seededStandup.id]);
@@ -1400,6 +1401,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
   const managedPerson = createPerson('person-managed', 'managed@example.com', 'Managed Person', {
     reportsToPersonId: personId,
     userId: 'user-managed',
+    userAccount: { userId: 'user-managed' },
   });
   const hiddenPerson = createPerson('person-hidden', 'hidden@example.com', 'Hidden Person', {
     isDirectoryVisible: false,
@@ -1460,18 +1462,17 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
     search: null,
     managerPersonId: null,
     includeHidden: false,
-    userId: null,
+    userAccountId: null,
     limit: 50,
     cursor: null,
   });
-  assert.deepEqual(visibleDirectory.items.map((person) => person.id), [personId, managedPerson.id]);
-  assert.equal(visibleDirectory.totalCount, 2);
+  assert.deepEqual(visibleDirectory.map((person) => person.id), [personId, managedPerson.id]);
 
   const managedDirectory = await persistence.listPeople(workspaceId, {
     search: null,
     managerPersonId: personId,
     includeHidden: true,
-    userId: null,
+    userAccountId: null,
     limit: 50,
     cursor: null,
   });
@@ -1481,7 +1482,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
     search: null,
     managerPersonId: null,
     includeHidden: true,
-    userId: 'user-managed',
+    userAccountId: 'user-managed',
     limit: 50,
     cursor: null,
   });
@@ -1532,7 +1533,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
   assert.equal(await persistence.getPerson(workspaceId, otherWorkspacePerson.id), null);
 
   const createdPerson = await persistence.createPerson(workspaceId, {
-    userId: 'user-created',
+    userAccountId: 'user-created',
     email: '  CREATED@Example.com ',
     fullName: 'Created Person',
     title: 'Engineer',
@@ -1549,7 +1550,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
 
   await assert.rejects(
     persistence.createPerson(workspaceId, {
-      userId: null,
+      userAccountId: null,
       email: 'created@example.com',
       fullName: 'Duplicate Email',
       title: null,
@@ -1563,7 +1564,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
 
   await assert.rejects(
     persistence.createPerson(workspaceId, {
-      userId: null,
+      userAccountId: null,
       email: 'created@example.com',
       fullName: 'Other Workspace Duplicate Allowed',
       title: null,
@@ -1576,7 +1577,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
   );
 
   const otherWorkspaceCreated = await persistence.createPerson('workspace-2', {
-    userId: null,
+    userAccountId: null,
     email: 'created@example.com',
     fullName: 'Other Workspace Duplicate Allowed',
     title: null,
@@ -1589,7 +1590,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
 
   await assert.rejects(
     persistence.createPerson(workspaceId, {
-      userId: null,
+      userAccountId: null,
       email: 'negative@example.com',
       fullName: 'Negative Capacity',
       title: null,
@@ -1603,7 +1604,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
 
   await assert.rejects(
     persistence.createPerson(workspaceId, {
-      userId: null,
+      userAccountId: null,
       email: 'nan@example.com',
       fullName: 'Nan Capacity',
       title: null,
@@ -1617,7 +1618,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
 
   await assert.rejects(
     persistence.createPerson(workspaceId, {
-      userId: 'user-missing',
+      userAccountId: 'user-missing',
       email: 'missing-user@example.com',
       fullName: 'Missing User',
       title: null,
@@ -1631,7 +1632,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
 
   await assert.rejects(
     persistence.createPerson(workspaceId, {
-      userId: null,
+      userAccountId: null,
       email: '   ',
       fullName: 'Blank Email',
       title: null,
@@ -1645,7 +1646,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
 
   await assert.rejects(
     persistence.createPerson(workspaceId, {
-      userId: null,
+      userAccountId: null,
       email: 'invalid-manager@example.com',
       fullName: 'Invalid Manager',
       title: null,
@@ -1659,7 +1660,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
 
   await assert.rejects(
     persistence.createPerson(workspaceId, {
-      userId: null,
+      userAccountId: null,
       email: 'invalid-creator@example.com',
       fullName: 'Invalid Creator',
       title: null,

@@ -855,6 +855,13 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     async countProgramsInWorkspace(workspaceId) {
       return Array.from(programsById.values()).filter((program) => program.workspaceId === workspaceId && program.deletedAt === null).length;
     },
+    async listPeople(workspaceId, query) {
+      const directory = await this.listPeopleDirectory(workspaceId, {
+        ...query,
+        userAccountId: query.userAccountId,
+      });
+      return directory.items.map((entry) => entry.person);
+    },
     async listPeopleDirectory(workspaceId, query) {
       const normalizedSearch = query.search === null ? null : normalizeSearch(query.search);
       const filtered = listWorkspacePeople(workspaceId).filter((person) => {
@@ -877,7 +884,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       const items = pagedPeople.map((person) => ({
         person,
         manager: person.reportsToPersonId === null ? null : peopleById.get(person.reportsToPersonId) ?? null,
-        userAccount: person.userId === null ? null : usersById.get(person.userId) ?? null,
+        userAccount: person.userId === null ? null : usersById.get(person.userId)?.account ?? null,
       }));
       const linkedUserAccountIds = Array.from(new Set(items.flatMap((entry) => (entry.userAccount === null ? [] : [entry.userAccount.id]))));
       const unresolvedUserAccountRefs = items.flatMap((entry) => (
@@ -934,6 +941,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       const person: Person = {
         id: createId('person'),
         workspaceId,
+        userAccount: input.userAccountId === null ? null : { userId: input.userAccountId },
         userId: input.userAccountId,
         email: normalizedEmail,
         fullName: input.fullName.trim(),

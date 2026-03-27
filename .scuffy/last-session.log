@@ -1,7 +1,7 @@
 MCP server "mail" connected (http)
-Scuffy headless — session c94def60-fb37-48d7-a317-d05e25225f0d
+Scuffy headless — session ceb370be-264e-480a-ac35-1aa4cd960981
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
+[CASS: injected 3 of 16 lesson(s)]
 
-Escalated (need_replan): Completed requested split of oversized bead ship-2kuy after reviewing its description and partial on-disk context. Created ship-3k0e for persistence adapter/test drift, ship-b4dr for backend auth/feature module typing, and ship-1an0 for web admin/AuthFlow typing. Closed original bead ship-2kuy as superseded by those narrower beads.
-[tokens: 208329in/1574out, cache: 40832r/0w, tools: 30, time: 35141ms]
+BUDGET_EXCEEDED bead=ship-3k0e tools=52 tokens=822237/800000. Auto-escalating to prevent provider limit crash.
+[tokens: 822237in/3371out, cache: 96768r/0w, tools: 52, time: 103439ms]
