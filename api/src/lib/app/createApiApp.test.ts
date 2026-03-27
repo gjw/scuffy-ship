@@ -124,6 +124,7 @@ const createDependencies = async (seed = false): Promise<ApiAppDependencies> => 
             {
               id: personId,
               workspaceId,
+              userAccount: { userId: 'user-1' },
               userId: 'user-1',
               email: 'alex@example.com',
               fullName: 'Alex Person',

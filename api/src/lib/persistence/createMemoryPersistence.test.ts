@@ -113,26 +113,37 @@ const createOtherSprint = (): Sprint => ({
   sprintNumber: 2,
 });
 
-const createPerson = (id: string, email: string, fullName: string, overrides: Partial<Person> = {}): Person => ({
-  id,
-  workspaceId,
-  userAccount: null,
-  userId: null,
-  email,
-  fullName,
-  title: null,
-  roleLabel: null,
-  isDirectoryVisible: true,
-  capacityHoursPerWeek: 40,
-  reportsToPersonId: null,
-  visibility: 'workspace',
-  deletedAt: null,
-  createdAt: '2026-03-02T00:00:00.000Z',
-  updatedAt: '2026-03-02T00:00:00.000Z',
-  createdByPersonId: null,
-  updatedByPersonId: null,
-  ...overrides,
-});
+const createPerson = (id: string, email: string, fullName: string, overrides: Partial<Person> = {}): Person => {
+  const person: Person = {
+    id,
+    workspaceId,
+    userAccount: null,
+    userId: null,
+    email,
+    fullName,
+    title: null,
+    roleLabel: null,
+    isDirectoryVisible: true,
+    capacityHoursPerWeek: 40,
+    reportsToPersonId: null,
+    visibility: 'workspace',
+    deletedAt: null,
+    createdAt: '2026-03-02T00:00:00.000Z',
+    updatedAt: '2026-03-02T00:00:00.000Z',
+    createdByPersonId: null,
+    updatedByPersonId: null,
+    ...overrides,
+  };
+
+  if (person.userId !== null && person.userAccount === null) {
+    return {
+      ...person,
+      userAccount: { userId: person.userId },
+    };
+  }
+
+  return person;
+};
 
 const createStandup = (id: string, sprintRef: string | null, standupForDate: string): Standup => ({
   id,
