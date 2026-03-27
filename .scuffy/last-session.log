@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session b96eb8f3-0419-42c6-98cc-25f3062e3a0b
+Scuffy headless — session c948855b-7671-4c86-a52e-7f06a5f533c1
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 50 lesson(s)]
-
-Escalated (need_replan): Completed requested split for oversized bead ship-3jmo. Created ship-l7s1 for memory persistence query implementation, ship-3o1z for focused people-directory tests, and ship-1n4p for post-split partial-work reconciliation; then closed ship-3jmo. Noted ambiguity to Chair that I chose a 2+1 split by runtime/tests/handoff seam rather than a finer-grained query-function split.
-[tokens: 97008in/1313out, cache: 25984r/0w, tools: 18, time: 29716ms]
+[CASS: injected 3 of 16 lesson(s)]
