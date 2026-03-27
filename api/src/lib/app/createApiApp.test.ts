@@ -392,6 +392,11 @@ test('route registry enumerates module names and normalized paths', async () => 
     path: '/issues/:issueId',
     normalizedPath: '/issues/:issueId',
   });
+
+  assert.deepEqual(
+    app.modules.map((module) => module.name),
+    ['auth', 'issues', 'programs', 'sprints', 'weekly-artifacts', 'people', 'my-week', 'notifications'],
+  );
 });
 
 test('issues create, validate, transition, and move to backlog', async () => {
