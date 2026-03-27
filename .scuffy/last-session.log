@@ -1,7 +1,4 @@
 MCP server "mail" connected (http)
-Scuffy headless — session bed14581-5da8-4ef9-9409-e91846bf14ac
+Scuffy headless — session 83fb03db-6787-4749-a968-0ff922790eee
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 16 lesson(s)]
-
-BUDGET_EXCEEDED bead=ship-3v6p tools=56 tokens=805951/800000. Auto-escalating to prevent provider limit crash.
-[tokens: 805951in/6011out, cache: 77952r/0w, tools: 56, time: 145013ms]
+[CASS: injected 3 of 50 lesson(s)]
