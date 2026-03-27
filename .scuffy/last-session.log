@@ -2,3 +2,6 @@ MCP server "mail" failed to connect: fetch failed
 Scuffy headless — session 8d3cf187-5076-47e5-98e3-27d01d268abc
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 16 lesson(s)]
+
+Escalated (blocked): Unable to start work because claimBead failed with a non-retryable database error in beads storage: 'WAL file is corrupt: WAL page index integrity failure: expected page 129 at frame 5632, found page 131'. This blocks assignment retrieval, so I cannot safely determine or complete a bead.
+[tokens: 12181in/99out, cache: 5376r/0w, tools: 2, time: 13919ms]
