@@ -1,9 +1,4 @@
 MCP server "mail" failed to connect: fetch failed
-Scuffy headless — session d97cafc3-a461-4310-882e-8aeb15dc3ecd
+Scuffy headless — session e08ce4ca-6e4d-4b09-bb8b-0d9a6d8e1a8a
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
-[CASS: injected 3 of 36 lesson(s)]
-
-Escalated (blocked): Bootstrap complete: existing scaffold and bead plan detected after recovering the beads workspace. `br ready` now reports actionable work (9 ready beads) and no duplicate planning beads were created. Ready for summoner.
-[tokens: 335946in/2109out, cache: 36608r/0w, tools: 34, time: 71537ms]
-2026-03-27T02:08:02.642710Z  INFO beads_rust::cli::commands::ready: Fetching ready issues
-2026-03-27T02:08:02.646339Z  INFO beads_rust::cli::commands::ready: Found ready issues count=20
+[CASS: injected 3 of 16 lesson(s)]

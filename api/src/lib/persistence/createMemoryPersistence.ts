@@ -1030,11 +1030,11 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         throw new Error('Person capacity must be non-negative.');
       }
       const requestedUserAccountId = input.userAccount?.userId ?? null;
-      if (requestedUserAccountId !== null && usersById.get(requestedUserAccountId) === undefined) {
-        throw new Error('User account not found.');
-      }
-
       const normalizedEmail = normalizeEmail(input.email);
+      const resolvedUserAccount = requestedUserAccountId === null ? null : usersById.get(requestedUserAccountId)?.account ?? null;
+      if (requestedUserAccountId !== null && resolvedUserAccount !== null && normalizedEmail !== normalizeEmail(resolvedUserAccount.email)) {
+        throw new Error('Person email must match linked user account email.');
+      }
       if (normalizedEmail.length === 0) {
         throw new Error('Person email is required.');
       }
