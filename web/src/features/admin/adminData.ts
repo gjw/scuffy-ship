@@ -223,7 +223,7 @@ export function createWorkspaceAdminStore(currentRole: WorkspaceMembershipRole):
     role: currentRole,
   };
 
-  let workspaceSummary = buildWorkspaceSummary(activeMembership);
+  const workspaceSummary = buildWorkspaceSummary(activeMembership);
   let members = seedMembers.map(cloneMemberSummary);
   let invites = seedInvites.map(cloneInviteSummary);
 

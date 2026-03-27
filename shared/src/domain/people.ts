@@ -8,7 +8,7 @@ export interface LinkedUserAccountRef {
   userId: EntityId;
 }
 
-export interface PersonUserAccountRef extends LinkedUserAccountRef {}
+export type PersonUserAccountRef = LinkedUserAccountRef;
 
 export interface WorkspacePersonRecord extends WorkspaceScopedEntity, AuditFields {
   userAccount: LinkedUserAccountRef | null;
@@ -21,7 +21,7 @@ export interface WorkspacePersonRecord extends WorkspaceScopedEntity, AuditField
   reportsToPersonId: EntityId | null;
 }
 
-export interface PersonRecord extends WorkspacePersonRecord {}
+export type PersonRecord = WorkspacePersonRecord;
 
 export interface Person extends WorkspacePersonRecord {
   userId: LinkedUserAccountRef['userId'] | null;

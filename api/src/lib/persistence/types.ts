@@ -12,7 +12,6 @@ import type {
   MyWeekResponse,
   Person,
   PersonListQuery,
-  PersonUserAccountRef,
   Program,
   ProgramWriteInput,
   Project,
@@ -324,9 +323,9 @@ export interface CreatePersonInput
 
 export type DirectoryAccountLinkStatus = TeamDirectoryAccountLinkStatus;
 
-export interface DirectoryAccountSummary extends TeamDirectoryEntryAccountSummary {}
+export type DirectoryAccountSummary = TeamDirectoryEntryAccountSummary;
 
-export interface DirectoryResponseAccountSummary extends TeamDirectoryResponseAccountSummary {}
+export type DirectoryResponseAccountSummary = TeamDirectoryResponseAccountSummary;
 
 export interface SeedPlanningSnapshotModulesInput {
   /** Preferred modular seed contract for additive import workflows. */
