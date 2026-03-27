@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session fa314dfc-0605-455a-bee9-073022ad2e7a
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Reviewed ship-rebuild-2cq, inspected current backend/shared state, and split the oversized bead into smaller follow-up beads: ship-13jd (shared collaboration/history contracts), ship-3i4v (persistence support), ship-ku8w (route wiring), and ship-ap23 (focused tests). Closed the original bead ship-rebuild-2cq as superseded by the split.
+[tokens: 142102in/1799out, cache: 33408r/0w, tools: 36, time: 41284ms]
