@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session f304b04e-bbe7-4737-b71e-d243c815dacb
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): ship-rebuild-2zt was examined, partial state on disk reviewed, and the oversized bead was split into three smaller beads: ship-1qlk (persistence membership lifecycle), ship-35yg (admin members/invites API routes), and ship-3i2v (invite acceptance/auth onboarding). Original bead has been closed.
+[tokens: 141555in/1669out, cache: 33408r/0w, tools: 30, time: 37716ms]
