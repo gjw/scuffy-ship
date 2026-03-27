@@ -24,7 +24,7 @@ import type {
   WeeklyReview,
 } from '../domain/weekly.js';
 import type { ApprovalMetadata } from '../domain/core.js';
-import type { AuditEntry, Comment } from '../domain/collaboration.js';
+import type { ActivityEntry, AuditEntry, Comment, CommentParentEntityType } from '../domain/collaboration.js';
 
 export interface PageRequest {
   cursor: string | null;
@@ -145,7 +145,42 @@ export interface WeeklyArtifactQuery extends PageRequest {
 
 export interface CommentListQuery extends PageRequest {
   entityId: EntityId;
+  entityType: CommentParentEntityType;
+}
+
+export interface CommentWriteInput {
+  parentEntityType: CommentParentEntityType;
+  parentEntityId: EntityId;
+  parentCommentId: EntityId | null;
+  body: Comment['body'];
+  visibility: Comment['visibility'];
+}
+
+export interface CommentDetailResponse {
+  comment: Comment;
+}
+
+export interface CommentListResponse extends PageResponse<Comment> {
+  appliedQuery: CommentListQuery;
+}
+
+export interface ActivityFeedQuery extends PageRequest {
+  entityType: string | null;
+  entityId: EntityId | null;
+  actorPersonId: EntityId | null;
+}
+
+export interface ActivityFeedResponse extends PageResponse<ActivityEntry> {
+  appliedQuery: ActivityFeedQuery;
+}
+
+export interface EntityHistoryQuery extends PageRequest {
   entityType: string;
+  entityId: EntityId;
+}
+
+export interface EntityHistoryResponse extends PageResponse<AuditEntry> {
+  appliedQuery: EntityHistoryQuery;
 }
 
 export interface NotificationListQuery extends PageRequest {
@@ -273,10 +308,28 @@ export interface IssueDetailResponse {
   auditTrail: AuditEntry[];
 }
 
+export interface IssueCommentsResponse extends CommentListResponse {
+  issue: Issue;
+}
+
+export interface IssueHistoryResponse extends EntityHistoryResponse {
+  issue: Issue;
+}
+
 export interface WeeklyPlanDetailResponse {
   weeklyPlan: WeeklyPlan;
   approval: ApprovalMetadata;
   comments: Comment[];
+}
+
+export interface WeeklyPlanCommentsResponse extends CommentListResponse {
+  weeklyPlan: WeeklyPlan;
+  approval: ApprovalMetadata;
+}
+
+export interface WeeklyPlanHistoryResponse extends EntityHistoryResponse {
+  weeklyPlan: WeeklyPlan;
+  approval: ApprovalMetadata;
 }
 
 export interface WeeklyRetroWriteInput {
@@ -303,7 +356,31 @@ export interface WeeklyArtifactDetailResponse<TArtifact> {
 
 export type WeeklyRetroDetailResponse = WeeklyArtifactDetailResponse<WeeklyRetro>;
 
+export interface WeeklyRetroCommentsResponse extends CommentListResponse {
+  weeklyRetro: WeeklyRetro;
+  approval: ApprovalMetadata;
+}
+
+export interface WeeklyRetroHistoryResponse extends EntityHistoryResponse {
+  weeklyRetro: WeeklyRetro;
+  approval: ApprovalMetadata;
+}
+
 export type WeeklyReviewDetailResponse = WeeklyArtifactDetailResponse<WeeklyReview>;
+
+export interface WeeklyReviewCommentsResponse extends CommentListResponse {
+  weeklyReview: WeeklyReview;
+  approval: ApprovalMetadata;
+}
+
+export interface WeeklyReviewHistoryResponse extends EntityHistoryResponse {
+  weeklyReview: WeeklyReview;
+  approval: ApprovalMetadata;
+}
+
+export interface StandupHistoryResponse extends EntityHistoryResponse {
+  standup: Standup;
+}
 
 export interface StandupDetailResponse {
   standup: Standup;
