@@ -4,6 +4,7 @@ import type {
   WorkspaceInviteSummary,
   WorkspaceMembershipRole,
 } from '@ship/shared';
+import type { ChangeEvent, FormEvent } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 
 import type { AppRoute } from '../../app/routes.js';
@@ -245,7 +246,11 @@ function formatMemberTitle(member: WorkspaceMemberSummary): string {
 }
 
 function formatInviteTitle(invite: WorkspaceInviteSummary): string {
-  return invite.invitedPerson?.title ?? 'Pending invitation';
+  return invite.invitedPerson?.title ?? invite.invitedUser?.displayName ?? 'Pending invitation';
+}
+
+function parseRole(value: string, availableRoles: readonly WorkspaceMembershipRole[]): WorkspaceMembershipRole {
+  return availableRoles.find((role) => role === value) ?? availableRoles[0] ?? 'member';
 }
 
 export function AdminPage({ route }: AdminPageProps) {
@@ -295,7 +300,7 @@ export function AdminPage({ route }: AdminPageProps) {
     }
   };
 
-  const handleInviteSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
+  const handleInviteSubmit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault();
     clearFeedback();
 
@@ -396,6 +401,10 @@ export function AdminPage({ route }: AdminPageProps) {
 
   const activeMembers = snapshot.members.filter((member) => member.membership.status === 'active');
   const pendingInvites = snapshot.invites.filter((invite) => invite.membership.status === 'invited');
+  const handleInviteRoleSelect = (event: ChangeEvent<HTMLSelectElement>): void => {
+    const role = parseRole(event.target.value, snapshot.roleOptions);
+    setInviteForm((current) => ({ ...current, role }));
+  };
 
   return (
     <div style={styles.page}>

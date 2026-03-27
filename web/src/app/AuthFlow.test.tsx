@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AuthResponse, SessionStatus } from '@ship/shared';
+import type { AuthResponse, SessionStatus, UserAccount, Workspace, WorkspaceMembership } from '@ship/shared';
 
 const authClientMocks = vi.hoisted(() => ({
   getSessionStatus: vi.fn<(sessionToken: string) => Promise<SessionStatus>>(),
@@ -24,39 +24,50 @@ vi.mock('../features/auth/authClient.js', () => ({
 
 import { App } from './App.js';
 
+const user: UserAccount = {
+  id: 'user-1',
+  email: 'owner@example.com',
+  displayName: 'Owner Person',
+  lastActiveAt: '2026-03-27T00:00:00.000Z',
+  createdByPersonId: 'person-owner',
+  updatedByPersonId: 'person-owner',
+};
+
+const workspace: Workspace = {
+  id: 'workspace-1',
+  workspaceId: 'workspace-1',
+  name: 'Atlas Workspace',
+  slug: 'atlas',
+  defaultTimezone: 'America/Los_Angeles',
+  visibility: 'workspace',
+  createdAt: '2026-03-27T00:00:00.000Z',
+  updatedAt: '2026-03-27T00:00:00.000Z',
+  deletedAt: null,
+  createdByPersonId: 'person-owner',
+  updatedByPersonId: 'person-owner',
+};
+
+const membership: WorkspaceMembership = {
+  id: 'membership-1',
+  workspaceId: 'workspace-1',
+  userId: 'user-1',
+  role: 'admin',
+  status: 'active',
+  invitedByPersonId: null,
+  visibility: 'private',
+  createdAt: '2026-03-27T00:00:00.000Z',
+  updatedAt: '2026-03-27T00:00:00.000Z',
+  deletedAt: null,
+  joinedAt: '2026-03-27T00:00:00.000Z',
+  createdByPersonId: 'person-owner',
+  updatedByPersonId: 'person-owner',
+};
+
 const authResponse: AuthResponse = {
-  user: {
-    id: 'user-1',
-    email: 'owner@example.com',
-    displayName: 'Owner Person',
-    lastActiveAt: '2026-03-27T00:00:00.000Z',
-    createdAt: '2026-03-27T00:00:00.000Z',
-    updatedAt: '2026-03-27T00:00:00.000Z',
-    deletedAt: null,
-  },
+  user,
   workspace: {
-    workspace: {
-      id: 'workspace-1',
-      name: 'Atlas Workspace',
-      slug: 'atlas',
-      visibility: 'workspace',
-      createdAt: '2026-03-27T00:00:00.000Z',
-      updatedAt: '2026-03-27T00:00:00.000Z',
-      deletedAt: null,
-    },
-    membership: {
-      id: 'membership-1',
-      workspaceId: 'workspace-1',
-      userId: 'user-1',
-      role: 'owner',
-      status: 'active',
-      invitedByPersonId: null,
-      visibility: 'private',
-      createdAt: '2026-03-27T00:00:00.000Z',
-      updatedAt: '2026-03-27T00:00:00.000Z',
-      deletedAt: null,
-      joinedAt: '2026-03-27T00:00:00.000Z',
-    },
+    workspace,
+    membership,
     peopleCount: 1,
     programCount: 0,
   },
