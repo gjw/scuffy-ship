@@ -439,7 +439,7 @@ test('weekly plan creation and approval enforce lifecycle invariants', async () 
   assert.equal(missingApproval, null);
 });
 
-test('weekly review creation validates nullable booleans and ratings', async () => {
+test('weekly review creation validates nullable booleans, integer rating bounds, and required review content', async () => {
   const persistence = await seedPlanningContext();
 
   const nullReview = await persistence.createWeeklyReview(workspaceId, {
