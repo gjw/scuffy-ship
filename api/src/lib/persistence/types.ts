@@ -148,6 +148,31 @@ export interface UpdateCommentInput {
   actorPersonId: EntityId;
 }
 
+export type CommentSeedInput = Comment;
+
+export interface RecordActivityEntryInput {
+  actorPersonId: ActivityEntry['actorPersonId'];
+  entityType: ActivityEntry['entityType'];
+  entityId: ActivityEntry['entityId'];
+  action: ActivityEntry['action'];
+  summary: ActivityEntry['summary'];
+  metadata: ActivityEntry['metadata'];
+  visibility: ActivityEntry['visibility'];
+}
+
+export type ActivityEntrySeedInput = ActivityEntry;
+
+export interface RecordAuditEntryInput {
+  actorPersonId: AuditEntry['actorPersonId'];
+  entityType: AuditEntry['entityType'];
+  entityId: AuditEntry['entityId'];
+  changeType: AuditEntry['changeType'];
+  fieldChanges: AuditEntry['fieldChanges'];
+  visibility: AuditEntry['visibility'];
+}
+
+export type AuditEntrySeedInput = AuditEntry;
+
 export interface CollaborationActivityFilter {
   entityType: string | null;
   entityId: EntityId | null;
