@@ -104,10 +104,6 @@ const assertIssueStatusTransition = (current: IssueStatus, next: IssueStatus): v
 };
 
 const isStandupInSprintWindow = (standup: Standup, sprint: Sprint): boolean => {
-  if (standup.sprintId !== null && standup.sprintId !== sprint.id) {
-    return false;
-  }
-
   const standupDate = Date.parse(standup.standupForDate);
   return standupDate >= Date.parse(sprint.startsAt) && standupDate <= Date.parse(sprint.endsAt);
 };

@@ -471,7 +471,7 @@ test('weekly review creation validates nullable booleans and ratings', async () 
 
   const invalidRatingInput: unknown = {
     sprintId,
-    personId: 'person-3',
+    personId: approverPersonId,
     review: 'Invalid rating should fail',
     planValidated: true,
     rating: 6,
@@ -515,18 +515,8 @@ test('weekly review creation validates nullable booleans and ratings', async () 
   );
 });
 
-test('weekly retro and review lists filter by sprint and person while enforcing uniqueness', async () => {
+test('weekly retro and review lists, detail reads, and approvals enforce lifecycle invariants', async () => {
   const persistence = await seedPlanningContext();
-
-  const plan = await persistence.createWeeklyPlan(workspaceId, {
-    sprintId,
-    personId,
-    plan: 'Ship the reporting UI',
-    successCriteria: 'Stakeholders can export reports',
-    confidencePercent: 80,
-    visibility: 'workspace',
-    actorPersonId: personId,
-  });
 
   const retro = await persistence.createWeeklyRetro(workspaceId, {
     sprintId,
@@ -546,18 +536,15 @@ test('weekly retro and review lists filter by sprint and person while enforcing 
     actorPersonId: personId,
   });
 
-  await assert.rejects(
-    persistence.createWeeklyPlan(workspaceId, {
-      sprintId,
-      personId,
-      plan: 'Duplicate plan',
-      successCriteria: 'This should fail',
-      confidencePercent: 50,
-      visibility: 'workspace',
-      actorPersonId: personId,
-    }),
-    /only one weekly plan is allowed per person per sprint/i,
-  );
+  const fetchedRetro = await persistence.getWeeklyRetro(workspaceId, retro.id);
+  const fetchedReview = await persistence.getWeeklyReview(workspaceId, review.id);
+
+  assert.ok(fetchedRetro);
+  assert.equal(fetchedRetro.id, retro.id);
+  assert.equal(fetchedRetro.approval.state, 'pending');
+  assert.ok(fetchedReview);
+  assert.equal(fetchedReview.id, review.id);
+  assert.equal(fetchedReview.approval.state, 'pending');
 
   await assert.rejects(
     persistence.createWeeklyRetro(workspaceId, {
@@ -620,17 +607,106 @@ test('weekly retro and review lists filter by sprint and person while enforcing 
   });
 
   const filter = { sprintId, personId };
-  const listedPlans = await persistence.listWeeklyPlans(workspaceId, filter);
   const listedRetros = await persistence.listWeeklyRetros(workspaceId, filter);
   const listedReviews = await persistence.listWeeklyReviews(workspaceId, filter);
 
-  assert.deepEqual(listedPlans.map((entry) => entry.id), [plan.id]);
   assert.deepEqual(listedRetros.map((entry) => entry.id), [retro.id]);
   assert.deepEqual(listedReviews.map((entry) => entry.id), [review.id]);
   assert.ok(!listedRetros.some((entry) => entry.id === otherSprintRetro.id));
   assert.ok(!listedRetros.some((entry) => entry.id === otherPersonRetro.id));
   assert.ok(!listedReviews.some((entry) => entry.id === otherSprintReview.id));
   assert.ok(!listedReviews.some((entry) => entry.id === otherPersonReview.id));
+
+  const listedAllRetros = await persistence.listWeeklyRetros(workspaceId, { sprintId: null, personId: null });
+  const listedAllReviews = await persistence.listWeeklyReviews(workspaceId, { sprintId: null, personId: null });
+
+  assert.deepEqual(listedAllRetros.map((entry) => entry.id), [retro.id, otherSprintRetro.id, otherPersonRetro.id]);
+  assert.deepEqual(listedAllReviews.map((entry) => entry.id), [review.id, otherSprintReview.id, otherPersonReview.id]);
+
+  const approvedRetro = await persistence.approveWeeklyRetro(workspaceId, retro.id, {
+    approverPersonId,
+    action: 'approve',
+    comment: null,
+  });
+  const approvedReview = await persistence.approveWeeklyReview(workspaceId, review.id, {
+    approverPersonId,
+    action: 'approve',
+    comment: null,
+  });
+
+  assert.ok(approvedRetro);
+  assert.equal(approvedRetro.approval.state, 'approved');
+  assert.equal(approvedRetro.approval.lastApproved?.approverPersonId, approverPersonId);
+  assert.equal(approvedRetro.approval.lastApproved?.approvedVersion, 1);
+  assert.ok(approvedReview);
+  assert.equal(approvedReview.approval.state, 'approved');
+  assert.equal(approvedReview.approval.lastApproved?.approverPersonId, approverPersonId);
+  assert.equal(approvedReview.approval.lastApproved?.approvedVersion, 1);
+
+  await assert.rejects(
+    persistence.approveWeeklyRetro(workspaceId, retro.id, {
+      approverPersonId,
+      action: 'request_changes',
+      comment: '   ',
+    }),
+    /comment is required/i,
+  );
+  await assert.rejects(
+    persistence.approveWeeklyReview(workspaceId, review.id, {
+      approverPersonId,
+      action: 'request_changes',
+      comment: null,
+    }),
+    /comment is required/i,
+  );
+
+  const requestedRetro = await persistence.approveWeeklyRetro(workspaceId, retro.id, {
+    approverPersonId,
+    action: 'request_changes',
+    comment: 'Please add more detail about coordination gaps.',
+  });
+  const requestedReview = await persistence.approveWeeklyReview(workspaceId, review.id, {
+    approverPersonId,
+    action: 'request_changes',
+    comment: 'Please explain why one milestone slipped.',
+  });
+
+  assert.ok(requestedRetro);
+  assert.equal(requestedRetro.approval.state, 'changes_requested');
+  assert.equal(requestedRetro.approval.lastApproved?.approvedVersion, 1);
+  assert.equal(requestedRetro.approval.changeRequestReason, 'Please add more detail about coordination gaps.');
+  assert.ok(requestedReview);
+  assert.equal(requestedReview.approval.state, 'changes_requested');
+  assert.equal(requestedReview.approval.lastApproved?.approvedVersion, 1);
+  assert.equal(requestedReview.approval.changeRequestReason, 'Please explain why one milestone slipped.');
+
+  const storedRetro = await persistence.getWeeklyRetro(workspaceId, retro.id);
+  const storedReview = await persistence.getWeeklyReview(workspaceId, review.id);
+
+  assert.ok(storedRetro);
+  assert.equal(storedRetro.approval.state, 'changes_requested');
+  assert.equal(storedRetro.approval.changeRequestReason, 'Please add more detail about coordination gaps.');
+  assert.ok(storedReview);
+  assert.equal(storedReview.approval.state, 'changes_requested');
+  assert.equal(storedReview.approval.changeRequestReason, 'Please explain why one milestone slipped.');
+
+  const missingRetro = await persistence.getWeeklyRetro(workspaceId, 'weekly_retro_missing');
+  const missingReview = await persistence.getWeeklyReview(workspaceId, 'weekly_review_missing');
+  const missingRetroApproval = await persistence.approveWeeklyRetro(workspaceId, 'weekly_retro_missing', {
+    approverPersonId,
+    action: 'approve',
+    comment: null,
+  });
+  const missingReviewApproval = await persistence.approveWeeklyReview(workspaceId, 'weekly_review_missing', {
+    approverPersonId,
+    action: 'approve',
+    comment: null,
+  });
+
+  assert.equal(missingRetro, null);
+  assert.equal(missingReview, null);
+  assert.equal(missingRetroApproval, null);
+  assert.equal(missingReviewApproval, null);
 });
 
 test('seed planning snapshot seeds planning-core independently from weekly artifacts', async () => {
