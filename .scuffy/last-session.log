@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session 890bbe3d-4518-4150-a193-8e7be0ea05f4
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Inspected ship-1an0 and partial work on disk. No application code changes were present; only session log metadata was modified. Split the oversized bead into ship-252d (AuthFlow test typings), ship-1ctj (adminData store contracts), and ship-2gwj (AdminPage/component typings, dependent on ship-1ctj). Closed ship-1an0 as superseded by the smaller beads.
+[tokens: 131047in/1344out, cache: 37120r/0w, tools: 25, time: 32749ms]
