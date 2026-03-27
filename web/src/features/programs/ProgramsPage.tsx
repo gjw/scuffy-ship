@@ -2,7 +2,13 @@ import { useMemo, useState } from 'react';
 
 import type { AppRoute } from '../../app/routes.js';
 import { Badge, IssueSummaryTable, ProgramSummaryCard } from '../work/WorkSections.js';
-import { filterPrograms, getBacklogIssues, getProgramIssues, getProgramProjects } from '../work/workData.js';
+import {
+  createProgramListQuery,
+  filterPrograms,
+  getBacklogIssues,
+  getProgramIssues,
+  getProgramProjects,
+} from '../work/workData.js';
 import { mergeStyles, workStyles } from '../work/workStyles.js';
 
 interface ProgramsPageProps {
@@ -12,12 +18,11 @@ interface ProgramsPageProps {
 export function ProgramsPage({ route }: ProgramsPageProps) {
   const programList = useMemo(
     () =>
-      filterPrograms({
-        cursor: null,
-        limit: 50,
-        search: null,
-        visibility: route.visibility,
-      }),
+      filterPrograms(
+        createProgramListQuery({
+          visibility: route.visibility,
+        }),
+      ),
     [route.visibility],
   );
   const [selectedProgramId, setSelectedProgramId] = useState<string>(programList[0]?.id ?? '');

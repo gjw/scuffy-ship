@@ -2,7 +2,14 @@ import { useMemo, useState } from 'react';
 
 import type { AppRoute } from '../../app/routes.js';
 import { Badge, IssueSummaryTable, ProjectSummaryCard } from '../work/WorkSections.js';
-import { filterProjects, getProgram, getProjectIssues, getProgramProjects, programs } from '../work/workData.js';
+import {
+  createProjectListQuery,
+  filterProjects,
+  getProgram,
+  getProjectIssues,
+  getProgramProjects,
+  programs,
+} from '../work/workData.js';
 import { mergeStyles, workStyles } from '../work/workStyles.js';
 
 interface ProjectsPageProps {
@@ -17,13 +24,11 @@ export function ProjectsPage({ route }: ProjectsPageProps) {
   const [selectedProgramId, setSelectedProgramId] = useState<string>('all');
   const projectList = useMemo(
     () =>
-      filterProjects({
-        cursor: null,
-        limit: 50,
-        programId: selectedProgramId === 'all' ? null : selectedProgramId,
-        ownerPersonId: null,
-        search: null,
-      }),
+      filterProjects(
+        createProjectListQuery({
+          programId: selectedProgramId === 'all' ? null : selectedProgramId,
+        }),
+      ),
     [selectedProgramId],
   );
   const [selectedProjectId, setSelectedProjectId] = useState<string>(projectList[0]?.id ?? '');
