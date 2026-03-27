@@ -97,11 +97,14 @@ export interface WorkspaceMembershipStatusUpdateRequest {
   status: Exclude<WorkspaceMembershipStatus, 'active'>;
 }
 
+export type TeamDirectoryAccountLinkStatus = 'linked' | 'unlinked' | 'unresolved';
+
 export interface PersonListQuery extends PageRequest {
   search: string | null;
   managerPersonId: EntityId | null;
   includeHidden: boolean;
   userAccountId: EntityId | null;
+  accountLinkStatus: TeamDirectoryAccountLinkStatus | null;
 }
 
 export interface ProgramListQuery extends PageRequest {
@@ -413,18 +416,30 @@ export interface MyWeekResponse {
   planning: MyWeekSprintSummary[];
 }
 
+export interface TeamDirectoryEntryAccountSummary {
+  requestedUserAccountRef: PersonUserAccountRef | null;
+  resolvedUserAccountId: EntityId | null;
+  linkStatus: TeamDirectoryAccountLinkStatus;
+}
+
 export interface TeamDirectoryEntry {
   person: Person;
   manager: Person | null;
   userAccount: UserAccount | null;
+  account: TeamDirectoryEntryAccountSummary;
+}
+
+export interface TeamDirectoryResponseAccountSummary {
+  linkedUserAccountIds: EntityId[];
+  unresolvedUserAccountRefs: PersonUserAccountRef[];
+  unlinkedPeopleCount: number;
 }
 
 export interface TeamDirectoryResponse extends PageResponse<TeamDirectoryEntry> {
   totalCount: number;
   appliedQuery: PersonListQuery;
   includedHidden: boolean;
-  linkedUserAccountIds: EntityId[];
-  unresolvedUserAccountRefs: PersonUserAccountRef[];
+  accountSummary: TeamDirectoryResponseAccountSummary;
 }
 export type ProgramListResponse = PageResponse<Program>;
 export type ProjectListResponse = PageResponse<Project>;

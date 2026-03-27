@@ -871,7 +871,12 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         if (query.managerPersonId !== null && person.reportsToPersonId !== query.managerPersonId) {
           return false;
         }
+        const userAccount = person.userId === null ? null : usersById.get(person.userId)?.account ?? null;
+        const accountLinkStatus = person.userId === null ? 'unlinked' : userAccount === null ? 'unresolved' : 'linked';
         if (query.userAccountId !== null && person.userId !== query.userAccountId) {
+          return false;
+        }
+        if (query.accountLinkStatus !== null && accountLinkStatus !== query.accountLinkStatus) {
           return false;
         }
         if (normalizedSearch !== null && normalizedSearch.length > 0) {
@@ -881,15 +886,24 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       });
 
       const pagedPeople = applyPage(filtered, query.cursor, query.limit);
-      const items = pagedPeople.map((person) => ({
-        person,
-        manager: person.reportsToPersonId === null ? null : peopleById.get(person.reportsToPersonId) ?? null,
-        userAccount: person.userId === null ? null : usersById.get(person.userId)?.account ?? null,
-      }));
-      const linkedUserAccountIds = Array.from(new Set(items.flatMap((entry) => (entry.userAccount === null ? [] : [entry.userAccount.id]))));
+      const items = pagedPeople.map((person) => {
+        const userAccount = person.userId === null ? null : usersById.get(person.userId)?.account ?? null;
+        const linkStatus = person.userId === null ? 'unlinked' : userAccount === null ? 'unresolved' : 'linked';
+        return {
+          person,
+          manager: person.reportsToPersonId === null ? null : peopleById.get(person.reportsToPersonId) ?? null,
+          userAccount,
+          account: {
+            requestedUserAccountRef: person.userId === null ? null : { userId: person.userId },
+            resolvedUserAccountId: userAccount?.id ?? null,
+            linkStatus,
+          },
+        };
+      });
+      const linkedUserAccountIds = Array.from(new Set(items.flatMap((entry) => (entry.account.resolvedUserAccountId === null ? [] : [entry.account.resolvedUserAccountId]))));
       const unresolvedUserAccountRefs = items.flatMap((entry) => (
-        entry.person.userId !== null && entry.userAccount === null
-          ? [{ userId: entry.person.userId }]
+        entry.account.linkStatus === 'unresolved' && entry.account.requestedUserAccountRef !== null
+          ? [entry.account.requestedUserAccountRef]
           : []
       ));
       return {
@@ -901,8 +915,11 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
           search: normalizedSearch,
         },
         includedHidden: query.includeHidden,
-        linkedUserAccountIds,
-        unresolvedUserAccountRefs,
+        accountSummary: {
+          linkedUserAccountIds,
+          unresolvedUserAccountRefs,
+          unlinkedPeopleCount: items.filter((entry) => entry.account.linkStatus === 'unlinked').length,
+        },
       } satisfies TeamDirectoryResponse;
     },
     async getPerson(workspaceId, personId) {

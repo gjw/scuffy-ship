@@ -591,6 +591,7 @@ export function getTeamDirectoryResponse(search: string | undefined): TeamDirect
     managerPersonId: null,
     includeHidden: false,
     userAccountId: null,
+    accountLinkStatus: null,
   };
 
   const filtered = people
@@ -600,21 +601,32 @@ export function getTeamDirectoryResponse(search: string | undefined): TeamDirect
   const items: TeamDirectoryEntry[] = filtered.map((person) => {
     const manager = person.reportsToPersonId === null ? null : getPerson(person.reportsToPersonId);
 
+    const userAccount = person.userAccount === null
+      ? null
+      : {
+          id: person.userAccount.userId,
+          email: person.email,
+          displayName: person.fullName,
+          lastActiveAt: person.updatedAt,
+          createdAt: person.createdAt,
+          updatedAt: person.updatedAt,
+          createdByPersonId: person.createdByPersonId,
+          updatedByPersonId: person.updatedByPersonId,
+        };
+
     return {
       person,
       manager,
-      userAccount: person.userAccount === null
-        ? null
-        : {
-            id: person.userAccount.userId,
-            email: person.email,
-            displayName: person.fullName,
-            lastActiveAt: person.updatedAt,
-            createdAt: person.createdAt,
-            updatedAt: person.updatedAt,
-            createdByPersonId: person.createdByPersonId,
-            updatedByPersonId: person.updatedByPersonId,
-          },
+      userAccount,
+      account: {
+        requestedUserAccountRef: person.userAccount,
+        resolvedUserAccountId: userAccount?.id ?? null,
+        linkStatus: userAccount === null
+          ? person.userAccount === null
+            ? 'unlinked'
+            : 'unresolved'
+          : 'linked',
+      },
     };
   });
 
@@ -624,7 +636,14 @@ export function getTeamDirectoryResponse(search: string | undefined): TeamDirect
     totalCount: items.length,
     appliedQuery,
     includedHidden: false,
-    linkedUserAccountIds: items.flatMap((entry) => (entry.userAccount === null ? [] : [entry.userAccount.id])),
-    unresolvedUserAccountRefs: [],
+    accountSummary: {
+      linkedUserAccountIds: items.flatMap((entry) => (entry.account.resolvedUserAccountId === null ? [] : [entry.account.resolvedUserAccountId])),
+      unresolvedUserAccountRefs: items.flatMap((entry) => (
+        entry.account.linkStatus === 'unresolved' && entry.account.requestedUserAccountRef !== null
+          ? [entry.account.requestedUserAccountRef]
+          : []
+      )),
+      unlinkedPeopleCount: items.filter((entry) => entry.account.linkStatus === 'unlinked').length,
+    },
   };
 }

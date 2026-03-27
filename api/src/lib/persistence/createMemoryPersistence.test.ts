@@ -1474,6 +1474,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
     managerPersonId: null,
     includeHidden: false,
     userAccountId: null,
+    accountLinkStatus: null,
     limit: 50,
     cursor: null,
   });
@@ -1484,6 +1485,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
     managerPersonId: personId,
     includeHidden: true,
     userAccountId: null,
+    accountLinkStatus: null,
     limit: 50,
     cursor: null,
   });
@@ -1494,6 +1496,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
     managerPersonId: null,
     includeHidden: true,
     userAccountId: 'user-managed',
+    accountLinkStatus: null,
     limit: 50,
     cursor: null,
   });
@@ -1504,20 +1507,26 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
     managerPersonId: null,
     includeHidden: false,
     userAccountId: null,
+    accountLinkStatus: null,
     limit: 1,
     cursor: null,
   });
   assert.deepEqual(pagedDirectory.items.map((entry) => entry.person.id), [managedPerson.id]);
+  assert.equal(pagedDirectory.items[0]?.account.linkStatus, 'linked');
   assert.equal(pagedDirectory.totalCount, 2);
   assert.equal(pagedDirectory.nextCursor, '1');
   assert.equal(pagedDirectory.appliedQuery.search, 'person');
-  assert.deepEqual(pagedDirectory.linkedUserAccountIds, ['user-managed']);
+  assert.equal(pagedDirectory.appliedQuery.accountLinkStatus, null);
+  assert.deepEqual(pagedDirectory.accountSummary.linkedUserAccountIds, ['user-managed']);
+  assert.equal(pagedDirectory.accountSummary.unlinkedPeopleCount, 0);
+  assert.deepEqual(pagedDirectory.accountSummary.unresolvedUserAccountRefs, []);
 
   const pagedDirectoryNext = await persistence.listPeopleDirectory(workspaceId, {
     search: 'person',
     managerPersonId: null,
     includeHidden: false,
     userAccountId: null,
+    accountLinkStatus: null,
     limit: 1,
     cursor: pagedDirectory.nextCursor,
   });

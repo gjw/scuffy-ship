@@ -143,6 +143,10 @@ export const readPersonListQuery = (url: URL): PersonListQuery => ({
   managerPersonId: url.searchParams.get('managerPersonId'),
   includeHidden: url.searchParams.get('includeHidden') === 'true',
   userAccountId: url.searchParams.get('userAccountId'),
+  accountLinkStatus: ((): PersonListQuery['accountLinkStatus'] => {
+    const value = url.searchParams.get('accountLinkStatus');
+    return value === 'linked' || value === 'unlinked' || value === 'unresolved' ? value : null;
+  })(),
 });
 
 export const requireRouteParam = (params: Readonly<Record<string, string | undefined>>, key: string): string => {
