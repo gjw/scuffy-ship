@@ -1,12 +1,28 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { AuthResponse, SessionStatus, UserAccount, Workspace, WorkspaceMembership } from '@ship/shared';
+import type {
+  AuthResponse,
+  LoginRequest,
+  RegisterRequest,
+  SessionStatus,
+  UserAccount,
+  Workspace,
+  WorkspaceMembership,
+} from '@ship/shared';
 
-const authClientMocks = vi.hoisted(() => ({
+interface AuthClientMockContract {
+  getSessionStatus: ReturnType<typeof vi.fn<(sessionToken: string) => Promise<SessionStatus>>>;
+  refreshSession: ReturnType<typeof vi.fn<(sessionToken: string) => Promise<AuthResponse>>>;
+  login: ReturnType<typeof vi.fn<(request: LoginRequest) => Promise<AuthResponse>>>;
+  register: ReturnType<typeof vi.fn<(request: RegisterRequest) => Promise<AuthResponse>>>;
+  logout: ReturnType<typeof vi.fn<(sessionToken: string) => Promise<{ ok: boolean }>>>;
+}
+
+const authClientMocks = vi.hoisted<AuthClientMockContract>(() => ({
   getSessionStatus: vi.fn<(sessionToken: string) => Promise<SessionStatus>>(),
   refreshSession: vi.fn<(sessionToken: string) => Promise<AuthResponse>>(),
-  login: vi.fn(),
-  register: vi.fn(),
+  login: vi.fn<(request: LoginRequest) => Promise<AuthResponse>>(),
+  register: vi.fn<(request: RegisterRequest) => Promise<AuthResponse>>(),
   logout: vi.fn<(sessionToken: string) => Promise<{ ok: boolean }>>(),
 }));
 
