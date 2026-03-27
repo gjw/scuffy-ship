@@ -363,7 +363,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       return;
     }
 
-    if (![1, 2, 3, 4, 5].includes(rating)) {
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       throw new Error('rating must be null or an integer between 1 and 5.');
     }
   };

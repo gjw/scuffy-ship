@@ -9,6 +9,7 @@ export * from './domain/invariants.js';
 export type {
   MyWeekResponse,
   MyWeekSprintSummary,
+  ProgramWriteInput,
   SprintDetailResponse,
   SprintStatusActionRequest,
   SprintUpdateInput,
