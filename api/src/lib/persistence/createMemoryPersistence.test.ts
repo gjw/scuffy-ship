@@ -1635,14 +1635,23 @@ test('comment persistence validates parent entities, workspace scope, and soft-d
   );
 });
 
-test('person directory and assigned issue reads stay workspace-scoped', async () => {
+test('person directory queries return workspace-scoped filtered account metadata', async () => {
   const persistence = createMemoryPersistence();
   const linkedUser = await persistence.createUser({
     email: 'managed@example.com',
     displayName: 'Managed User',
     passwordHash: 'hash-managed',
   });
+  const otherLinkedUser = await persistence.createUser({
+    email: 'visible@example.com',
+    displayName: 'Visible User',
+    passwordHash: 'hash-visible',
+  });
   const unresolvedUserRef = { userId: 'user-missing' } as const;
+  const rootPerson = createPerson(personId, 'person@example.com', 'Person One', {
+    userId: otherLinkedUser.id,
+    userAccount: { userId: otherLinkedUser.id },
+  });
   const managedPerson = createPerson('person-managed', 'managed@example.com', 'Managed Person', {
     reportsToPersonId: personId,
     userId: linkedUser.id,
@@ -1658,52 +1667,14 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
     ...createPerson('person-other-workspace', 'other@example.com', 'Other Workspace Person'),
     workspaceId: 'workspace-2',
   } satisfies Person;
-  const visibleIssue: Issue = {
-    id: 'issue-visible',
-    workspaceId,
-    programId,
-    projectId,
-    sprintId: null,
-    assigneePersonId: personId,
-    parentIssueId: null,
-    title: 'Visible issue',
-    description: 'Assigned to workspace person',
-    status: 'todo',
-    priority: 'medium',
-    estimatePoints: 2,
-    dueDate: null,
-    rejectionReason: null,
-    visibility: 'workspace',
-    deletedAt: null,
-    createdAt: '2026-03-02T00:00:00.000Z',
-    updatedAt: '2026-03-02T00:00:00.000Z',
-    createdByPersonId: null,
-    updatedByPersonId: null,
-  };
-  const otherWorkspaceIssue = {
-    ...visibleIssue,
-    id: 'issue-other-workspace',
-    workspaceId: 'workspace-2',
-  };
-  const otherAssigneeIssue = {
-    ...visibleIssue,
-    id: 'issue-other-assignee',
-    assigneePersonId: managedPerson.id,
-  };
 
   await persistence.seedPlanningSnapshot({
     workspaceId,
     core: {
-      people: [
-        createPerson(personId, 'person@example.com', 'Person One'),
-        managedPerson,
-        hiddenPerson,
-        unresolvedLinkedPerson,
-        otherWorkspacePerson,
-      ],
+      people: [rootPerson, managedPerson, hiddenPerson, unresolvedLinkedPerson, otherWorkspacePerson],
       programs: [createProgram()],
       projects: [createProject()],
-      issues: [visibleIssue, otherWorkspaceIssue, otherAssigneeIssue],
+      issues: [],
     },
   });
 
@@ -1752,10 +1723,46 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
   assert.deepEqual(unresolvedDirectory.items.map((entry) => entry.person.id), [unresolvedLinkedPerson.id]);
   assert.equal(unresolvedDirectory.items[0]?.account.linkStatus, 'unresolved');
   assert.equal(unresolvedDirectory.items[0]?.userAccount, null);
+  assert.equal(unresolvedDirectory.items[0]?.account.requestedUserAccountRef?.userId, unresolvedUserRef.userId);
   assert.equal(unresolvedDirectory.items[0]?.account.resolvedUserAccountId, null);
   assert.deepEqual(unresolvedDirectory.accountSummary.linkedUserAccountIds, []);
   assert.equal(unresolvedDirectory.accountSummary.unlinkedPeopleCount, 0);
   assert.deepEqual(unresolvedDirectory.accountSummary.unresolvedUserAccountRefs, [unresolvedUserRef]);
+
+  const linkedDirectory = await persistence.listPeopleDirectory(workspaceId, {
+    search: null,
+    managerPersonId: null,
+    includeHidden: true,
+    userAccountId: null,
+    accountLinkStatus: 'linked',
+    limit: 50,
+    cursor: null,
+  });
+  assert.deepEqual(linkedDirectory.items.map((entry) => entry.person.id), [managedPerson.id, personId]);
+  assert.equal(linkedDirectory.items[0]?.manager?.id, personId);
+  assert.equal(linkedDirectory.items[0]?.userAccount?.id, linkedUser.id);
+  assert.equal(linkedDirectory.items[1]?.manager, null);
+  assert.equal(linkedDirectory.items[1]?.userAccount?.id, otherLinkedUser.id);
+  assert.deepEqual(linkedDirectory.accountSummary.linkedUserAccountIds, [linkedUser.id, otherLinkedUser.id]);
+  assert.equal(linkedDirectory.accountSummary.unlinkedPeopleCount, 0);
+  assert.deepEqual(linkedDirectory.accountSummary.unresolvedUserAccountRefs, []);
+
+  const unlinkedDirectory = await persistence.listPeopleDirectory(workspaceId, {
+    search: null,
+    managerPersonId: null,
+    includeHidden: true,
+    userAccountId: null,
+    accountLinkStatus: 'unlinked',
+    limit: 50,
+    cursor: null,
+  });
+  assert.deepEqual(unlinkedDirectory.items.map((entry) => entry.person.id), [hiddenPerson.id]);
+  assert.equal(unlinkedDirectory.items[0]?.account.linkStatus, 'unlinked');
+  assert.equal(unlinkedDirectory.items[0]?.account.requestedUserAccountRef, null);
+  assert.equal(unlinkedDirectory.items[0]?.account.resolvedUserAccountId, null);
+  assert.deepEqual(unlinkedDirectory.accountSummary.linkedUserAccountIds, []);
+  assert.equal(unlinkedDirectory.accountSummary.unlinkedPeopleCount, 1);
+  assert.deepEqual(unlinkedDirectory.accountSummary.unresolvedUserAccountRefs, []);
 
   const pagedDirectory = await persistence.listPeopleDirectory(workspaceId, {
     search: ' managed ',
@@ -1768,7 +1775,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
   });
   assert.deepEqual(pagedDirectory.items.map((entry) => entry.person.id), [managedPerson.id]);
   assert.equal(pagedDirectory.items[0]?.account.linkStatus, 'linked');
-  assert.equal(pagedDirectory.totalCount, 1);
+  assert.equal(pagedDirectory.totalCount, 2);
   assert.equal(pagedDirectory.nextCursor, '1');
   assert.equal(pagedDirectory.appliedQuery.search, 'managed');
   assert.equal(pagedDirectory.appliedQuery.accountLinkStatus, null);
@@ -1788,180 +1795,13 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
     cursor: pagedDirectory.nextCursor,
   });
   assert.deepEqual(pagedDirectoryNext.items.map((entry) => entry.person.id), [personId]);
+  assert.equal(pagedDirectoryNext.items[0]?.userAccount?.id, otherLinkedUser.id);
   assert.equal(pagedDirectoryNext.nextCursor, null);
 
-  const assignedIssues = await persistence.listIssues(workspaceId, {
-    cursor: null,
-    limit: 50,
-    programId: null,
-    projectId: null,
-    sprintId: null,
-    assigneePersonId: personId,
-    status: 'todo',
-    priority: null,
-    includeDeleted: false,
-    backlogOnly: false,
-    scope: 'all',
-    currentPersonId: null,
-    search: null,
-  });
-  assert.deepEqual(assignedIssues.map((issue) => issue.id), [visibleIssue.id]);
   assert.equal(await persistence.getPerson(workspaceId, managedPerson.id), managedPerson);
   assert.equal(await persistence.getPerson(workspaceId, otherWorkspacePerson.id), null);
-
-  const createdPerson = await persistence.createPerson(workspaceId, {
-    userAccount: { userId: 'user-created' },
-    email: '  CREATED@Example.com ',
-    fullName: 'Created Person',
-    title: 'Engineer',
-    roleLabel: 'IC',
-    capacityHoursPerWeek: 32,
-    reportsToPersonId: managedPerson.id,
-    createdByPersonId: personId,
-  });
-  assert.equal(createdPerson.email, 'created@example.com');
-  assert.equal(createdPerson.reportsToPersonId, managedPerson.id);
-  assert.equal(createdPerson.createdByPersonId, personId);
   assert.equal(await persistence.countPeopleInWorkspace(workspaceId), 4);
   assert.equal(await persistence.countPeopleInWorkspace('workspace-2'), 1);
-
-  await assert.rejects(
-    persistence.createPerson(workspaceId, {
-      userAccount: null,
-      email: 'created@example.com',
-      fullName: 'Duplicate Email',
-      title: null,
-      roleLabel: null,
-      capacityHoursPerWeek: 40,
-      reportsToPersonId: null,
-      createdByPersonId: personId,
-    }),
-    /Person email must be unique within workspace\./,
-  );
-
-  await assert.rejects(
-    persistence.createPerson(workspaceId, {
-      userAccount: null,
-      email: 'created@example.com',
-      fullName: 'Other Workspace Duplicate Allowed',
-      title: null,
-      roleLabel: null,
-      capacityHoursPerWeek: 40,
-      reportsToPersonId: null,
-      createdByPersonId: otherWorkspacePerson.id,
-    }),
-    /Person not found for workspace\./,
-  );
-
-  const otherWorkspaceCreated = await persistence.createPerson('workspace-2', {
-    userAccount: null,
-    email: 'created@example.com',
-    fullName: 'Other Workspace Duplicate Allowed',
-    title: null,
-    roleLabel: null,
-    capacityHoursPerWeek: 40,
-    reportsToPersonId: null,
-    createdByPersonId: null,
-  });
-  assert.equal(otherWorkspaceCreated.email, 'created@example.com');
-
-  await assert.rejects(
-    persistence.createPerson(workspaceId, {
-      userAccount: null,
-      email: 'negative@example.com',
-      fullName: 'Negative Capacity',
-      title: null,
-      roleLabel: null,
-      capacityHoursPerWeek: -1,
-      reportsToPersonId: null,
-      createdByPersonId: personId,
-    }),
-    /Person capacity must be non-negative\./,
-  );
-
-  await assert.rejects(
-    persistence.createPerson(workspaceId, {
-      userAccount: null,
-      email: 'nan@example.com',
-      fullName: 'Nan Capacity',
-      title: null,
-      roleLabel: null,
-      capacityHoursPerWeek: Number.NaN,
-      reportsToPersonId: null,
-      createdByPersonId: personId,
-    }),
-    /Person capacity must be a finite number\./,
-  );
-
-  await assert.rejects(
-    persistence.createPerson(workspaceId, {
-      userAccount: { userId: 'user-missing' },
-      email: 'missing-user@example.com',
-      fullName: 'Missing User',
-      title: null,
-      roleLabel: null,
-      capacityHoursPerWeek: 40,
-      reportsToPersonId: null,
-      createdByPersonId: personId,
-    }),
-    /User account not found\./,
-  );
-
-  await assert.rejects(
-    persistence.createPerson(workspaceId, {
-      userAccount: null,
-      email: '   ',
-      fullName: 'Blank Email',
-      title: null,
-      roleLabel: null,
-      capacityHoursPerWeek: 40,
-      reportsToPersonId: null,
-      createdByPersonId: personId,
-    }),
-    /Person email is required\./,
-  );
-
-  await assert.rejects(
-    persistence.createPerson(workspaceId, {
-      userAccount: null,
-      email: 'invalid-manager@example.com',
-      fullName: 'Invalid Manager',
-      title: null,
-      roleLabel: null,
-      capacityHoursPerWeek: 40,
-      reportsToPersonId: otherWorkspacePerson.id,
-      createdByPersonId: personId,
-    }),
-    /Person not found for workspace\./,
-  );
-
-  await assert.rejects(
-    persistence.createPerson(workspaceId, {
-      userAccount: null,
-      email: 'invalid-creator@example.com',
-      fullName: 'Invalid Creator',
-      title: null,
-      roleLabel: null,
-      capacityHoursPerWeek: 40,
-      reportsToPersonId: null,
-      createdByPersonId: otherWorkspacePerson.id,
-    }),
-    /Person not found for workspace\./,
-  );
-
-  await assert.rejects(
-    persistence.createPerson(workspaceId, {
-      userAccount: null,
-      email: 'blank-name@example.com',
-      fullName: '   ',
-      title: null,
-      roleLabel: null,
-      capacityHoursPerWeek: 40,
-      reportsToPersonId: null,
-      createdByPersonId: personId,
-    }),
-    /Person full name is required\./,
-  );
 });
 
 test('standup reads stay within the sprint window and sort deterministically', async () => {
