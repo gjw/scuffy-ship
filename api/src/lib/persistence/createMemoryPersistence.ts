@@ -34,14 +34,12 @@ import type {
 import type {
   ApprovalActionInput,
   CollaborationActivityFilter,
-  CreateCommentInput,
   CreateIssueInput,
   PersistenceAdapter,
   PersistenceSeedModules,
   SeedPlanningSnapshotInput,
   SessionRecord,
   StandupCreateInput,
-  UpdateCommentInput,
   WeeklyArtifactFilter,
 } from './types.js';
 

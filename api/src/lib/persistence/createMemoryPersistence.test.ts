@@ -544,13 +544,27 @@ test('weekly retro and review lists, detail reads, and approvals enforce lifecyc
 
   const fetchedRetro = await persistence.getWeeklyRetro(workspaceId, retro.id);
   const fetchedReview = await persistence.getWeeklyReview(workspaceId, review.id);
+  const fetchedRetroDetail = await persistence.getWeeklyRetroDetail(workspaceId, retro.id);
+  const fetchedReviewDetail = await persistence.getWeeklyReviewDetail(workspaceId, review.id);
 
   assert.ok(fetchedRetro);
   assert.equal(fetchedRetro.id, retro.id);
   assert.equal(fetchedRetro.approval.state, 'pending');
+  assert.equal(fetchedRetro.approval.currentVersion, 1);
   assert.ok(fetchedReview);
   assert.equal(fetchedReview.id, review.id);
   assert.equal(fetchedReview.approval.state, 'pending');
+  assert.equal(fetchedReview.approval.currentVersion, 1);
+  assert.deepEqual(fetchedRetroDetail, {
+    artifact: fetchedRetro,
+    approval: fetchedRetro.approval,
+    comments: [],
+  });
+  assert.deepEqual(fetchedReviewDetail, {
+    artifact: fetchedReview,
+    approval: fetchedReview.approval,
+    comments: [],
+  });
 
   await assert.rejects(
     persistence.createWeeklyRetro(workspaceId, {
@@ -612,16 +626,19 @@ test('weekly retro and review lists, detail reads, and approvals enforce lifecyc
     actorPersonId: approverPersonId,
   });
 
-  const filter = { sprintId, personId };
-  const listedRetros = await persistence.listWeeklyRetros(workspaceId, filter);
-  const listedReviews = await persistence.listWeeklyReviews(workspaceId, filter);
+  const listedRetros = await persistence.listWeeklyRetros(workspaceId, { sprintId, personId });
+  const listedReviews = await persistence.listWeeklyReviews(workspaceId, { sprintId, personId });
+  const listedSprintRetros = await persistence.listWeeklyRetros(workspaceId, { sprintId, personId: null });
+  const listedSprintReviews = await persistence.listWeeklyReviews(workspaceId, { sprintId, personId: null });
+  const listedPersonRetros = await persistence.listWeeklyRetros(workspaceId, { sprintId: null, personId });
+  const listedPersonReviews = await persistence.listWeeklyReviews(workspaceId, { sprintId: null, personId });
 
   assert.deepEqual(listedRetros.map((entry) => entry.id), [retro.id]);
   assert.deepEqual(listedReviews.map((entry) => entry.id), [review.id]);
-  assert.ok(!listedRetros.some((entry) => entry.id === otherSprintRetro.id));
-  assert.ok(!listedRetros.some((entry) => entry.id === otherPersonRetro.id));
-  assert.ok(!listedReviews.some((entry) => entry.id === otherSprintReview.id));
-  assert.ok(!listedReviews.some((entry) => entry.id === otherPersonReview.id));
+  assert.deepEqual(listedSprintRetros.map((entry) => entry.id), [retro.id, otherPersonRetro.id]);
+  assert.deepEqual(listedSprintReviews.map((entry) => entry.id), [review.id, otherPersonReview.id]);
+  assert.deepEqual(listedPersonRetros.map((entry) => entry.id), [retro.id, otherSprintRetro.id]);
+  assert.deepEqual(listedPersonReviews.map((entry) => entry.id), [review.id, otherSprintReview.id]);
 
   const listedAllRetros = await persistence.listWeeklyRetros(workspaceId, { sprintId: null, personId: null });
   const listedAllReviews = await persistence.listWeeklyReviews(workspaceId, { sprintId: null, personId: null });
@@ -642,12 +659,34 @@ test('weekly retro and review lists, detail reads, and approvals enforce lifecyc
 
   assert.ok(approvedRetro);
   assert.equal(approvedRetro.approval.state, 'approved');
+  assert.equal(approvedRetro.approval.currentVersion, 1);
   assert.equal(approvedRetro.approval.lastApproved?.approverPersonId, approverPersonId);
   assert.equal(approvedRetro.approval.lastApproved?.approvedVersion, 1);
   assert.ok(approvedReview);
   assert.equal(approvedReview.approval.state, 'approved');
+  assert.equal(approvedReview.approval.currentVersion, 1);
   assert.equal(approvedReview.approval.lastApproved?.approverPersonId, approverPersonId);
   assert.equal(approvedReview.approval.lastApproved?.approvedVersion, 1);
+
+  const storedApprovedRetro = await persistence.getWeeklyRetro(workspaceId, retro.id);
+  const storedApprovedReview = await persistence.getWeeklyReview(workspaceId, review.id);
+  const storedApprovedRetroDetail = await persistence.getWeeklyRetroDetail(workspaceId, retro.id);
+  const storedApprovedReviewDetail = await persistence.getWeeklyReviewDetail(workspaceId, review.id);
+
+  assert.ok(storedApprovedRetro);
+  assert.equal(storedApprovedRetro.approval.state, 'approved');
+  assert.ok(storedApprovedReview);
+  assert.equal(storedApprovedReview.approval.state, 'approved');
+  assert.deepEqual(storedApprovedRetroDetail, {
+    artifact: storedApprovedRetro,
+    approval: storedApprovedRetro.approval,
+    comments: [],
+  });
+  assert.deepEqual(storedApprovedReviewDetail, {
+    artifact: storedApprovedReview,
+    approval: storedApprovedReview.approval,
+    comments: [],
+  });
 
   await assert.rejects(
     persistence.approveWeeklyRetro(workspaceId, retro.id, {
@@ -679,15 +718,21 @@ test('weekly retro and review lists, detail reads, and approvals enforce lifecyc
 
   assert.ok(requestedRetro);
   assert.equal(requestedRetro.approval.state, 'changes_requested');
+  assert.equal(requestedRetro.approval.currentVersion, 1);
   assert.equal(requestedRetro.approval.lastApproved?.approvedVersion, 1);
+  assert.equal(requestedRetro.approval.changesRequestedByPersonId, approverPersonId);
   assert.equal(requestedRetro.approval.changeRequestReason, 'Please add more detail about coordination gaps.');
   assert.ok(requestedReview);
   assert.equal(requestedReview.approval.state, 'changes_requested');
+  assert.equal(requestedReview.approval.currentVersion, 1);
   assert.equal(requestedReview.approval.lastApproved?.approvedVersion, 1);
+  assert.equal(requestedReview.approval.changesRequestedByPersonId, approverPersonId);
   assert.equal(requestedReview.approval.changeRequestReason, 'Please explain why one milestone slipped.');
 
   const storedRetro = await persistence.getWeeklyRetro(workspaceId, retro.id);
   const storedReview = await persistence.getWeeklyReview(workspaceId, review.id);
+  const storedRetroDetail = await persistence.getWeeklyRetroDetail(workspaceId, retro.id);
+  const storedReviewDetail = await persistence.getWeeklyReviewDetail(workspaceId, review.id);
 
   assert.ok(storedRetro);
   assert.equal(storedRetro.approval.state, 'changes_requested');
@@ -695,9 +740,21 @@ test('weekly retro and review lists, detail reads, and approvals enforce lifecyc
   assert.ok(storedReview);
   assert.equal(storedReview.approval.state, 'changes_requested');
   assert.equal(storedReview.approval.changeRequestReason, 'Please explain why one milestone slipped.');
+  assert.deepEqual(storedRetroDetail, {
+    artifact: storedRetro,
+    approval: storedRetro.approval,
+    comments: [],
+  });
+  assert.deepEqual(storedReviewDetail, {
+    artifact: storedReview,
+    approval: storedReview.approval,
+    comments: [],
+  });
 
   const missingRetro = await persistence.getWeeklyRetro(workspaceId, 'weekly_retro_missing');
   const missingReview = await persistence.getWeeklyReview(workspaceId, 'weekly_review_missing');
+  const missingRetroDetail = await persistence.getWeeklyRetroDetail(workspaceId, 'weekly_retro_missing');
+  const missingReviewDetail = await persistence.getWeeklyReviewDetail(workspaceId, 'weekly_review_missing');
   const missingRetroApproval = await persistence.approveWeeklyRetro(workspaceId, 'weekly_retro_missing', {
     approverPersonId,
     action: 'approve',
@@ -711,6 +768,8 @@ test('weekly retro and review lists, detail reads, and approvals enforce lifecyc
 
   assert.equal(missingRetro, null);
   assert.equal(missingReview, null);
+  assert.equal(missingRetroDetail, null);
+  assert.equal(missingReviewDetail, null);
   assert.equal(missingRetroApproval, null);
   assert.equal(missingReviewApproval, null);
 });
