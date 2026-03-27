@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session e856691e-703c-4bb3-818f-80db82da418c
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Completed requested recovery for oversized bead ship-3p7t. Read the bead, inspected current persistence and route stub state, created three smaller follow-on beads (ship-l78c, ship-35er, ship-24i2), and closed the original bead.
+[tokens: 147051in/1740out, cache: 37120r/0w, tools: 30, time: 34878ms]
