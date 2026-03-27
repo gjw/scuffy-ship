@@ -2,3 +2,6 @@ MCP server "mail" failed to connect: fetch failed
 Scuffy headless — session 815d4655-f8a6-4d5e-bcb8-59e8f681ad10
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 16 lesson(s)]
+
+Escalated (blocked): Unable to start work because claimBead failed with a non-retryable database error: "cursor must be on a leaf to delete" while attempting to claim ship-33ta. No bead assignment is available until bead claiming is working or a specific bead ID is provided.
+[tokens: 12166in/90out, cache: 5376r/0w, tools: 2, time: 8956ms]
