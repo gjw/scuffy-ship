@@ -7,7 +7,11 @@ import type {
   Person,
   PersonListQuery,
   Program,
+  ProgramListQuery,
+  ProgramWriteInput,
   Project,
+  ProjectListQuery,
+  ProjectWriteInput,
   Sprint,
   SprintDetailResponse,
   SprintListQuery,
@@ -84,6 +88,10 @@ export interface ApprovalActionInput {
   approverPersonId: EntityId;
   action: 'approve' | 'request_changes';
   comment: string | null;
+}
+
+export interface ProgramMutationInput extends ProgramWriteInput {
+  actorPersonId: EntityId | null;
 }
 
 export interface CreateIssueInput {

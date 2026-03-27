@@ -47,12 +47,14 @@ export interface PersonListQuery extends PageRequest {
 export interface ProgramListQuery extends PageRequest {
   search: string | null;
   visibility: EntityVisibility | null;
+  includeDeleted: boolean;
 }
 
 export interface ProjectListQuery extends PageRequest {
   programId: EntityId | null;
   ownerPersonId: EntityId | null;
   search: string | null;
+  includeDeleted: boolean;
 }
 
 export type IssueListScope = 'all' | 'backlog' | 'triage' | 'completed' | 'my-work';
@@ -114,6 +116,18 @@ export interface IssueWriteInput {
   visibility: EntityVisibility;
 }
 
+export interface ProgramWriteInput {
+  name: string;
+  description: string;
+  visibility: EntityVisibility;
+  emoji: string | null;
+  color: string | null;
+  responsiblePersonId: EntityId | null;
+  accountablePersonId: EntityId | null;
+  consultedPersonIds: EntityId[];
+  informedPersonIds: EntityId[];
+}
+
 export interface ProjectWriteInput {
   programId: EntityId;
   ownerPersonId: EntityId | null;
@@ -123,6 +137,10 @@ export interface ProjectWriteInput {
   impact: IceScoreValue;
   confidence: IceScoreValue;
   ease: IceScoreValue;
+  responsiblePersonId: EntityId | null;
+  accountablePersonId: EntityId | null;
+  consultedPersonIds: EntityId[];
+  informedPersonIds: EntityId[];
 }
 
 export interface SprintWriteInput {
