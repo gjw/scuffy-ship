@@ -876,7 +876,7 @@ test('team directory and person detail responses respect visibility and missing 
 
   const personResponse = await app.handleRequest({
     method: 'GET',
-    url: new URL(`http://localhost/team/${personId}`),
+    url: new URL(`http://localhost/people/${personId}`),
     requestId: 'req-person-detail',
     headers: { 'x-workspace-id': workspaceId },
   });
@@ -884,7 +884,7 @@ test('team directory and person detail responses respect visibility and missing 
 
   const assignedIssuesResponse = await app.handleRequest({
     method: 'GET',
-    url: new URL(`http://localhost/team/${personId}/assigned-issues`),
+    url: new URL(`http://localhost/people/${personId}/issues`),
     requestId: 'req-person-assigned-issues',
     headers: { 'x-workspace-id': workspaceId },
   });
@@ -892,7 +892,7 @@ test('team directory and person detail responses respect visibility and missing 
 
   const missingAssignedIssuesResponse = await app.handleRequest({
     method: 'GET',
-    url: new URL('http://localhost/team/missing/assigned-issues'),
+    url: new URL('http://localhost/people/missing/issues'),
     requestId: 'req-person-assigned-issues-missing',
     headers: { 'x-workspace-id': workspaceId },
   });
@@ -901,7 +901,7 @@ test('team directory and person detail responses respect visibility and missing 
 
   const missingPersonResponse = await app.handleRequest({
     method: 'GET',
-    url: new URL('http://localhost/team/missing'),
+    url: new URL('http://localhost/people/missing'),
     requestId: 'req-person-missing',
     headers: { 'x-workspace-id': workspaceId },
   });
