@@ -2,3 +2,6 @@ MCP server "mail" failed to connect: fetch failed
 Scuffy headless — session 8d93eb5c-e9a5-4367-a30c-35bd8e36d28b
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 16 lesson(s)]
+
+Escalated (blocked): Unable to start work because claimBead failed with a non-retryable database error from the bead system: malformed SQLite record blob while claiming the next assignment.
+[tokens: 12162in/67out, cache: 5376r/0w, tools: 2, time: 9587ms]
