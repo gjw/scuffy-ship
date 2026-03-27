@@ -36,6 +36,7 @@ import type {
   ApprovalActionInput,
   CollaborationActivityFilter,
   CreateIssueInput,
+  DirectoryAccountLinkStatus,
   PersistenceAdapter,
   PersistenceSeedModules,
   SeedPlanningSnapshotInput,
@@ -948,7 +949,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
         }
         const requestedUserAccountId = person.userAccount?.userId ?? null;
         const userAccount = requestedUserAccountId === null ? null : usersById.get(requestedUserAccountId)?.account ?? null;
-        const accountLinkStatus = requestedUserAccountId === null ? 'unlinked' : userAccount === null ? 'unresolved' : 'linked';
+        const accountLinkStatus: DirectoryAccountLinkStatus = requestedUserAccountId === null ? 'unlinked' : userAccount === null ? 'unresolved' : 'linked';
         if (query.userAccountId !== null && person.userAccount?.userId !== query.userAccountId) {
           return false;
         }
@@ -965,7 +966,7 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       const items = pagedPeople.map((person) => {
         const requestedUserAccountId = person.userAccount?.userId ?? null;
         const userAccount = requestedUserAccountId === null ? null : usersById.get(requestedUserAccountId)?.account ?? null;
-        const linkStatus = requestedUserAccountId === null ? 'unlinked' : userAccount === null ? 'unresolved' : 'linked';
+        const linkStatus: DirectoryAccountLinkStatus = requestedUserAccountId === null ? 'unlinked' : userAccount === null ? 'unresolved' : 'linked';
         return {
           person,
           manager: person.reportsToPersonId === null ? null : peopleById.get(person.reportsToPersonId) ?? null,

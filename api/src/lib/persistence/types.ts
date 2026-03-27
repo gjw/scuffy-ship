@@ -24,6 +24,7 @@ import type {
   SprintWriteInput,
   Standup,
   TeamDirectoryAccountLinkStatus,
+  TeamDirectoryEntryAccountSummary,
   TeamDirectoryResponse,
   TeamDirectoryResponseAccountSummary,
   UserAccount,
@@ -316,15 +317,16 @@ export interface PersistenceAdapter {
 
 export interface CreatePersonInput
   extends Pick<Person, 'email' | 'fullName' | 'title' | 'roleLabel' | 'capacityHoursPerWeek' | 'reportsToPersonId'> {
-  userAccount?: PersonUserAccountRef | null;
-  userAccountId?: Person['userId'];
+  userAccount: Person['userAccount'];
   isDirectoryVisible?: Person['isDirectoryVisible'];
   createdByPersonId: EntityId | null;
 }
 
 export type DirectoryAccountLinkStatus = TeamDirectoryAccountLinkStatus;
 
-export interface DirectoryAccountSummary extends TeamDirectoryResponseAccountSummary {}
+export interface DirectoryAccountSummary extends TeamDirectoryEntryAccountSummary {}
+
+export interface DirectoryResponseAccountSummary extends TeamDirectoryResponseAccountSummary {}
 
 export interface SeedPlanningSnapshotModulesInput {
   /** Preferred modular seed contract for additive import workflows. */

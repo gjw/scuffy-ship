@@ -870,6 +870,7 @@ test('seed planning snapshot seeds planning-core independently from weekly artif
     managerPersonId: null,
     includeHidden: true,
     userAccountId: null,
+    accountLinkStatus: null,
     limit: 50,
     cursor: null,
   });
@@ -998,6 +999,7 @@ test('seed planning snapshot seeds weekly artifacts independently from planning 
     managerPersonId: null,
     includeHidden: true,
     userAccountId: null,
+    accountLinkStatus: null,
     limit: 50,
     cursor: null,
   });
@@ -1823,7 +1825,7 @@ test('person directory and assigned issue reads stay workspace-scoped', async ()
   );
 
   const otherWorkspaceCreated = await persistence.createPerson('workspace-2', {
-    userAccountId: null,
+    userAccount: null,
     email: 'created@example.com',
     fullName: 'Other Workspace Duplicate Allowed',
     title: null,
