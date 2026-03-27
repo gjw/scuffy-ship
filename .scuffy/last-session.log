@@ -2,3 +2,6 @@ MCP server "mail" connected (http)
 Scuffy headless — session ac38d738-63d8-49d7-b8f9-609da0ffe4f6
 Working directory: /Users/gjw/dev/scuffy/workspace/ship-rebuild
 [CASS: injected 3 of 50 lesson(s)]
+
+Escalated (need_replan): Reviewed ship-slkm via br show and inspected partial on-disk work. The original scope is already partially implemented, so I split the remaining work into three narrower beads: ship-1rcv (document finalized team directory contract and people invariants), ship-2psz (verify people route query parsing against finalized team contracts), and ship-1tf5 (stabilize focused backend tests for team directory response metadata). Closed ship-slkm as superseded by these smaller beads.
+[tokens: 271288in/1764out, cache: 33408r/0w, tools: 31, time: 46070ms]
