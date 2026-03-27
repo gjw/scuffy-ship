@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import type { Issue, Person, Program, Project, Sprint, Standup } from '@ship/shared';
+import type { Comment, Issue, Person, Program, Project, Sprint, Standup } from '@ship/shared';
 
 import { createMemoryPersistence } from './createMemoryPersistence.js';
 
@@ -161,6 +161,8 @@ const createStandup = (id: string, sprintRef: string | null, standupForDate: str
   createdByPersonId: null,
   updatedByPersonId: null,
 });
+
+const createCommentBody = (text: string): Comment['body'] => text;
 
 const seedPlanningContext = async () => {
   const persistence = createMemoryPersistence();
@@ -1404,6 +1406,199 @@ test('issue persistence enforces workflow transitions, filters, and cancellation
       actorPersonId: personId,
     }),
     /rejectionreason is required/i,
+  );
+});
+
+test('comment persistence validates parent entities, workspace scope, and soft-delete visibility', async () => {
+  const persistence = await seedPlanningContext();
+
+  await persistence.seedPlanningSnapshot({
+    workspaceId,
+    core: {
+      projects: [createProject()],
+      issues: [
+        {
+          id: 'issue-comment-1',
+          workspaceId,
+          programId,
+          projectId,
+          sprintId,
+          assigneePersonId: personId,
+          parentIssueId: null,
+          title: 'Commentable issue',
+          description: 'Has comments',
+          status: 'in_progress',
+          priority: 'high',
+          estimatePoints: 5,
+          dueDate: null,
+          rejectionReason: null,
+          visibility: 'workspace',
+          deletedAt: null,
+          createdAt: '2026-03-05T00:00:00.000Z',
+          updatedAt: '2026-03-05T00:00:00.000Z',
+          createdByPersonId: personId,
+          updatedByPersonId: personId,
+        },
+        {
+          id: 'issue-comment-deleted',
+          workspaceId,
+          programId,
+          projectId,
+          sprintId,
+          assigneePersonId: personId,
+          parentIssueId: null,
+          title: 'Deleted issue',
+          description: 'No longer visible',
+          status: 'backlog',
+          priority: 'low',
+          estimatePoints: null,
+          dueDate: null,
+          rejectionReason: null,
+          visibility: 'workspace',
+          deletedAt: '2026-03-06T00:00:00.000Z',
+          createdAt: '2026-03-05T00:00:00.000Z',
+          updatedAt: '2026-03-06T00:00:00.000Z',
+          createdByPersonId: personId,
+          updatedByPersonId: personId,
+        },
+      ],
+      sprints: [
+        {
+          ...createSprint(),
+          id: 'sprint-comment-deleted',
+          deletedAt: '2026-03-06T00:00:00.000Z',
+        },
+      ],
+    },
+    weeklyArtifacts: {
+      weeklyPlans: [
+        {
+          id: 'weekly-plan-comment-1',
+          workspaceId,
+          sprintId,
+          personId,
+          plan: 'Deliver comments',
+          successCriteria: 'Persistence works',
+          confidencePercent: 80,
+          approval: {
+            state: 'pending',
+            currentVersion: 1,
+            lastApproved: null,
+            changesRequestedByPersonId: null,
+            changesRequestedAt: null,
+            changeRequestReason: null,
+          },
+          visibility: 'workspace',
+          deletedAt: null,
+          createdAt: '2026-03-05T00:00:00.000Z',
+          updatedAt: '2026-03-05T00:00:00.000Z',
+          createdByPersonId: personId,
+          updatedByPersonId: personId,
+        },
+      ],
+    },
+  });
+
+  const rootComment = await persistence.createComment(workspaceId, {
+    parentEntityType: 'issue',
+    parentEntityId: 'issue-comment-1',
+    authorPersonId: personId,
+    parentCommentId: null,
+    body: createCommentBody('Root comment'),
+    visibility: 'workspace',
+  });
+
+  const replyComment = await persistence.createComment(workspaceId, {
+    parentEntityType: 'issue',
+    parentEntityId: 'issue-comment-1',
+    authorPersonId: approverPersonId,
+    parentCommentId: rootComment.id,
+    body: createCommentBody('Reply comment'),
+    visibility: 'workspace',
+  });
+
+  const listedBeforeDelete = await persistence.listComments(workspaceId, {
+    cursor: null,
+    limit: 50,
+    entityType: 'issue',
+    entityId: 'issue-comment-1',
+  });
+  assert.deepEqual(listedBeforeDelete.map((comment) => comment.id), [rootComment.id, replyComment.id]);
+
+  await assert.rejects(
+    persistence.createComment(workspaceId, {
+      parentEntityType: 'issue',
+      parentEntityId: 'issue-comment-deleted',
+      authorPersonId: personId,
+      parentCommentId: null,
+      body: createCommentBody('Should fail'),
+      visibility: 'workspace',
+    }),
+    /Issue not found for workspace\./,
+  );
+
+  await assert.rejects(
+    persistence.listComments(workspaceId, {
+      cursor: null,
+      limit: 50,
+      entityType: 'sprint',
+      entityId: 'sprint-comment-deleted',
+    }),
+    /Sprint not found for workspace\./,
+  );
+
+  await assert.rejects(
+    persistence.createComment(workspaceId, {
+      parentEntityType: 'wiki_page',
+      parentEntityId: 'wiki-1',
+      authorPersonId: personId,
+      parentCommentId: null,
+      body: createCommentBody('Unsupported'),
+      visibility: 'workspace',
+    }),
+    /Comments for wiki pages are not supported by memory persistence\./,
+  );
+
+  await assert.rejects(
+    persistence.createComment(workspaceId, {
+      parentEntityType: 'weekly_plan',
+      parentEntityId: 'weekly-plan-comment-1',
+      authorPersonId: personId,
+      parentCommentId: rootComment.id,
+      body: createCommentBody('Cross-parent reply'),
+      visibility: 'workspace',
+    }),
+    /Parent comment must belong to the same parent entity\./,
+  );
+
+  const updatedComment = await persistence.updateComment(workspaceId, rootComment.id, {
+    body: createCommentBody('Edited root comment'),
+    actorPersonId: approverPersonId,
+  });
+  assert.equal(updatedComment?.updatedByPersonId, approverPersonId);
+  assert.deepEqual(updatedComment?.body, createCommentBody('Edited root comment'));
+
+  const deletedComment = await persistence.deleteComment(workspaceId, replyComment.id, approverPersonId);
+  assert.equal(deletedComment?.deletedAt === null, false);
+
+  const listedAfterDelete = await persistence.listComments(workspaceId, {
+    cursor: null,
+    limit: 50,
+    entityType: 'issue',
+    entityId: 'issue-comment-1',
+  });
+  assert.deepEqual(listedAfterDelete.map((comment) => comment.id), [rootComment.id]);
+
+  await assert.rejects(
+    persistence.createComment(workspaceId, {
+      parentEntityType: 'issue',
+      parentEntityId: 'issue-comment-1',
+      authorPersonId: personId,
+      parentCommentId: replyComment.id,
+      body: createCommentBody('Reply to deleted comment'),
+      visibility: 'workspace',
+    }),
+    /Parent comment not found for workspace\./,
   );
 });
 

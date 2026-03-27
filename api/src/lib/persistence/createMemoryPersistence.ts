@@ -7,6 +7,7 @@ import type {
   ApprovalCapable,
   AuditEntry,
   Comment,
+  CommentParentEntityType,
   EntityId,
   Issue,
   IssueDetailResponse,
@@ -283,6 +284,80 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
     }
 
     return issue;
+  };
+
+  const assertCommentParentEntityExists = (
+    workspaceId: EntityId,
+    parentEntityType: CommentParentEntityType,
+    parentEntityId: EntityId,
+  ): void => {
+    switch (parentEntityType) {
+      case 'program':
+        assertProgramExists(workspaceId, parentEntityId);
+        return;
+      case 'project':
+        getProjectOrThrow(workspaceId, parentEntityId);
+        return;
+      case 'issue':
+        getIssueOrThrow(workspaceId, parentEntityId);
+        return;
+      case 'sprint':
+        getSprintOrThrow(workspaceId, parentEntityId);
+        return;
+      case 'weekly_plan': {
+        const weeklyPlan = weeklyPlansById.get(parentEntityId);
+        if (weeklyPlan === undefined || weeklyPlan.workspaceId !== workspaceId || weeklyPlan.deletedAt !== null) {
+          throw new Error('Weekly plan not found for workspace.');
+        }
+        return;
+      }
+      case 'weekly_retro': {
+        const weeklyRetro = weeklyRetrosById.get(parentEntityId);
+        if (weeklyRetro === undefined || weeklyRetro.workspaceId !== workspaceId || weeklyRetro.deletedAt !== null) {
+          throw new Error('Weekly retro not found for workspace.');
+        }
+        return;
+      }
+      case 'weekly_review': {
+        const weeklyReview = weeklyReviewsById.get(parentEntityId);
+        if (weeklyReview === undefined || weeklyReview.workspaceId !== workspaceId || weeklyReview.deletedAt !== null) {
+          throw new Error('Weekly review not found for workspace.');
+        }
+        return;
+      }
+      case 'standup': {
+        const standup = standupsById.get(parentEntityId);
+        if (standup === undefined || standup.workspaceId !== workspaceId || standup.deletedAt !== null) {
+          throw new Error('Standup not found for workspace.');
+        }
+        return;
+      }
+      case 'wiki_page':
+        throw new Error('Comments for wiki pages are not supported by memory persistence.');
+      default: {
+        const exhaustiveCheck: never = parentEntityType;
+        throw new Error(`Unsupported comment parent entity type: ${exhaustiveCheck}`);
+      }
+    }
+  };
+
+  const assertCommentParentRelationship = (
+    workspaceId: EntityId,
+    input: Pick<Comment, 'parentEntityType' | 'parentEntityId'> & { parentCommentId: EntityId | null },
+  ): void => {
+    assertCommentParentEntityExists(workspaceId, input.parentEntityType, input.parentEntityId);
+
+    if (input.parentCommentId === null) {
+      return;
+    }
+
+    const parentComment = commentsById.get(input.parentCommentId);
+    if (parentComment === undefined || parentComment.workspaceId !== workspaceId || parentComment.deletedAt !== null) {
+      throw new Error('Parent comment not found for workspace.');
+    }
+    if (parentComment.parentEntityType !== input.parentEntityType || parentComment.parentEntityId !== input.parentEntityId) {
+      throw new Error('Parent comment must belong to the same parent entity.');
+    }
   };
 
   const assertIssueRelationships = (
@@ -1189,17 +1264,13 @@ export const createMemoryPersistence = (): PersistenceAdapter => {
       );
     },
     async listComments(workspaceId, query) {
+      assertCommentParentEntityExists(workspaceId, query.entityType, query.entityId);
       return listWorkspaceComments(workspaceId)
         .filter((comment) => comment.parentEntityType === query.entityType && comment.parentEntityId === query.entityId);
     },
     async createComment(workspaceId, input) {
       assertPersonExists(workspaceId, input.authorPersonId);
-      if (input.parentCommentId !== null) {
-        const parentComment = commentsById.get(input.parentCommentId);
-        if (parentComment === undefined || parentComment.workspaceId !== workspaceId || parentComment.deletedAt !== null) {
-          throw new Error('Parent comment not found for workspace.');
-        }
-      }
+      assertCommentParentRelationship(workspaceId, input);
 
       const timestamp = now();
       const comment: Comment = {
