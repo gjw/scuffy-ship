@@ -7,6 +7,7 @@ import type {
   CommentParentEntityType,
   EntityId,
   Issue,
+  IssueDetailResponse,
   IssueListQuery,
   MyWeekResponse,
   Person,
@@ -26,10 +27,11 @@ import type {
   Standup,
   TeamDirectoryResponse,
   UserAccount,
+  WeeklyArtifactDetailResponse,
   WeeklyArtifactQuery,
   WeeklyPlan,
-  WeeklyRetro,
   WeeklyReview,
+  WeeklyRetro,
   Workspace,
   WorkspaceMembership,
   WorkspaceMembershipRole,
@@ -135,6 +137,26 @@ export interface UpdateIssueInput {
 
 export type WeeklyArtifactFilter = Pick<WeeklyArtifactQuery, 'sprintId' | 'personId'>;
 
+export interface CreateCommentInput {
+  parentEntityType: CommentParentEntityType;
+  parentEntityId: EntityId;
+  authorPersonId: EntityId;
+  parentCommentId: EntityId | null;
+  body: Comment['body'];
+  visibility: Comment['visibility'];
+}
+
+export interface UpdateCommentInput {
+  body: Comment['body'];
+  actorPersonId: EntityId;
+}
+
+export interface CollaborationActivityFilter {
+  entityType: string | null;
+  entityId: EntityId | null;
+  actorPersonId: EntityId | null;
+}
+
 /**
  * Planning-domain records that can be imported independently from weekly artifacts.
  *
@@ -232,16 +254,26 @@ export interface PersistenceAdapter {
   updateSprintStatus(workspaceId: EntityId, sprintId: EntityId, status: SprintStatus): Promise<Sprint | null>;
   listIssues(workspaceId: EntityId, query: IssueListQuery): Promise<readonly Issue[]>;
   getIssue(workspaceId: EntityId, issueId: EntityId): Promise<Issue | null>;
+  getIssueDetail(workspaceId: EntityId, issueId: EntityId): Promise<IssueDetailResponse | null>;
   createIssue(workspaceId: EntityId, input: CreateIssueInput): Promise<Issue>;
   updateIssue(workspaceId: EntityId, issueId: EntityId, input: UpdateIssueInput): Promise<Issue | null>;
   listIssuesForSprint(workspaceId: EntityId, sprintId: EntityId): Promise<readonly Issue[]>;
+  listComments(workspaceId: EntityId, query: CommentListQuery): Promise<readonly Comment[]>;
+  createComment(workspaceId: EntityId, input: CreateCommentInput): Promise<Comment>;
+  updateComment(workspaceId: EntityId, commentId: EntityId, input: UpdateCommentInput): Promise<Comment | null>;
+  deleteComment(workspaceId: EntityId, commentId: EntityId, actorPersonId: EntityId): Promise<Comment | null>;
+  listActivityEntries(workspaceId: EntityId, filter: CollaborationActivityFilter): Promise<readonly ActivityEntry[]>;
+  listAuditEntries(workspaceId: EntityId, filter: CollaborationActivityFilter): Promise<readonly AuditEntry[]>;
   listStandupsForSprint(workspaceId: EntityId, sprintId: EntityId): Promise<readonly Standup[]>;
   listWeeklyPlans(workspaceId: EntityId, filter: WeeklyArtifactFilter): Promise<readonly WeeklyPlan[]>;
   listWeeklyRetros(workspaceId: EntityId, filter: WeeklyArtifactFilter): Promise<readonly WeeklyRetro[]>;
   listWeeklyReviews(workspaceId: EntityId, filter: WeeklyArtifactFilter): Promise<readonly WeeklyReview[]>;
   getWeeklyPlan(workspaceId: EntityId, weeklyPlanId: EntityId): Promise<WeeklyPlan | null>;
+  getWeeklyPlanDetail(workspaceId: EntityId, weeklyPlanId: EntityId): Promise<WeeklyArtifactDetailResponse<WeeklyPlan> | null>;
   getWeeklyRetro(workspaceId: EntityId, weeklyRetroId: EntityId): Promise<WeeklyRetro | null>;
+  getWeeklyRetroDetail(workspaceId: EntityId, weeklyRetroId: EntityId): Promise<WeeklyArtifactDetailResponse<WeeklyRetro> | null>;
   getWeeklyReview(workspaceId: EntityId, weeklyReviewId: EntityId): Promise<WeeklyReview | null>;
+  getWeeklyReviewDetail(workspaceId: EntityId, weeklyReviewId: EntityId): Promise<WeeklyArtifactDetailResponse<WeeklyReview> | null>;
   createWeeklyPlan(workspaceId: EntityId, input: WeeklyPlanCreateInput): Promise<WeeklyPlan>;
   createWeeklyRetro(workspaceId: EntityId, input: WeeklyRetroCreateInput): Promise<WeeklyRetro>;
   createWeeklyReview(workspaceId: EntityId, input: WeeklyReviewCreateInput): Promise<WeeklyReview>;
